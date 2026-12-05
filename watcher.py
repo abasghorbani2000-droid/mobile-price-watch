@@ -260,10 +260,13 @@ def main():
     fx_quote = fetch_usd_toman()
     fx_ts = fx_quote.get("provider_timestamp")
     fx_fresh = False
-    if fx_quote.get("usd_toman") and fx_ts:
+    if fx_quote.get("usd_toman") and fx_ts and fx_quote.get("provider_time_is_intraday"):
         try:
-            fx_day = datetime.fromisoformat(fx_ts).date()
-            fx_fresh = fx_day == now_iran.date()
+            fx_datetime = datetime.fromisoformat(fx_ts)
+            if fx_datetime.tzinfo is None:
+                fx_datetime = fx_datetime.replace(tzinfo=IRAN_TZ)
+            age_seconds = (now_iran - fx_datetime.astimezone(IRAN_TZ)).total_seconds()
+            fx_fresh = -300 <= age_seconds <= 6 * 60 * 60
         except ValueError:
             fx_fresh = False
     if not fx_fresh:

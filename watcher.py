@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 
 from forecast import forecast_horizons, fx_return_correlation
 from market_sources import fetch_emalls_listings, fetch_usd_toman
+from quality import audit_record
 
 ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
@@ -388,6 +389,17 @@ def main():
                 f"ایمالز: داده معتبر دریافت نشد ({emalls.get('status')})."
                 + (f" نتایج جستجو: {candidates}" if candidates else "")
             )
+        record["quality_audit"] = audit_record(record, previous_records)
+        qa = record["quality_audit"]
+        if qa["status"] == "rejected":
+            record["status"] = "quality_rejected"
+            record["forecast_price"] = None
+            report.append(f"کنترل کیفیت {phone['name']}: رد شد؛ پیش‌بینی این نمونه متوقف شد. موارد: {', '.join(qa['errors'])}")
+        elif qa["status"] == "warning":
+            report.append(f"کنترل کیفیت {phone['name']}: هشدار برای بازبینی؛ {', '.join(qa['warnings'])}")
+        else:
+            report.append(f"کنترل کیفیت {phone['name']}: تمام آزمون‌های داده‌ای این نمونه موفق بود.")
+
         model_history = previous_records + [record]
         forecast = forecast_horizons(model_history)
         for horizon in ("1", "3", "7"):

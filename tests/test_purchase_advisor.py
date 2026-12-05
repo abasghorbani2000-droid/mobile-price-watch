@@ -49,6 +49,14 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertIn("current_price", result)
         self.assertIn("reference_median_14d", result)
 
+    def test_valid_discount_with_stable_outlook_can_trigger_buy(self):
+        rows = self.make_history(65)
+        rows[-1]["market_median"] = 97_000_000
+        rows[-1]["forecast_price"] = 97_000_000
+        result = evaluate_purchase(rows)
+        self.assertEqual(result["decision"], "buy_now")
+        self.assertGreaterEqual(result["discount_vs_14d_median_pct"], 1.5)
+
 
 if __name__ == "__main__":
     unittest.main()

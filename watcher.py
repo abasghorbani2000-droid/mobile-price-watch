@@ -12,25 +12,32 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
 HISTORY_FILE = ROOT / "data" / "history.json"
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MobilePriceWatch/1.1)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MobilePriceWatch/2.0)"}
 MIN_PRICE = 10_000_000
 MAX_PRICE = 300_000_000
+MIN_SELLERS_FOR_MARKET_PRICE = 3
 IRAN_TZ = ZoneInfo("Asia/Tehran")
-CAPACITY_RE = re.compile(
-    r"(?:8\s*/\s*256|256\s*/\s*8|8\s*گیگ\s*(?:رم)?[^\n]{0,35}256\s*گیگ|"
-    r"رم\s*8[^\n]{0,35}(?:حافظه\s*)?256|RAM\s*8[^\n]{0,35}256)",
+
+DIGIT_TABLE = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+PRICE_RE = re.compile(r"([0-9۰-۹٠-٩][0-9۰-۹٠-٩,،.\s]{4,})\s*تومان", re.IGNORECASE)
+TARGET_CAPACITY_RE = re.compile(
+    r"(?:\b8\s*/\s*256\b|\b256\s*/\s*8\b|"
+    r"8\s*(?:گیگ(?:ابایت)?|GB)\s*(?:رم|RAM)?[^\n]{0,50}256\s*(?:گیگ(?:ابایت)?|GB)|"
+    r"(?:رم|RAM)\s*8\b[^\n]{0,50}256\s*(?:گیگ(?:ابایت)?|GB)|"
+    r"حافظه\s*256\s*(?:گیگ(?:ابایت)?|GB)[^\n]{0,30}(?:رم|RAM)\s*8\b)",
     re.IGNORECASE,
 )
-WRONG_CAPACITY_RE = re.compile(
-    r"(?:6\s*/\s*128|128\s*/\s*6|6\s*گیگ\s*(?:رم)?[^\n]{0,35}128\s*گیگ|"
-    r"رم\s*6[^\n]{0,35}(?:حافظه\s*)?128|RAM\s*6[^\n]{0,35}128)",
+OTHER_CAPACITY_RE = re.compile(
+    r"(?:\b(?:2|3|4|6|12|16)\s*/\s*(?:32|64|128|256|512)\b|"
+    r"\b(?:32|64|128|256|512)\s*/\s*(?:2|3|4|6|12|16)\b|"
+    r"(?:رم|RAM)\s*(?:2|3|4|6|12|16)\b[^\n]{0,50}(?:حافظه\s*)?(?:32|64|128|256|512)|"
+    r"(?:حافظه\s*)?(?:32|64|128|256|512)\s*(?:گیگ(?:ابایت)?|GB)[^\n]{0,50}(?:رم|RAM)\s*(?:2|3|4|6|12|16)\b)",
     re.IGNORECASE,
 )
-PRICE_RE = re.compile(r"([0-9۰-۹٠-٩][0-9۰-۹٠-٩,،.\s]{5,})\s*تومان")
 
 
 def normalize_digits(value):
-    return value.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+    return str(value).translate(DIGIT_TABLE)
 
 
 def price_value(raw):
@@ -41,42 +48,86 @@ def price_value(raw):
     return value if MIN_PRICE <= value <= MAX_PRICE else None
 
 
-def extract_qualified_prices(html):
-    """Read prices and match each one only with the nearby seller-listing text."""
-    soup = BeautifulSoup(html, "html.parser")
-    lines = [normalize_digits(line.strip()) for line in soup.get_text("\n", strip=True).splitlines()]
-    price_rows = []
+def _is_seller_heading(tag):
+    if not getattr(tag, "name", None) or tag.name.lower() not in {"h2", "h3", "h4", "h5"}:
+        return False
+    return "صفحه اختصاصی فروشگاه" in tag.get_text(" ", strip=True)
 
-    for index, line in enumerate(lines):
-        match = PRICE_RE.search(line)
+
+def extract_listings(html):
+    """
+    Parse mobile.ir seller offers in document order.
+    A price is accepted only when its own price-to-next-price text segment
+    explicitly states 8/256 and does not state another capacity.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    nodes = list(soup.find_all(string=True))
+    seller = None
+    listings = []
+    in_seller_section = False
+
+    for index, node in enumerate(nodes):
+        parent = node.parent
+        text = normalize_digits(str(node).strip())
+        if not text:
+            continue
+
+        # Stop before user-to-user classified ads; they are not shop listings.
+        if parent and parent.name in {"h1", "h2", "h3", "h4", "h5"}:
+            heading_text = normalize_digits(parent.get_text(" ", strip=True))
+            if "فروشی توسط کاربران" in heading_text:
+                break
+            if _is_seller_heading(parent):
+                seller = parent.get_text(" ", strip=True).replace("صفحه اختصاصی فروشگاه", "").strip()
+                in_seller_section = True
+                continue
+
+        if not in_seller_section or not seller:
+            continue
+
+        match = PRICE_RE.search(text)
         if not match:
             continue
-        value = price_value(match.group(1))
-        if value is not None:
-            price_rows.append((index, value))
+        price = price_value(match.group(1))
+        if price is None:
+            continue
 
-    found = set()
-    seen = {value for _, value in price_rows}
+        segment_parts = []
+        for later in nodes[index + 1:]:
+            later_parent = later.parent
+            if later_parent and later_parent.name in {"h2", "h3", "h4", "h5"}:
+                heading_text = later_parent.get_text(" ", strip=True)
+                if _is_seller_heading(later_parent) or "فروشی توسط کاربران" in heading_text:
+                    break
+            later_text = normalize_digits(str(later).strip())
+            if PRICE_RE.search(later_text):
+                break
+            if later_text:
+                segment_parts.append(later_text)
 
-    for position, (line_index, value) in enumerate(price_rows):
-        next_price_index = (
-            price_rows[position + 1][0]
-            if position + 1 < len(price_rows)
-            else min(len(lines), line_index + 12)
-        )
-        context_end = min(next_price_index, line_index + 12)
-        context = " ".join(lines[line_index:context_end])
-        has_target = bool(CAPACITY_RE.search(context))
-        has_other = bool(WRONG_CAPACITY_RE.search(context))
+        evidence = " ".join(segment_parts)
+        has_target = bool(TARGET_CAPACITY_RE.search(evidence))
+        has_other = bool(OTHER_CAPACITY_RE.search(evidence))
         if has_target and not has_other:
-            found.add(value)
+            listings.append({
+                "seller": seller,
+                "price": price,
+                "capacity": "8/256",
+                "evidence": evidence[:500],
+            })
 
-    return sorted(found), sorted(seen)
+    # Avoid counting duplicate renderings of the same seller offer twice.
+    unique = {}
+    for item in listings:
+        key = (item["seller"], item["price"], item["capacity"])
+        unique[key] = item
+    return list(unique.values())
 
 
 def load_history():
     try:
-        return json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+        data = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
     except (OSError, json.JSONDecodeError):
         return []
 
@@ -104,56 +155,58 @@ def record_local_datetime(record):
         return None
 
 
-def analyze(name, prices, previous_records, now_iran):
-    if not prices:
-        return f"{name}: قیمت قابل تأیید برای نسخه 8/256 پیدا نشد؛ قیمت نسخه‌های دیگر وارد تحلیل نمی‌شود."
+def summarize_prices(listings):
+    """Use one price per seller and a median; flag extreme offers separately."""
+    by_seller = {}
+    for item in listings:
+        by_seller.setdefault(item["seller"], []).append(item["price"])
+    seller_prices = [int(median(values)) for values in by_seller.values()]
+    if not seller_prices:
+        return None, [], 0
+    center = median(seller_prices)
+    # A very distant offer is retained in raw history but not market reference.
+    inliers = [p for p in seller_prices if abs(p - center) / center <= 0.20]
+    market = median(inliers) if len(inliers) >= MIN_SELLERS_FOR_MARKET_PRICE else None
+    return market, sorted(seller_prices), len(by_seller)
 
-    current = min(prices)
+
+def analyze(name, record, previous_records, now_iran):
+    listings = record["listings"]
+    market = record["market_median"]
+    sellers = record["unique_sellers"]
+
+    if not listings:
+        return f"{name}: هیچ آگهی فروشگاهی با ظرفیت صریح 8/256 تأیید نشد؛ قیمت وارد تحلیل نشد."
+    if market is None:
+        return (
+            f"{name}: {len(listings)} آگهی 8/256 از {sellers} فروشنده پیدا شد؛ "
+            "برای اعلام قیمت مرجع بازار حداقل ۳ فروشنده مستقلِ معتبر لازم است."
+        )
+
     valid_previous = [
         item for item in previous_records
-        if item.get("min_price") and item.get("qualified_prices") and item.get("status") == "ok"
+        if item.get("market_median") and item.get("unique_sellers", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
+        and item.get("status") == "ok"
     ]
-    if len(valid_previous) < 4:
-        return (
-            f"{name}: کمترین قیمت تأییدشده 8/256 برابر {current:,} تومان؛ "
-            f"زمان ثبت: {now_iran:%Y-%m-%d %H:%M} به وقت ایران؛ تاریخچه هنوز برای تحلیل روند کافی نیست."
-        )
+    message = (
+        f"{name}: قیمت مرجع بازار (میانه فروشندگان) {market:,.0f} تومان؛ "
+        f"{sellers} فروشنده مستقل و {len(listings)} آگهی 8/256 بررسی شد."
+    )
+    if len(valid_previous) < 6:
+        return message + " هنوز تاریخچه معتبر کافی برای تشخیص روند یا پیش‌بینی وجود ندارد."
 
     baseline_records = valid_previous[-12:]
-    baseline = median(item["min_price"] for item in baseline_records)
-    change = (current - baseline) / baseline * 100
-    if change <= -3:
-        signal = "از محدوده تاریخی پایین‌تر است؛ پیش از خرید مشخصات و شرایط فروشنده را تأیید کنید."
-    elif change >= 3:
-        signal = "از محدوده تاریخی بالاتر است؛ اگر عجله ندارید پایش را ادامه دهید."
+    baseline = median(item["market_median"] for item in baseline_records)
+    change = (market - baseline) / baseline * 100
+    if change <= -2:
+        signal = "قیمت نسبت به سابقه اخیر پایین‌تر است."
+    elif change >= 2:
+        signal = "قیمت نسبت به سابقه اخیر بالاتر است."
     else:
-        signal = "نزدیک به محدوده تاریخی است؛ فعلاً سیگنال قوی خرید یا صبر وجود ندارد."
-
-    current_period = time_period(now_iran.hour)
-    same_period = []
-    for item in valid_previous:
-        recorded = record_local_datetime(item)
-        if recorded and time_period(recorded.hour) == current_period:
-            same_period.append(item["min_price"])
-
-    period_note = f" بازه فعلی: {current_period}."
-    if len(same_period) >= 3:
-        period_baseline = median(same_period[-12:])
-        period_change = (current - period_baseline) / period_baseline * 100
-        period_note += (
-            f" نسبت به میانه {len(same_period)} بررسی قبلی در همین بازه: "
-            f"{period_change:+.1f}٪."
-        )
-    else:
-        period_note += (
-            f" برای مقایسه همین بازه زمانی فقط {len(same_period)} نمونه قبلی داریم؛ "
-            "فعلاً از آن نتیجه‌گیری نمی‌کنیم."
-        )
-
+        signal = "قیمت نزدیک به محدوده معمول اخیر است."
     return (
-        f"{name}: کمترین قیمت تأییدشده {current:,} تومان؛ "
-        f"تغییر نسبت به میانه {len(baseline_records)} بررسی قبلی {change:+.1f}٪. "
-        f"{signal}{period_note}"
+        message + f" تغییر نسبت به میانه {len(baseline_records)} بررسی معتبر: {change:+.1f}٪. "
+        + signal + " این فقط تحلیل روند است، نه پیش‌بینی قطعی."
     )
 
 
@@ -179,29 +232,29 @@ def main():
     observed_at_iran = now_iran.isoformat()
     report = [
         f"گزارش پایش قیمت گوشی | {now_iran:%Y-%m-%d %H:%M:%S} به وقت ایران",
-        f"زمان جهانی ثبت: {observed_at_utc}",
-        "فقط آگهی‌هایی تحلیل می‌شوند که متن صفحه ظرفیت 8/256 را صریحاً تأیید کند.",
-        "تحلیل زمانی بر اساس ساعت ایران انجام می‌شود؛ مقایسه هر بازه تا زمان کافی شدن نمونه‌ها محتاطانه است.",
+        "قیمت مرجع فقط از آگهی فروشگاهی با ظرفیت صریح 8/256 محاسبه می‌شود.",
+        "قیمت هر فروشنده یک‌بار شمرده می‌شود؛ قیمت مرجع، میانه فروشندگان است نه ارزان‌ترین آگهی.",
+        "سوابق قدیمی حفظ شده‌اند، اما رکوردهای فاقد جزئیات فروشنده و ظرفیت در تحلیل معتبر شمرده نمی‌شوند.",
     ]
 
     for phone in WATCHLIST:
-        qualified, all_prices = [], []
-        status, error = "ok", None
+        listings, status, error = [], "ok", None
         try:
             response = requests.get(phone["url"], headers=HEADERS, timeout=25)
             response.raise_for_status()
-            qualified, all_prices = extract_qualified_prices(response.text)
-            if not all_prices:
-                status = "no_prices_found"
-            elif not qualified:
+            listings = extract_listings(response.text)
+            if not listings:
                 status = "no_verified_8_256"
         except Exception as exc:
             status, error = "fetch_error", str(exc)[:250]
 
+        market_median, seller_prices, unique_sellers = summarize_prices(listings)
+        if listings and market_median is None:
+            status = "insufficient_sellers"
+
         previous_records = [
             item for item in history
-            if item.get("name") == phone["name"] and item.get("min_price")
-            and item.get("qualified_prices") and item.get("status") == "ok"
+            if item.get("name") == phone["name"]
         ]
         record = {
             "name": phone["name"],
@@ -211,17 +264,20 @@ def main():
             "observed_at_iran": observed_at_iran,
             "iran_time_period": time_period(now_iran.hour),
             "target_capacity": "8/256",
-            "qualified_prices": qualified,
-            "all_detected_prices": all_prices,
-            "min_price": min(qualified) if qualified else None,
-            "max_price": max(qualified) if qualified else None,
+            "listings": listings,
+            "seller_prices": seller_prices,
+            "unique_sellers": unique_sellers,
+            "market_median": market_median,
+            "min_price": min((item["price"] for item in listings), default=None),
+            "max_price": max((item["price"] for item in listings), default=None),
             "status": status,
+            "data_quality": "seller_listing_capacity_verified" if listings else "no_verified_listing",
             "error": error,
         }
         history.append(record)
-        report.append(analyze(phone["name"], qualified, previous_records, now_iran))
+        report.append(analyze(phone["name"], record, previous_records, now_iran))
         if status != "ok":
-            report.append(f"وضعیت بررسی: {status}. قیمت‌های تأییدنشده از تحلیل حذف شدند. {error or ''}")
+            report.append(f"وضعیت داده: {status}. {error or ''}")
 
     HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
     HISTORY_FILE.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -19,6 +19,10 @@ class EmallsParsingTests(unittest.TestCase):
         '''
         self.assertTrue(_capacity_is_exact(exact))
         self.assertFalse(_capacity_is_exact(wrong))
+        title_only = "<h1>گوشی Redmi Note 15 4G ظرفیت 256 گیگابایت و رم 8 گیگابایت</h1>"
+        wrong_title = "<h1>گوشی Redmi Note 15 ظرفیت 128 گیگابایت و رم 8 گیگابایت</h1>"
+        self.assertTrue(_capacity_is_exact(title_only))
+        self.assertFalse(_capacity_is_exact(wrong_title))
 
     def test_shop_prices_in_rial_are_normalized_to_toman(self):
         page = '''

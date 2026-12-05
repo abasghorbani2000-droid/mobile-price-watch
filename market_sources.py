@@ -122,7 +122,7 @@ def _parse_emalls_offers(page, product_id):
 
 def fetch_emalls_listings(query, model_terms):
     """Find one exact-model Emalls product and return its verified 8/256 shop offers."""
-    path = "/لیست-قیمت~skey~" + quote(query, safe="~-_.%")
+    path = "/" + quote("لیست-قیمت", safe="~-_.%") + "~skey~" + quote(query, safe="~-_.%")
     try:
         search = requests.post(
             SITE + "/swservice/site_search",

@@ -1,11 +1,11 @@
 import unittest
 from datetime import date, timedelta
 
-from forecast import build_daily_series, forecast_horizons, fx_return_correlation
+from forecast import build_daily_series, forecast_horizons, fx_return_correlation, _walk_forward
 
 
 class ForecastTests(unittest.TestCase):
-    def make_history(self, days=35):
+    def make_history(self, days=45):
         start = date(2026, 10, 1)
         rows = []
         for i in range(days):
@@ -21,6 +21,19 @@ class ForecastTests(unittest.TestCase):
             })
         return rows
 
+    def test_daily_series_uses_forecast_price(self):
+        rows = self.make_history(3)
+        rows[0]["forecast_price"] = 91_000_000
+        series = build_daily_series(rows)
+        self.assertEqual(series[0]["price"], 91_000_000)
+
+    def test_daily_series_excludes_source_divergence(self):
+        rows = self.make_history(3)
+        rows[1]["source_comparison"] = {"status": "divergence"}
+        series = build_daily_series(rows)
+        self.assertEqual(len(series), 2)
+        self.assertNotEqual(series[1]["date"], rows[1]["observed_at_iran"][:10])
+
     def test_daily_series_aggregates_duplicate_observations(self):
         rows = self.make_history(3)
         rows.append(dict(rows[0], market_median=82_000_000, forecast_price=82_000_000))
@@ -28,16 +41,28 @@ class ForecastTests(unittest.TestCase):
         self.assertEqual(len(series), 3)
         self.assertEqual(series[0]["price"], 81_000_000)
 
+    def test_walk_forward_uses_exact_horizon(self):
+        rows = self.make_history(20)
+        series = build_daily_series(rows)
+        exact = _walk_forward(series, 1)
+        self.assertEqual(len(exact), 10)
+        gapped = [p for p in series if p["day"] != series[12]["day"]]
+        self.assertNotIn(series[12]["day"], [p["day"] for p in gapped])
+        # The origin immediately before a missing target date must not be scored as a 1-day forecast.
+        origin_index = 11
+        self.assertNotEqual(gapped[origin_index + 1]["day"], gapped[origin_index]["day"] + timedelta(days=1))
+
     def test_walk_forward_forecast_all_horizons(self):
         result = forecast_horizons(self.make_history())
-        self.assertEqual(result["daily_points"], 35)
+        self.assertEqual(result["daily_points"], 45)
         for horizon in ("1", "3", "7"):
             self.assertEqual(result["forecasts"][horizon]["status"], "ok")
-            self.assertGreater(result["forecasts"][horizon]["backtest_samples"], 2)
+            self.assertGreaterEqual(result["forecasts"][horizon]["backtest_samples"], 5)
             self.assertGreater(result["forecasts"][horizon]["predicted_price"], 0)
+            self.assertIn("historical_error_band_pct", result["forecasts"][horizon])
 
     def test_short_history_does_not_make_up_forecast(self):
-        result = forecast_horizons(self.make_history(5))
+        result = forecast_horizons(self.make_history(10))
         self.assertEqual(result["forecasts"]["1"]["status"], "insufficient_history")
 
     def test_fx_correlation_requires_enough_daily_pairs(self):

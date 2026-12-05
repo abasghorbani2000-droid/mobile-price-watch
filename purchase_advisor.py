@@ -145,7 +145,12 @@ def main():
     history = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
     now = datetime.now(IRAN_TZ)
     names = sorted({row.get("name") for row in history if row.get("name")})
-    alerts = []
+    report_lines = [
+        f"📱 گزارش پایش قیمت گوشی | {now:%Y-%m-%d %H:%M} به وقت ایران",
+        "این گزارش خودکار است؛ قیمت‌ها برای ظرفیت ۸/۲۵۶ بررسی می‌شوند.",
+        "",
+    ]
+    buy_count = 0
     for name in names:
         rows = [row for row in history if row.get("name") == name]
         eligible = [
@@ -170,31 +175,61 @@ def main():
         else:
             advice = {
                 "decision": "insufficient_data",
-                "reason": "آخرین نمونه قیمت از کنترل کیفیت و اعتبار منبع عبور نکرده است؛ برای جلوگیری از توصیه بر پایه قیمت قدیمی، فعلاً تصمیم خرید صادر نمی‌شود.",
+                "reason": "آخرین نمونه قیمت معتبر نیست؛ برای جلوگیری از تحلیل قیمت قدیمی، فعلاً تصمیم خرید صادر نمی‌شود.",
                 "forecasts": extended_forecasts(eligible),
             }
         latest["purchase_advice"] = advice
-        print(f"{name}: {advice['decision']} — {advice['reason']}")
-        if advice["decision"] == "buy_now" and not _recent_alert_exists(rows, now):
-            alerts.append(_format_alert(name, advice))
-            latest["buy_alert_sent"] = True
+        stamp = _record_time(latest)
+        age_minutes = int((now - stamp).total_seconds() / 60) if stamp else None
+        freshness = f" | به‌روزرسانی {age_minutes} دقیقه قبل" if age_minutes is not None else ""
+        if advice["decision"] == "buy_now":
+            buy_count += 1
+            status_text = "🟢 زمان خرید مناسب"
+        elif advice["decision"] == "wait":
+            status_text = "🟡 فعلاً صبر کن"
+        else:
+            status_text = "⚪ داده کافی/معتبر نیست"
+        price = advice.get("current_price")
+        price_text = f"{price:,.0f} تومان" if isinstance(price, (int, float)) else "قیمت معتبر موجود نیست"
+        report_lines.extend([
+            f"{status_text} — {name}",
+            f"قیمت فعلی: {price_text}{freshness}",
+            f"تحلیل: {advice['reason']}",
+        ])
+        discount = advice.get("discount_vs_14d_median_pct")
+        if discount is not None:
+            report_lines.append(f"اختلاف با میانه ۱۴ روز اخیر: {discount:.1f}٪")
+        f7 = (advice.get("forecasts") or {}).get("forecasts", {}).get("7", {})
+        if f7.get("status") == "ok":
+            report_lines.append(
+                f"پیش‌بینی ۷روزه: {f7['predicted_price']:,.0f} تومان "
+                f"(بازه تقریبی {f7['lower']:,.0f} تا {f7['upper']:,.0f}؛ اطمینان {f7['confidence']})"
+            )
+        else:
+            report_lines.append("پیش‌بینی ۷روزه: هنوز داده/آزمون کافی ندارد.")
+        report_lines.append("")
 
-    if alerts:
+    report_lines.append(
+        "یادآوری: «زمان خرید مناسب» به معنی تضمین پایین‌ترین قیمت آینده نیست؛ "
+        "تصمیم بر پایه قیمت‌های ثبت‌شده و آزمون دقت پیش‌بینی است."
+    )
+    event_name = os.getenv("GITHUB_EVENT_NAME", "")
+    if event_name in {"schedule", "workflow_dispatch"}:
         token = os.getenv("TELEGRAM_BOT_TOKEN")
         chat_id = os.getenv("TELEGRAM_CHAT_ID")
         if not token or not chat_id:
-            raise RuntimeError("Buy alert is ready, but Telegram secrets are unavailable.")
+            raise RuntimeError("Scheduled Telegram report requested, but Telegram secrets are unavailable.")
         response = requests.post(
             f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat_id, "text": "\n\n".join(alerts)},
+            json={"chat_id": chat_id, "text": "\n".join(report_lines)},
             timeout=20,
         )
         response.raise_for_status()
         if not response.json().get("ok"):
-            raise RuntimeError("Telegram did not confirm the buy alert.")
-        print(f"Sent {len(alerts)} actionable buy alert(s).")
+            raise RuntimeError("Telegram did not confirm the periodic price report.")
+        print(f"Sent periodic Telegram report for {len(names)} phone model(s); buy-now signals: {buy_count}.")
     else:
-        print("No buy-now signal met the conservative criteria; no Telegram message sent.")
+        print(f"Periodic Telegram report skipped for event: {event_name or 'unknown'}.")
 
     HISTORY_FILE.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

@@ -1,0 +1,208 @@
+"""Best-effort independent market data providers.
+
+Emalls endpoints are unofficial public site endpoints. All values are normalized to Toman.
+Provider failures are recorded as missing data; they never invalidate mobile.ir collection.
+"""
+import html
+import re
+from urllib.parse import quote
+
+import requests
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; MobilePriceWatch/2.1)",
+    "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
+}
+SITE = "https://emalls.ir"
+MIN_PRICE = 10_000_000
+MAX_PRICE = 300_000_000
+DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def _digits(value):
+    return str(value or "").translate(DIGITS)
+
+
+def _text(value):
+    return re.sub(r"\\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", value or ""))).strip()
+
+
+def _number(value):
+    digits = re.sub(r"\\D", "", _digits(value))
+    return int(digits) if digits else None
+
+
+def _attr(tag, name):
+    match = re.search(rf'\\b{name}="([^"]*)"', tag[: tag.find(">")], re.I)
+    return html.unescape(match.group(1)) if match else None
+
+
+def _capacity_is_exact(page):
+    """Require explicit RAM=8 and internal storage=256 in product specifications."""
+    block_start = page.find('id="DivPartSpec"')
+    if block_start < 0:
+        return False
+    block = page[block_start : block_start + 25000]
+    pairs = re.findall(
+        r'<div class="info">\\s*<span>(.*?)</span>\\s*<span>(.*?)</span>\\s*</div>',
+        block,
+        re.S | re.I,
+    )
+    ram_ok = storage_ok = False
+    for raw_key, raw_value in pairs:
+        key, value = _text(raw_key).lower(), _digits(_text(raw_value)).lower()
+        if any(word in key for word in ("ram", "رم", "حافظه موقت")):
+            ram_ok = bool(re.search(r"(?<!\\d)8(?!\\d)", value))
+        if any(word in key for word in ("حافظه داخلی", "internal storage", "storage", "حافظه")) and not any(
+            word in key for word in ("رم", "ram")
+        ):
+            storage_ok = bool(re.search(r"(?<!\\d)256(?!\\d)", value))
+    # A title may itself encode the exact variant, but do not infer from a loose product description.
+    title_match = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S | re.I)
+    title = _digits(_text(title_match.group(1)) if title_match else "").lower()
+    title_ok = bool(re.search(r"(?:8\\s*/\\s*256|256\\s*/\\s*8)", title))
+    return (ram_ok and storage_ok) or title_ok
+
+
+def _parse_emalls_offers(page, product_id):
+    offers = []
+    # The first page of offers is server-rendered; price attributes are in Rial.
+    chunks = ['class="shop-row' + part for part in page.split('class="shop-row')[1:]]
+    for chunk in chunks:
+        shop = _attr(chunk, "data-sname")
+        raw_price = _number(_attr(chunk, "data-price"))
+        price = int(raw_price / 10) if raw_price else None
+        if not shop or not price or not (MIN_PRICE <= price <= MAX_PRICE):
+            continue
+        if _attr(chunk, "data-mojod") == "0" or _attr(chunk, "endlist") == "1":
+            continue
+        offers.append({
+            "seller": shop,
+            "price": price,
+            "source": "emalls",
+            "product_id": product_id,
+            "capacity": "8/256",
+            "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+        })
+
+    # The site exposes remaining shop offers through this read-only endpoint.
+    if len(chunks) >= 1:
+        try:
+            response = requests.post(
+                SITE + "/swservice/webshopproduct/WebShopProduct",
+                data={"id": product_id, "startfrom": len(chunks)},
+                headers={**HEADERS, "X-Requested-With": "XMLHttpRequest", "Referer": SITE + "/"},
+                timeout=15,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            for row in payload if isinstance(payload, list) else []:
+                shop = row.get("Shoptitle")
+                price = _number(row.get("Price"))  # JSON endpoint reports Toman
+                if not shop or not price or not (MIN_PRICE <= price <= MAX_PRICE):
+                    continue
+                if not row.get("ismojood") or row.get("Islock") or row.get("endlist"):
+                    continue
+                offers.append({
+                    "seller": shop,
+                    "price": price,
+                    "source": "emalls",
+                    "product_id": product_id,
+                    "capacity": "8/256",
+                    "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+                })
+        except (requests.RequestException, ValueError):
+            pass
+
+    unique = {}
+    for item in offers:
+        unique[(item["seller"], item["price"])] = item
+    return list(unique.values())
+
+
+def fetch_emalls_listings(query, model_terms):
+    """Find one exact-model Emalls product and return its verified 8/256 shop offers."""
+    path = "/لیست-قیمت~skey~" + quote(query, safe="~-_.%")
+    try:
+        search = requests.post(
+            SITE + "/swservice/site_search",
+            data={
+                "entekhab": "listitemv2",
+                "currenturl": SITE + path,
+                "attfilters": "",
+                "minprice": 0,
+                "maxprice": 0,
+                "brandid": 0,
+                "findstr": "",
+                "pagenum": 1,
+                "exist": "1",
+                "shop": 0,
+                "sort": "vd",
+            },
+            headers={**HEADERS, "X-Requested-With": "XMLHttpRequest", "Referer": SITE + path},
+            timeout=18,
+        )
+        search.raise_for_status()
+        data = search.json()
+        rows = data.get("lstsearchresualt", []) if isinstance(data, dict) else []
+        terms = [term.lower() for term in model_terms]
+        candidates = []
+        for row in rows:
+            product_id = row.get("id")
+            title = _digits(row.get("title", "")).lower()
+            if not product_id:
+                continue
+            if not all(term in title for term in terms):
+                continue
+            candidates.append((int(product_id), title))
+        for product_id, title in candidates[:3]:
+            product_path = "/مشخصات~id~" + str(product_id)
+            page_response = requests.get(SITE + product_path, headers=HEADERS, timeout=18)
+            page_response.raise_for_status()
+            page = page_response.text
+            if not _capacity_is_exact(page):
+                continue
+            offers = _parse_emalls_offers(page, product_id)
+            if offers:
+                return {
+                    "status": "ok",
+                    "product_id": product_id,
+                    "product_title": title,
+                    "listings": offers,
+                    "url": SITE + product_path,
+                    "error": None,
+                }
+        return {"status": "no_exact_product_or_offers", "product_id": None, "product_title": None,
+                "listings": [], "url": None, "error": None}
+    except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+        return {"status": "source_unavailable", "product_id": None, "product_title": None,
+                "listings": [], "url": None, "error": str(exc)[:250]}
+
+
+def fetch_usd_toman():
+    """Read TGJU's free-market USD quote; provider publishes Rial, so divide by ten."""
+    errors = []
+    for host in ("https://call1.tgju.org/ajax.json", "https://call3.tgju.org/ajax.json"):
+        try:
+            response = requests.get(host, headers=HEADERS, timeout=15)
+            response.raise_for_status()
+            payload = response.json()
+            quote_data = payload["current"]["price_dollar_rl"]
+            rial = _number(quote_data.get("p"))
+            toman = int(rial / 10) if rial else None
+            if not toman or not (10_000 <= toman <= 10_000_000):
+                raise ValueError("TGJU returned an implausible USD quote")
+            provider_ts = quote_data.get("ts")
+            return {
+                "provider": "TGJU",
+                "usd_toman": toman,
+                "provider_timestamp": provider_ts,
+                "provider_time_is_intraday": bool(provider_ts and not provider_ts.endswith("00:00:00")),
+                "status": "ok",
+                "error": None,
+            }
+        except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+            errors.append(str(exc)[:120])
+    return {"provider": "TGJU", "usd_toman": None, "provider_timestamp": None,
+            "provider_time_is_intraday": False, "status": "unavailable",
+            "error": "; ".join(errors)}

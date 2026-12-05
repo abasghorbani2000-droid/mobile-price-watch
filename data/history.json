@@ -63,5 +63,70 @@
     "max_price": 91480000,
     "status": "ok",
     "error": null
+  },
+  {
+    "name": "Xiaomi Redmi Note 14S 8/256",
+    "url": "https://www.mobile.ir/phones/shops-40727-xiaomi-redmi-note-14s.aspx",
+    "observed_at": "2026-12-05T15:11:54.425196+00:00",
+    "prices": [
+      85890000,
+      86400000,
+      87900000,
+      88980000,
+      120000000,
+      129980000,
+      189900000
+    ],
+    "min_price": 85890000,
+    "max_price": 189900000,
+    "status": "ok",
+    "error": null
+  },
+  {
+    "name": "Xiaomi Redmi Note 15 4G 8/256",
+    "url": "https://www.mobile.ir/phones/shops-41049-xiaomi-redmi-note-15-4g.aspx",
+    "observed_at": "2026-12-05T15:11:54.425196+00:00",
+    "prices": [
+      86900000,
+      87299000,
+      87500000,
+      88400000,
+      89980000
+    ],
+    "min_price": 86900000,
+    "max_price": 89980000,
+    "status": "ok",
+    "error": null
+  },
+  {
+    "name": "Honor X7d 4G 8/256",
+    "url": "https://www.mobile.ir/phones/shops-40919-honor-x7d-4g.aspx",
+    "observed_at": "2026-12-05T15:11:54.425196+00:00",
+    "prices": [
+      85500000,
+      86500000,
+      93980000
+    ],
+    "min_price": 85500000,
+    "max_price": 93980000,
+    "status": "ok",
+    "error": null
+  },
+  {
+    "name": "Xiaomi Redmi Note 17 4G Global 8/256",
+    "url": "https://www.mobile.ir/phones/shops-41320-xiaomi-redmi-note-17-4g-global.aspx",
+    "observed_at": "2026-12-05T15:11:54.425196+00:00",
+    "prices": [
+      72900000,
+      76980000,
+      88499000,
+      88800000,
+      89000000,
+      91480000
+    ],
+    "min_price": 72900000,
+    "max_price": 91480000,
+    "status": "ok",
+    "error": null
   }
 ]

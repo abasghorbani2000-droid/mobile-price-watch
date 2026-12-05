@@ -152,7 +152,8 @@ def main():
         previous = [
             item["min_price"] for item in history
             if item.get("name") == phone["name"] and item.get("min_price")
-            and item.get("status") in ("ok", "no_verified_8_256")
+            and item.get("qualified_prices")
+            and item.get("status") == "ok"
         ]
         record = {
             "name": phone["name"], "url": phone["url"], "observed_at": now,

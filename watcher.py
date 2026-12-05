@@ -368,27 +368,6 @@ def main():
             "data_quality": "seller_claim_matches_target_capacity" if listings else "no_verified_listing",
             "error": error,
         }
-        history.append(record)
-        report.append(analyze(phone["name"], record, previous_records, now_iran))
-        if consensus_median is not None:
-            report.append(f"قیمت توافقی دو منبع: {consensus_median:,.0f} تومان (میانه دو منبع مستقل).")
-        if emalls_median:
-            report.append(
-                f"ایمالز: میانه {emalls_median:,.0f} تومان از {emalls_unique_sellers} فروشنده؛ "
-                + (
-                    f"اختلاف دو منبع {source_difference_pct:.1f}٪ و در محدوده قابل‌قبول است."
-                    if source_comparison_status == "agree"
-                    else f"اختلاف دو منبع {source_difference_pct:.1f}٪ است؛ فعلاً میانگین‌گیری نمی‌کنیم."
-                    if source_comparison_status == "divergence"
-                    else "برای مقایسه با منبع اول داده کافی نیست."
-                )
-            )
-        else:
-            candidates = "؛ ".join(emalls.get("search_titles", [])[:4])
-            report.append(
-                f"ایمالز: داده معتبر دریافت نشد ({emalls.get('status')})."
-                + (f" نتایج جستجو: {candidates}" if candidates else "")
-            )
         record["quality_audit"] = audit_record(record, previous_records)
         qa = record["quality_audit"]
         if qa["status"] == "rejected":
@@ -399,6 +378,17 @@ def main():
             report.append(f"کنترل کیفیت {phone['name']}: هشدار برای بازبینی؛ {', '.join(qa['warnings'])}")
         else:
             report.append(f"کنترل کیفیت {phone['name']}: تمام آزمون‌های داده‌ای این نمونه موفق بود.")
+
+        history.append(record)
+        if qa["status"] != "rejected":
+            report.append(analyze(phone["name"], record, previous_records, now_iran))
+            if consensus_median is not None:
+                report.append(f"قیمت توافقی دو منبع: {consensus_median:,.0f} تومان (میانه دو منبع مستقل).")
+        if emalls_median:
+            report.append(f"ایمالز: میانه {emalls_median:,.0f} تومان از {emalls_unique_sellers} فروشنده؛ وضعیت مقایسه: {source_comparison_status}.")
+        else:
+            candidates = "؛ ".join(emalls.get("search_titles", [])[:4])
+            report.append(f"ایمالز: داده معتبر دریافت نشد ({emalls.get('status')})." + (f" نتایج جستجو: {candidates}" if candidates else ""))
 
         model_history = previous_records + [record]
         forecast = forecast_horizons(model_history)

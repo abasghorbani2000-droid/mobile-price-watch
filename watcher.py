@@ -340,6 +340,7 @@ def main():
                 "product_id": emalls.get("product_id"),
                 "product_title": emalls.get("product_title"),
                 "url": emalls.get("url"),
+                "search_titles": emalls.get("search_titles", []),
                 "listings": emalls_listings,
                 "seller_prices": emalls_seller_prices,
                 "unique_sellers": emalls_unique_sellers,
@@ -380,7 +381,11 @@ def main():
                 )
             )
         else:
-            report.append(f"ایمالز: داده معتبر دریافت نشد ({emalls.get('status')}).")
+            candidates = "؛ ".join(emalls.get("search_titles", [])[:4])
+            report.append(
+                f"ایمالز: داده معتبر دریافت نشد ({emalls.get('status')})."
+                + (f" نتایج جستجو: {candidates}" if candidates else "")
+            )
         model_history = previous_records + [record]
         forecast = forecast_horizons(model_history)
         for horizon in ("1", "3", "7"):

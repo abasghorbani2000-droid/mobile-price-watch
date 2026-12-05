@@ -156,7 +156,23 @@ def main():
         if not rows:
             continue
         latest = max(rows, key=lambda row: str(row.get("observed_at_utc") or row.get("observed_at") or ""))
-        advice = evaluate_purchase(eligible)
+        latest_comparison = (latest.get("source_comparison") or {}).get("status")
+        latest_usable = (
+            latest.get("status") == "ok"
+            and (latest.get("quality_audit") or {}).get("status") in {"passed", "warning"}
+            and (
+                latest.get("forecast_price") is not None
+                or (latest_comparison in {"mobile_ir_only", "unavailable"} and latest.get("market_median") is not None)
+            )
+        )
+        if latest_usable:
+            advice = evaluate_purchase(eligible)
+        else:
+            advice = {
+                "decision": "insufficient_data",
+                "reason": "آخرین نمونه قیمت از کنترل کیفیت و اعتبار منبع عبور نکرده است؛ برای جلوگیری از توصیه بر پایه قیمت قدیمی، فعلاً تصمیم خرید صادر نمی‌شود.",
+                "forecasts": extended_forecasts(eligible),
+            }
         latest["purchase_advice"] = advice
         print(f"{name}: {advice['decision']} — {advice['reason']}")
         if advice["decision"] == "buy_now" and not _recent_alert_exists(rows, now):

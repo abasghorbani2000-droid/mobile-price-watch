@@ -56,66 +56,80 @@ def _is_seller_heading(tag):
 
 def extract_listings(html):
     """
-    Parse mobile.ir seller offers in document order.
-    A price is accepted only when its own price-to-next-price text segment
-    explicitly states 8/256 and does not state another capacity.
+    Parse individual price elements from mobile.ir seller cards.
+    Each price is matched to the smallest surrounding block that contains
+    exactly one price and explicit 8/256 capacity evidence.
     """
     soup = BeautifulSoup(html, "html.parser")
-    nodes = list(soup.find_all(string=True))
-    seller = None
+    all_tags = soup.find_all(True)
+    order = {id(tag): i for i, tag in enumerate(all_tags)}
+
+    price_elements = []
+    for tag in all_tags:
+        tag_text = normalize_digits(tag.get_text(" ", strip=True))
+        if not PRICE_RE.search(tag_text):
+            continue
+        if any(PRICE_RE.search(normalize_digits(child.get_text(" ", strip=True)))
+               for child in tag.find_all(True)):
+            continue
+        price_elements.append(tag)
+
+    seller_headings = [tag for tag in all_tags if _is_seller_heading(tag)]
+    stop_headings = [
+        tag for tag in all_tags
+        if tag.name in {"h1", "h2", "h3", "h4", "h5"}
+        and "فروشی توسط کاربران" in tag.get_text(" ", strip=True)
+    ]
+
     listings = []
-    in_seller_section = False
-
-    for index, node in enumerate(nodes):
-        parent = node.parent
-        text = normalize_digits(str(node).strip())
-        if not text:
+    for price_tag in price_elements:
+        position = order[id(price_tag)]
+        previous_sellers = [h for h in seller_headings if order[id(h)] < position]
+        if not previous_sellers:
+            continue
+        seller_heading = previous_sellers[-1]
+        if any(order[id(h)] < position and order[id(h)] > order[id(seller_heading)]
+               for h in stop_headings):
             continue
 
-        # Headings commonly wrap their title in an anchor/span; inspect ancestors.
-        heading = parent.find_parent(["h1", "h2", "h3", "h4", "h5"]) if parent else None
-        if heading is None and parent and parent.name in {"h1", "h2", "h3", "h4", "h5"}:
-            heading = parent
-        # Stop before user-to-user classified ads; they are not shop listings.
-        if heading is not None:
-            heading_text = normalize_digits(heading.get_text(" ", strip=True))
-            if "فروشی توسط کاربران" in heading_text:
-                break
-            if _is_seller_heading(heading):
-                seller = heading.get_text(" ", strip=True).replace("صفحه اختصاصی فروشگاه", "").strip()
-                in_seller_section = True
-                continue
-
-        if not in_seller_section or not seller:
-            continue
-
-        match = PRICE_RE.search(text)
-        if not match:
-            continue
-        price = price_value(match.group(1))
+        price_match = PRICE_RE.search(normalize_digits(price_tag.get_text(" ", strip=True)))
+        price = price_value(price_match.group(1)) if price_match else None
         if price is None:
             continue
 
-        segment_parts = []
-        for later in nodes[index + 1:]:
-            later_parent = later.parent
-            later_heading = later_parent.find_parent(["h1", "h2", "h3", "h4", "h5"]) if later_parent else None
-            if later_heading is None and later_parent and later_parent.name in {"h1", "h2", "h3", "h4", "h5"}:
-                later_heading = later_parent
-            if later_heading is not None:
-                heading_text = later_heading.get_text(" ", strip=True)
-                if _is_seller_heading(later_heading) or "فروشی توسط کاربران" in heading_text:
-                    break
-            later_text = normalize_digits(str(later).strip())
-            if PRICE_RE.search(later_text):
+        evidence = ""
+        ancestor = price_tag
+        for _ in range(8):
+            block_text = normalize_digits(ancestor.get_text(" ", strip=True))
+            if len(PRICE_RE.findall(block_text)) > 1:
                 break
-            if later_text:
-                segment_parts.append(later_text)
+            if TARGET_CAPACITY_RE.search(block_text) or OTHER_CAPACITY_RE.search(block_text):
+                evidence = block_text
+                break
+            if ancestor.parent is None or ancestor.parent.name in {"body", "html"}:
+                break
+            ancestor = ancestor.parent
 
-        evidence = " ".join(segment_parts)
+        if not evidence:
+            parts = []
+            for sibling in price_tag.next_elements:
+                if getattr(sibling, "name", None) in {"h2", "h3", "h4", "h5"}:
+                    if _is_seller_heading(sibling) or "فروشی توسط کاربران" in sibling.get_text(" ", strip=True):
+                        break
+                if isinstance(sibling, str):
+                    value = normalize_digits(str(sibling).strip())
+                    if value and PRICE_RE.search(value):
+                        break
+                    if value:
+                        parts.append(value)
+                if len(" ".join(parts)) > 1200:
+                    break
+            evidence = " ".join(parts)
+
         has_target = bool(TARGET_CAPACITY_RE.search(evidence))
         has_other = bool(OTHER_CAPACITY_RE.search(evidence))
         if has_target and not has_other:
+            seller = seller_heading.get_text(" ", strip=True).replace("صفحه اختصاصی فروشگاه", "").strip()
             listings.append({
                 "seller": seller,
                 "price": price,
@@ -123,7 +137,6 @@ def extract_listings(html):
                 "evidence": evidence[:500],
             })
 
-    # Avoid counting duplicate renderings of the same seller offer twice.
     unique = {}
     for item in listings:
         key = (item["seller"], item["price"], item["capacity"])

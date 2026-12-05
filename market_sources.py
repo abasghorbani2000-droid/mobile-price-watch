@@ -40,9 +40,7 @@ def _attr(tag, name):
 def _capacity_is_exact(page):
     """Require explicit RAM=8 and internal storage=256 in product specifications."""
     block_start = page.find('id="DivPartSpec"')
-    if block_start < 0:
-        return False
-    block = page[block_start : block_start + 25000]
+    block = page[block_start : block_start + 25000] if block_start >= 0 else ""
     pairs = re.findall(
         r'<div class="info">\s*<span>(.*?)</span>\s*<span>(.*?)</span>\s*</div>',
         block,

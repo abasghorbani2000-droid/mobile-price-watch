@@ -369,6 +369,8 @@ def main():
         }
         history.append(record)
         report.append(analyze(phone["name"], record, previous_records, now_iran))
+        if consensus_median is not None:
+            report.append(f"قیمت توافقی دو منبع: {consensus_median:,.0f} تومان (میانه دو منبع مستقل).")
         if emalls_median:
             report.append(
                 f"ایمالز: میانه {emalls_median:,.0f} تومان از {emalls_unique_sellers} فروشنده؛ "

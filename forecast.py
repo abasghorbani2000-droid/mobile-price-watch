@@ -19,7 +19,12 @@ def build_daily_series(records):
     """Collapse frequent observations to one robust daily point per phone."""
     grouped = {}
     for item in records:
-        price = item.get("consensus_median") or item.get("market_median")
+        if "forecast_price" in item:
+            price = item.get("forecast_price")
+        elif "consensus_median" in item:
+            price = item.get("consensus_median")
+        else:
+            price = item.get("market_median")
         if not price or item.get("status") not in {"ok", "source_divergence"}:
             continue
         day = _day(item)

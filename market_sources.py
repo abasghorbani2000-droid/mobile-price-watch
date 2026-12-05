@@ -86,33 +86,33 @@ def _parse_emalls_offers(page, product_id):
         })
 
     # The site exposes remaining shop offers through this read-only endpoint.
-    if len(chunks) >= 1:
-        try:
-            response = requests.post(
+    try:
+        canonical_path = "/" + quote("مشخصات", safe="~-_.%") + "~id~" + str(product_id)
+        response = requests.post(
                 SITE + "/swservice/webshopproduct/WebShopProduct",
                 data={"id": product_id, "startfrom": len(chunks)},
-                headers={**HEADERS, "X-Requested-With": "XMLHttpRequest", "Referer": SITE + "/"},
+                headers={**HEADERS, "X-Requested-With": "XMLHttpRequest", "Referer": SITE + canonical_path},
                 timeout=15,
             )
-            response.raise_for_status()
-            payload = response.json()
-            for row in payload if isinstance(payload, list) else []:
-                shop = row.get("Shoptitle")
-                price = _number(row.get("Price"))  # JSON endpoint reports Toman
-                if not shop or not price or not (MIN_PRICE <= price <= MAX_PRICE):
-                    continue
-                if not row.get("ismojood") or row.get("Islock") or row.get("endlist"):
-                    continue
-                offers.append({
-                    "seller": shop,
-                    "price": price,
-                    "source": "emalls",
-                    "product_id": product_id,
-                    "capacity": "8/256",
-                    "evidence": "Emalls product specification confirms RAM 8 / storage 256",
-                })
-        except (requests.RequestException, ValueError):
-            pass
+        response.raise_for_status()
+        payload = response.json()
+        for row in payload if isinstance(payload, list) else []:
+            shop = row.get("Shoptitle")
+            price = _number(row.get("Price"))  # JSON endpoint reports Toman
+            if not shop or not price or not (MIN_PRICE <= price <= MAX_PRICE):
+                continue
+            if not row.get("ismojood") or row.get("Islock") or row.get("endlist"):
+                continue
+            offers.append({
+                "seller": shop,
+                "price": price,
+                "source": "emalls",
+                "product_id": product_id,
+                "capacity": "8/256",
+                "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+            })
+    except (requests.RequestException, ValueError):
+        pass
 
     unique = {}
     for item in offers:

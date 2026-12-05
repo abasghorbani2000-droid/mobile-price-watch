@@ -55,6 +55,11 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.CHAT_ID }}
         run: python watcher.py
+      - name: Purchase timing analysis and actionable alerts
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python purchase_advisor.py
       - name: Run post-sampling tests
         if: success()
         run: |

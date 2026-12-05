@@ -22,6 +22,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: Run parser tests
+        run: python -m unittest discover -s tests -v
       - name: Collect and analyze prices
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

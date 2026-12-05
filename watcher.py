@@ -40,55 +40,36 @@ def price_value(raw):
 
 
 def extract_qualified_prices(html):
-    """Return only prices whose nearby seller listing explicitly identifies 8/256."""
+    """Read prices and match each one only with the nearby seller-listing text."""
     soup = BeautifulSoup(html, "html.parser")
+    lines = [normalize_digits(line.strip()) for line in soup.get_text("\\n", strip=True).splitlines()]
+    price_rows = []
+
+    for index, line in enumerate(lines):
+        match = PRICE_RE.search(line)
+        if not match:
+            continue
+        value = price_value(match.group(1))
+        if value is not None:
+            price_rows.append((index, value))
+
     found = set()
-    seen = set()
+    seen = {value for _, value in price_rows}
 
-    # Each price is checked against its closest compact ancestor and nearby siblings.
-    for node in soup.find_all(string=PRICE_RE):
-        raw = str(node)
-        price = PRICE_RE.search(normalize_digits(raw))
-        if not price:
-            continue
-        value = price_value(price.group(1))
-        if value is None:
-            continue
-
-        contexts = []
-        current = node.parent
-        for _ in range(5):
-            if current is None:
-                break
-            txt = normalize_digits(current.get_text(" ", strip=True))
-            if 0 < len(txt) <= 1800:
-                contexts.append(txt)
-            current = current.parent
-
-        # Include adjacent text in the same seller card, without scanning the whole page.
-        parent = node.parent
-        if parent:
-            siblings = []
-            for sib in list(parent.next_siblings)[:5]:
-                if getattr(sib, "get_text", None):
-                    siblings.append(normalize_digits(sib.get_text(" ", strip=True)))
-                elif isinstance(sib, str):
-                    siblings.append(normalize_digits(sib))
-            if siblings:
-                contexts.append(" ".join(siblings))
-
-        qualified = False
-        rejected = False
-        for context in contexts:
-            if WRONG_CAPACITY_RE.search(context) and not CAPACITY_RE.search(context):
-                rejected = True
-            if CAPACITY_RE.search(context) and not WRONG_CAPACITY_RE.search(context):
-                qualified = True
-                break
-
-        if qualified and not rejected:
+    for position, (line_index, value) in enumerate(price_rows):
+        next_price_index = (
+            price_rows[position + 1][0]
+            if position + 1 < len(price_rows)
+            else min(len(lines), line_index + 12)
+        )
+        # Seller descriptions normally follow the price. Stop at the next price
+        # so a different capacity in another listing cannot qualify this one.
+        context_end = min(next_price_index, line_index + 12)
+        context = " ".join(lines[line_index:context_end])
+        has_target = bool(CAPACITY_RE.search(context))
+        has_other = bool(WRONG_CAPACITY_RE.search(context))
+        if has_target and not has_other:
             found.add(value)
-        seen.add(value)
 
     return sorted(found), sorted(seen)
 

@@ -348,6 +348,11 @@ def main():
                 "difference_pct": round(source_difference_pct, 2) if source_difference_pct is not None else None,
             },
             "consensus_median": consensus_median,
+            "forecast_price": (
+                consensus_median if consensus_median is not None
+                else market_median if source_comparison_status in {"mobile_ir_only", "unavailable"}
+                else None
+            ),
             "fx_provider": fx_quote.get("provider"),
             "usd_toman": fx_quote.get("usd_toman"),
             "fx_provider_timestamp": fx_quote.get("provider_timestamp"),
@@ -389,7 +394,9 @@ def main():
                     f"پیش‌بینی {horizon} روزه هنوز فعال نیست؛ داده روزانه/آزمون کافی نیست "
                     f"({forecast.get('daily_points', 0)} روز و {item.get('backtest_samples', 0)} نمونه آزمون)."
                 )
+        record["forecast"] = forecast
         fx_corr = fx_return_correlation(model_history)
+        record["fx_correlation"] = fx_corr
         if fx_corr["status"] == "ok":
             report.append(
                 f"همبستگی تغییر روزانه قیمت گوشی با دلار: {fx_corr['correlation']} "

@@ -75,9 +75,6 @@ def extract_listings(html):
         price_elements.append(tag)
 
     seller_headings = [tag for tag in all_tags if _is_seller_heading(tag)]
-    if os.getenv("DEBUG_PARSER") == "1":
-        print("PARSER DEBUG", "tags", len(all_tags), "price_elements", len(price_elements),
-              "seller_headings", [h.get_text(" ", strip=True) for h in seller_headings])
     stop_headings = [
         tag for tag in all_tags
         if tag.name in {"h1", "h2", "h3", "h4", "h5"}
@@ -259,7 +256,7 @@ def main():
     observed_at_iran = now_iran.isoformat()
     report = [
         f"گزارش پایش قیمت گوشی | {now_iran:%Y-%m-%d %H:%M:%S} به وقت ایران",
-        "قیمت مرجع فقط از آگهی فروشگاهی با ظرفیت صریح 8/256 محاسبه می‌شود.",
+        "قیمت مرجع فقط از آگهی فروشگاهی محاسبه می‌شود که متن فروشنده ظرفیت 8/256 را صریحاً اعلام کرده باشد.",
         "قیمت هر فروشنده یک‌بار شمرده می‌شود؛ قیمت مرجع، میانه فروشندگان است نه ارزان‌ترین آگهی.",
         "سوابق قدیمی حفظ شده‌اند، اما رکوردهای فاقد جزئیات فروشنده و ظرفیت در تحلیل معتبر شمرده نمی‌شوند.",
     ]
@@ -277,7 +274,7 @@ def main():
 
         market_median, seller_prices, unique_sellers = summarize_prices(listings)
         if listings and market_median is None:
-            status = "insufficient_sellers"
+            status = "insufficient_sellers" if unique_sellers < MIN_SELLERS_FOR_MARKET_PRICE else "market_unreliable_after_outlier_filter"
 
         previous_records = [
             item for item in history
@@ -298,7 +295,7 @@ def main():
             "min_price": min((item["price"] for item in listings), default=None),
             "max_price": max((item["price"] for item in listings), default=None),
             "status": status,
-            "data_quality": "seller_listing_capacity_verified" if listings else "no_verified_listing",
+            "data_quality": "seller_claim_matches_target_capacity" if listings else "no_verified_listing",
             "error": error,
         }
         history.append(record)

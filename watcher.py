@@ -113,6 +113,10 @@ def extract_listings(html):
         if not evidence:
             parts = []
             for sibling in price_tag.next_elements:
+                if sibling is price_tag:
+                    continue
+                if isinstance(sibling, str) and any(parent is price_tag for parent in sibling.parents):
+                    continue
                 if getattr(sibling, "name", None) in {"h2", "h3", "h4", "h5"}:
                     if _is_seller_heading(sibling) or "فروشی توسط کاربران" in sibling.get_text(" ", strip=True):
                         break

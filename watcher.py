@@ -75,6 +75,9 @@ def extract_listings(html):
         price_elements.append(tag)
 
     seller_headings = [tag for tag in all_tags if _is_seller_heading(tag)]
+    if os.getenv("DEBUG_PARSER") == "1":
+        print("PARSER DEBUG", "tags", len(all_tags), "price_elements", len(price_elements),
+              "seller_headings", [h.get_text(" ", strip=True) for h in seller_headings])
     stop_headings = [
         tag for tag in all_tags
         if tag.name in {"h1", "h2", "h3", "h4", "h5"}

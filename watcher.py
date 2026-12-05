@@ -72,13 +72,17 @@ def extract_listings(html):
         if not text:
             continue
 
+        # Headings commonly wrap their title in an anchor/span; inspect ancestors.
+        heading = parent.find_parent(["h1", "h2", "h3", "h4", "h5"]) if parent else None
+        if heading is None and parent and parent.name in {"h1", "h2", "h3", "h4", "h5"}:
+            heading = parent
         # Stop before user-to-user classified ads; they are not shop listings.
-        if parent and parent.name in {"h1", "h2", "h3", "h4", "h5"}:
-            heading_text = normalize_digits(parent.get_text(" ", strip=True))
+        if heading is not None:
+            heading_text = normalize_digits(heading.get_text(" ", strip=True))
             if "فروشی توسط کاربران" in heading_text:
                 break
-            if _is_seller_heading(parent):
-                seller = parent.get_text(" ", strip=True).replace("صفحه اختصاصی فروشگاه", "").strip()
+            if _is_seller_heading(heading):
+                seller = heading.get_text(" ", strip=True).replace("صفحه اختصاصی فروشگاه", "").strip()
                 in_seller_section = True
                 continue
 
@@ -95,9 +99,12 @@ def extract_listings(html):
         segment_parts = []
         for later in nodes[index + 1:]:
             later_parent = later.parent
-            if later_parent and later_parent.name in {"h2", "h3", "h4", "h5"}:
-                heading_text = later_parent.get_text(" ", strip=True)
-                if _is_seller_heading(later_parent) or "فروشی توسط کاربران" in heading_text:
+            later_heading = later_parent.find_parent(["h1", "h2", "h3", "h4", "h5"]) if later_parent else None
+            if later_heading is None and later_parent and later_parent.name in {"h1", "h2", "h3", "h4", "h5"}:
+                later_heading = later_parent
+            if later_heading is not None:
+                heading_text = later_heading.get_text(" ", strip=True)
+                if _is_seller_heading(later_heading) or "فروشی توسط کاربران" in heading_text:
                     break
             later_text = normalize_digits(str(later).strip())
             if PRICE_RE.search(later_text):

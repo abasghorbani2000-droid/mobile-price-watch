@@ -60,7 +60,11 @@ def _capacity_is_exact(page):
     # A title may itself encode the exact variant, but do not infer from a loose product description.
     title_match = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S | re.I)
     title = _digits(_text(title_match.group(1)) if title_match else "").lower()
-    title_ok = bool(re.search(r"(?:8\s*/\s*256|256\s*/\s*8)", title))
+    title_ok = bool(
+        re.search(r"(?:8\\s*/\\s*256|256\\s*/\\s*8)", title)
+        or re.search(r"256.{0,35}(?:رم|ram).{0,12}8", title)
+        or re.search(r"(?:رم|ram).{0,12}8.{0,35}256", title)
+    )
     return (ram_ok and storage_ok) or title_ok
 
 

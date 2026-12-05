@@ -239,6 +239,10 @@ def analyze(name, record, previous_records, now_iran):
 
 
 def send_telegram(message):
+    # Full reports are deliberately disabled; Telegram is reserved for actionable alerts.
+    if os.getenv("TELEGRAM_SEND_REPORTS", "").lower() != "true":
+        print("Routine Telegram reports are disabled; waiting for actionable buy-alert rules.")
+        return
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat_id:

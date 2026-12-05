@@ -29,11 +29,32 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python watcher.py
-      - name: Save history
+      - name: Merge and save history safely
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp data/history.json /tmp/history.local.json
+          git fetch origin main
+          git reset --hard origin/main
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("data/history.json")
+          current = json.loads(path.read_text(encoding="utf-8"))
+          local = json.loads(Path("/tmp/history.local.json").read_text(encoding="utf-8"))
+          seen = {
+              (item.get("name"), item.get("observed_at_utc") or item.get("observed_at"))
+              for item in current
+          }
+          for item in local:
+              key = (item.get("name"), item.get("observed_at_utc") or item.get("observed_at"))
+              if key not in seen:
+                  current.append(item)
+                  seen.add(key)
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          PY
           git add data/history.json
           git diff --cached --quiet || git commit -m "Update price history"
-          git pull --rebase origin main
           git push

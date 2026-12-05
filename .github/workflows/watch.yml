@@ -2,6 +2,8 @@ name: Mobile price watch
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "data/history.json"
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:

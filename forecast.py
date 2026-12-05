@@ -1,5 +1,5 @@
-"""Leakage-safe daily forecasts and walk-forward validation (standard library only)."""
-from datetime import date, datetime
+"""Leakage-safe daily forecasts with exact horizons and empirical backtesting."""
+from datetime import datetime, timedelta
 from math import sqrt
 from statistics import median
 
@@ -9,38 +9,54 @@ def _day(record):
     if not value:
         return None
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return parsed.date()
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
     except (TypeError, ValueError):
         return None
 
 
 def build_daily_series(records):
-    """Collapse frequent observations to one robust daily point per phone."""
+    """Build one daily median from eligible, source-consistent observations."""
     grouped = {}
     for item in records:
-        if "forecast_price" in item:
-            price = item.get("forecast_price")
-        elif "consensus_median" in item:
-            price = item.get("consensus_median")
-        else:
-            price = item.get("market_median")
-        if not price or item.get("status") not in {"ok", "source_divergence"}:
+        if item.get("status", "ok") != "ok":
             continue
+        comparison = (item.get("source_comparison") or {}).get("status")
+        if comparison == "divergence":
+            continue
+
+        price = item.get("forecast_price")
+        if price is None:
+            if comparison in (None, "mobile_ir_only", "unavailable"):
+                price = item.get("market_median")
+            elif comparison == "agree":
+                price = item.get("consensus_median")
+        if price is None:
+            continue
+        try:
+            price = float(price)
+        except (TypeError, ValueError):
+            continue
+        if price <= 0:
+            continue
+
         day = _day(item)
         if day is None:
             continue
-        grouped.setdefault(day, []).append(item)
+        try:
+            fx = float(item["usd_toman"]) if item.get("usd_toman") else None
+        except (TypeError, ValueError):
+            fx = None
+        grouped.setdefault(day, []).append((price, fx))
 
     series = []
     for day, rows in sorted(grouped.items()):
-        prices = [float((r.get("consensus_median") or r.get("market_median"))) for r in rows]
-        fx = [float(r["usd_toman"]) for r in rows if r.get("usd_toman")]
+        prices = [row[0] for row in rows]
+        fx_values = [row[1] for row in rows if row[1] and row[1] > 0]
         series.append({
             "date": day.isoformat(),
             "day": day,
             "price": float(median(prices)),
-            "usd_toman": float(median(fx)) if fx else None,
+            "usd_toman": float(median(fx_values)) if fx_values else None,
         })
     return series
 
@@ -67,33 +83,47 @@ def _predict(fit, target_day):
 
 
 def _mape(actual_predicted):
+    valid = [(a, p) for a, p in actual_predicted if a and a > 0]
+    if not valid:
+        return None
+    return sum(abs(p - a) / a for a, p in valid) / len(valid) * 100
+
+
+def _mae(actual_predicted):
     if not actual_predicted:
         return None
-    return sum(abs(pred - actual) / actual for actual, pred in actual_predicted if actual) / len(actual_predicted) * 100
+    return sum(abs(p - a) for a, p in actual_predicted) / len(actual_predicted)
 
 
 def _walk_forward(series, horizon):
+    """Evaluate only the exact requested calendar-day horizon."""
     pairs = []
-    min_train = 7
+    min_train = 10
     for i in range(min_train - 1, len(series)):
         base = series[i]
-        target = None
-        for candidate in series[i + 1:]:
-            delta = (candidate["day"] - base["day"]).days
-            if horizon - 0.5 <= delta <= horizon + 1.5:
-                target = candidate
-                break
-            if delta > horizon + 1.5:
-                break
+        target_day = base["day"] + timedelta(days=horizon)
+        target = next((p for p in series[i + 1:] if p["day"] == target_day), None)
         if target is None:
             continue
         training = series[max(0, i - 13): i + 1]
         fit = _fit(training)
-        if not fit:
+        if fit is None:
             continue
-        pred = _predict(fit, target["day"])
-        pairs.append((target["price"], pred, base["price"]))
+        predicted = _predict(fit, target_day)
+        pairs.append({
+            "actual": target["price"],
+            "model": predicted,
+            "naive": base["price"],
+        })
     return pairs
+
+
+def _percentile(values, percentile):
+    if not values:
+        return None
+    ordered = sorted(values)
+    index = max(0, min(len(ordered) - 1, int((len(ordered) - 1) * percentile + 0.999999)))
+    return ordered[index]
 
 
 def forecast_horizons(records):
@@ -105,9 +135,15 @@ def forecast_horizons(records):
     latest = series[-1]
     for horizon in (1, 3, 7):
         pairs = _walk_forward(series, horizon)
-        model_mape = _mape([(a, p) for a, p, _ in pairs])
-        naive_mape = _mape([(a, n) for a, _, n in pairs])
-        if len(series) < 8 or len(pairs) < 3:
+        model_scores = [(p["actual"], p["model"]) for p in pairs]
+        naive_scores = [(p["actual"], p["naive"]) for p in pairs]
+        model_mape = _mape(model_scores)
+        naive_mape = _mape(naive_scores)
+        model_mae = _mae(model_scores)
+        naive_mae = _mae(naive_scores)
+
+        # Require a meaningful history and at least five genuine out-of-sample tests.
+        if len(series) < 12 or len(pairs) < 5:
             result["forecasts"][str(horizon)] = {
                 "status": "insufficient_history",
                 "backtest_samples": len(pairs),
@@ -116,30 +152,44 @@ def forecast_horizons(records):
             }
             continue
 
+        use_regression = (
+            model_mape is not None and
+            (naive_mape is None or model_mape < naive_mape) and
+            model_mae is not None and
+            (naive_mae is None or model_mae < naive_mae)
+        )
+        method = "linear_trend" if use_regression else "naive_last_price"
         training = series[-14:]
         fit = _fit(training)
-        target_day = latest["day"] + __import__("datetime").timedelta(days=horizon)
-        regression_price = _predict(fit, target_day)
-        use_regression = model_mape is not None and (naive_mape is None or model_mape < naive_mape)
-        predicted = regression_price if use_regression else latest["price"]
-        # Prediction band is an empirical residual band, not a guaranteed confidence interval.
-        band = max(fit["rmse"] * 1.96, latest["price"] * 0.005)
-        low, high = max(1, predicted - band), predicted + band
+        target_day = latest["day"] + timedelta(days=horizon)
+        predicted = _predict(fit, target_day) if use_regression else latest["price"]
+
+        selected_errors = []
+        for pair in pairs:
+            forecast_value = pair["model"] if use_regression else pair["naive"]
+            selected_errors.append(abs(pair["actual"] - forecast_value) / pair["actual"] * 100)
+        # Empirical 90th percentile of historical absolute percentage errors.
+        band_pct = max(0.5, _percentile(selected_errors, 0.90))
+        band = predicted * band_pct / 100
         chosen_mape = model_mape if use_regression else naive_mape
         confidence = "low"
-        if chosen_mape is not None and chosen_mape < 1.5 and len(series) >= 20:
+        if len(pairs) >= 15 and chosen_mape is not None and chosen_mape < 1.5:
             confidence = "high"
-        elif chosen_mape is not None and chosen_mape < 4 and len(series) >= 12:
+        elif len(pairs) >= 8 and chosen_mape is not None and chosen_mape < 4:
             confidence = "medium"
+
         result["forecasts"][str(horizon)] = {
             "status": "ok",
-            "method": "linear_trend" if use_regression else "naive_last_price",
+            "method": method,
             "predicted_price": round(predicted),
-            "lower": round(low),
-            "upper": round(high),
+            "lower": round(max(1, predicted - band)),
+            "upper": round(predicted + band),
             "backtest_samples": len(pairs),
             "backtest_mape_pct": round(model_mape, 2) if model_mape is not None else None,
             "naive_mape_pct": round(naive_mape, 2) if naive_mape is not None else None,
+            "backtest_mae_toman": round(model_mae) if model_mae is not None else None,
+            "naive_mae_toman": round(naive_mae) if naive_mae is not None else None,
+            "historical_error_band_pct": round(band_pct, 2),
             "confidence": confidence,
         }
     result["latest_date"] = latest["date"]

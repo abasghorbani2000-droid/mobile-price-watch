@@ -9,6 +9,9 @@ from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 
+from forecast import forecast_horizons, fx_return_correlation
+from market_sources import fetch_emalls_listings, fetch_usd_toman
+
 ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
 HISTORY_FILE = ROOT / "data" / "history.json"
@@ -254,12 +257,30 @@ def main():
     now_iran = now_utc.astimezone(IRAN_TZ)
     observed_at_utc = now_utc.isoformat()
     observed_at_iran = now_iran.isoformat()
+    fx_quote = fetch_usd_toman()
+    fx_ts = fx_quote.get("provider_timestamp")
+    fx_fresh = False
+    if fx_quote.get("usd_toman") and fx_ts:
+        try:
+            fx_day = datetime.fromisoformat(fx_ts).date()
+            fx_fresh = fx_day == now_iran.date()
+        except ValueError:
+            fx_fresh = False
+    if not fx_fresh:
+        fx_quote["status"] = "stale" if fx_quote.get("usd_toman") else fx_quote.get("status", "unavailable")
+        fx_quote["usd_toman"] = None
     report = [
         f"گزارش پایش قیمت گوشی | {now_iran:%Y-%m-%d %H:%M:%S} به وقت ایران",
         "قیمت مرجع فقط از آگهی فروشگاهی محاسبه می‌شود که متن فروشنده ظرفیت 8/256 را صریحاً اعلام کرده باشد.",
         "قیمت هر فروشنده یک‌بار شمرده می‌شود؛ قیمت مرجع، میانه فروشندگان است نه ارزان‌ترین آگهی.",
         "سوابق قدیمی حفظ شده‌اند، اما رکوردهای فاقد جزئیات فروشنده و ظرفیت در تحلیل معتبر شمرده نمی‌شوند.",
     ]
+    if fx_quote.get("usd_toman"):
+        report.append(
+            f"دلار آزاد: {fx_quote['usd_toman']:,.0f} تومان | منبع: TGJU | زمان منبع: {fx_ts or 'نامشخص'}"
+        )
+    else:
+        report.append("نرخ دلار آزاد فعلاً در دسترس یا به‌روز نیست؛ در تحلیل این نوبت استفاده نمی‌شود.")
 
     for phone in WATCHLIST:
         listings, status, error = [], "ok", None
@@ -273,6 +294,25 @@ def main():
             status, error = "fetch_error", str(exc)[:250]
 
         market_median, seller_prices, unique_sellers = summarize_prices(listings)
+
+        emalls = fetch_emalls_listings(phone.get("emalls_query", phone["name"]), phone.get("emalls_model_terms", []))
+        emalls_listings = emalls.get("listings", [])
+        emalls_median, emalls_seller_prices, emalls_unique_sellers = summarize_prices(emalls_listings)
+        source_difference_pct = None
+        consensus_median = None
+        source_comparison_status = "unavailable"
+        if market_median and emalls_median:
+            source_difference_pct = abs(market_median - emalls_median) / median([market_median, emalls_median]) * 100
+            if source_difference_pct <= 8:
+                consensus_median = int(median([market_median, emalls_median]))
+                source_comparison_status = "agree"
+            else:
+                source_comparison_status = "divergence"
+        elif market_median:
+            source_comparison_status = "mobile_ir_only"
+        elif emalls_median:
+            source_comparison_status = "emalls_only"
+
         if listings and market_median is None:
             status = "insufficient_sellers" if unique_sellers < MIN_SELLERS_FOR_MARKET_PRICE else "market_unreliable_after_outlier_filter"
 
@@ -292,6 +332,26 @@ def main():
             "seller_prices": seller_prices,
             "unique_sellers": unique_sellers,
             "market_median": market_median,
+            "emalls": {
+                "status": emalls.get("status"),
+                "product_id": emalls.get("product_id"),
+                "product_title": emalls.get("product_title"),
+                "url": emalls.get("url"),
+                "listings": emalls_listings,
+                "seller_prices": emalls_seller_prices,
+                "unique_sellers": emalls_unique_sellers,
+                "market_median": emalls_median,
+                "error": emalls.get("error"),
+            },
+            "source_comparison": {
+                "status": source_comparison_status,
+                "difference_pct": round(source_difference_pct, 2) if source_difference_pct is not None else None,
+            },
+            "consensus_median": consensus_median,
+            "fx_provider": fx_quote.get("provider"),
+            "usd_toman": fx_quote.get("usd_toman"),
+            "fx_provider_timestamp": fx_quote.get("provider_timestamp"),
+            "fx_status": fx_quote.get("status"),
             "min_price": min((item["price"] for item in listings), default=None),
             "max_price": max((item["price"] for item in listings), default=None),
             "status": status,
@@ -300,6 +360,41 @@ def main():
         }
         history.append(record)
         report.append(analyze(phone["name"], record, previous_records, now_iran))
+        if emalls_median:
+            report.append(
+                f"ایمالز: میانه {emalls_median:,.0f} تومان از {emalls_unique_sellers} فروشنده؛ "
+                + (
+                    f"اختلاف دو منبع {source_difference_pct:.1f}٪ و در محدوده قابل‌قبول است."
+                    if source_comparison_status == "agree"
+                    else f"اختلاف دو منبع {source_difference_pct:.1f}٪ است؛ فعلاً میانگین‌گیری نمی‌کنیم."
+                    if source_comparison_status == "divergence"
+                    else "برای مقایسه با منبع اول داده کافی نیست."
+                )
+            )
+        else:
+            report.append(f"ایمالز: داده معتبر دریافت نشد ({emalls.get('status')}).")
+        model_history = previous_records + [record]
+        forecast = forecast_horizons(model_history)
+        for horizon in ("1", "3", "7"):
+            item = forecast["forecasts"].get(horizon, {})
+            if item.get("status") == "ok":
+                report.append(
+                    f"پیش‌بینی {horizon} روزه: {item['predicted_price']:,.0f} تومان "
+                    f"(بازه تقریبی {item['lower']:,.0f} تا {item['upper']:,.0f})؛ "
+                    f"روش {item['method']}؛ خطای آزمون گذشته‌نگر {item['backtest_mape_pct']}٪؛ "
+                    f"اطمینان {item['confidence']}."
+                )
+            else:
+                report.append(
+                    f"پیش‌بینی {horizon} روزه هنوز فعال نیست؛ داده روزانه/آزمون کافی نیست "
+                    f"({forecast.get('daily_points', 0)} روز و {item.get('backtest_samples', 0)} نمونه آزمون)."
+                )
+        fx_corr = fx_return_correlation(model_history)
+        if fx_corr["status"] == "ok":
+            report.append(
+                f"همبستگی تغییر روزانه قیمت گوشی با دلار: {fx_corr['correlation']} "
+                f"بر اساس {fx_corr['samples']} تغییر روزانه؛ همبستگی به‌تنهایی رابطه علت‌ومعلولی نیست."
+            )
         if status != "ok":
             report.append(f"وضعیت داده: {status}. {error or ''}")
 

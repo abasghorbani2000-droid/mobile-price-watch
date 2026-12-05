@@ -145,6 +145,7 @@ def fetch_emalls_listings(query, model_terms):
         search.raise_for_status()
         data = search.json()
         rows = data.get("lstsearchresualt", []) if isinstance(data, dict) else []
+        search_titles = [_text(row.get("title", "")) for row in rows[:8]]
         terms = [term.lower() for term in model_terms]
         candidates = []
         for row in rows:
@@ -170,13 +171,14 @@ def fetch_emalls_listings(query, model_terms):
                     "product_title": title,
                     "listings": offers,
                     "url": SITE + product_path,
+                    "search_titles": search_titles,
                     "error": None,
                 }
         return {"status": "no_exact_product_or_offers", "product_id": None, "product_title": None,
-                "listings": [], "url": None, "error": None}
+                "listings": [], "url": None, "search_titles": search_titles, "error": None}
     except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
         return {"status": "source_unavailable", "product_id": None, "product_title": None,
-                "listings": [], "url": None, "error": str(exc)[:250]}
+                "listings": [], "url": None, "search_titles": [], "error": str(exc)[:250]}
 
 
 def fetch_usd_toman():

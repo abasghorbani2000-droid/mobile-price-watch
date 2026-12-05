@@ -418,5 +418,67 @@
     "max_price": null,
     "status": "no_prices_found",
     "error": null
+  },
+  {
+    "name": "Xiaomi Redmi Note 14S 8/256",
+    "url": "https://www.mobile.ir/phones/shops-40727-xiaomi-redmi-note-14s.aspx",
+    "observed_at": "2026-12-05T17:10:43.850222+00:00",
+    "observed_at_utc": "2026-12-05T17:10:43.850222+00:00",
+    "observed_at_iran": "2026-12-05T20:40:43.850222+03:30",
+    "iran_time_period": "شب (۱۸ تا ۲۴)",
+    "target_capacity": "8/256",
+    "qualified_prices": [],
+    "all_detected_prices": [
+      89900000
+    ],
+    "min_price": null,
+    "max_price": null,
+    "status": "no_verified_8_256",
+    "error": null
+  },
+  {
+    "name": "Xiaomi Redmi Note 15 4G 8/256",
+    "url": "https://www.mobile.ir/phones/shops-41049-xiaomi-redmi-note-15-4g.aspx",
+    "observed_at": "2026-12-05T17:10:43.850222+00:00",
+    "observed_at_utc": "2026-12-05T17:10:43.850222+00:00",
+    "observed_at_iran": "2026-12-05T20:40:43.850222+03:30",
+    "iran_time_period": "شب (۱۸ تا ۲۴)",
+    "target_capacity": "8/256",
+    "qualified_prices": [],
+    "all_detected_prices": [],
+    "min_price": null,
+    "max_price": null,
+    "status": "no_prices_found",
+    "error": null
+  },
+  {
+    "name": "Honor X7d 4G 8/256",
+    "url": "https://www.mobile.ir/phones/shops-40919-honor-x7d-4g.aspx",
+    "observed_at": "2026-12-05T17:10:43.850222+00:00",
+    "observed_at_utc": "2026-12-05T17:10:43.850222+00:00",
+    "observed_at_iran": "2026-12-05T20:40:43.850222+03:30",
+    "iran_time_period": "شب (۱۸ تا ۲۴)",
+    "target_capacity": "8/256",
+    "qualified_prices": [],
+    "all_detected_prices": [],
+    "min_price": null,
+    "max_price": null,
+    "status": "no_prices_found",
+    "error": null
+  },
+  {
+    "name": "Xiaomi Redmi Note 17 4G Global 8/256",
+    "url": "https://www.mobile.ir/phones/shops-41320-xiaomi-redmi-note-17-4g-global.aspx",
+    "observed_at": "2026-12-05T17:10:43.850222+00:00",
+    "observed_at_utc": "2026-12-05T17:10:43.850222+00:00",
+    "observed_at_iran": "2026-12-05T20:40:43.850222+03:30",
+    "iran_time_period": "شب (۱۸ تا ۲۴)",
+    "target_capacity": "8/256",
+    "qualified_prices": [],
+    "all_detected_prices": [],
+    "min_price": null,
+    "max_price": null,
+    "status": "no_prices_found",
+    "error": null
   }
 ]

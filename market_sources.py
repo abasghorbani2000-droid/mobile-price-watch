@@ -24,16 +24,16 @@ def _digits(value):
 
 
 def _text(value):
-    return re.sub(r"\\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", value or ""))).strip()
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", value or ""))).strip()
 
 
 def _number(value):
-    digits = re.sub(r"\\D", "", _digits(value))
+    digits = re.sub(r"\D", "", _digits(value))
     return int(digits) if digits else None
 
 
 def _attr(tag, name):
-    match = re.search(rf'\\b{name}="([^"]*)"', tag[: tag.find(">")], re.I)
+    match = re.search(rf'\b{name}="([^"]*)"', tag[: tag.find(">")], re.I)
     return html.unescape(match.group(1)) if match else None
 
 
@@ -44,7 +44,7 @@ def _capacity_is_exact(page):
         return False
     block = page[block_start : block_start + 25000]
     pairs = re.findall(
-        r'<div class="info">\\s*<span>(.*?)</span>\\s*<span>(.*?)</span>\\s*</div>',
+        r'<div class="info">\s*<span>(.*?)</span>\s*<span>(.*?)</span>\s*</div>',
         block,
         re.S | re.I,
     )
@@ -52,15 +52,15 @@ def _capacity_is_exact(page):
     for raw_key, raw_value in pairs:
         key, value = _text(raw_key).lower(), _digits(_text(raw_value)).lower()
         if any(word in key for word in ("ram", "رم", "حافظه موقت")):
-            ram_ok = bool(re.search(r"(?<!\\d)8(?!\\d)", value))
+            ram_ok = bool(re.search(r"(?<!\d)8(?!\d)", value))
         if any(word in key for word in ("حافظه داخلی", "internal storage", "storage", "حافظه")) and not any(
             word in key for word in ("رم", "ram")
         ):
-            storage_ok = bool(re.search(r"(?<!\\d)256(?!\\d)", value))
+            storage_ok = bool(re.search(r"(?<!\d)256(?!\d)", value))
     # A title may itself encode the exact variant, but do not infer from a loose product description.
     title_match = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S | re.I)
     title = _digits(_text(title_match.group(1)) if title_match else "").lower()
-    title_ok = bool(re.search(r"(?:8\\s*/\\s*256|256\\s*/\\s*8)", title))
+    title_ok = bool(re.search(r"(?:8\s*/\s*256|256\s*/\s*8)", title))
     return (ram_ok and storage_ok) or title_ok
 
 

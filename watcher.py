@@ -17,16 +17,16 @@ MIN_PRICE = 10_000_000
 MAX_PRICE = 300_000_000
 IRAN_TZ = ZoneInfo("Asia/Tehran")
 CAPACITY_RE = re.compile(
-    r"(?:8\\s*/\\s*256|256\\s*/\\s*8|8\\s*گیگ\\s*(?:رم)?[^\\n]{0,35}256\\s*گیگ|"
-    r"رم\\s*8[^\\n]{0,35}(?:حافظه\\s*)?256|RAM\\s*8[^\\n]{0,35}256)",
+    r"(?:8\s*/\s*256|256\s*/\s*8|8\s*گیگ\s*(?:رم)?[^\n]{0,35}256\s*گیگ|"
+    r"رم\s*8[^\n]{0,35}(?:حافظه\s*)?256|RAM\s*8[^\n]{0,35}256)",
     re.IGNORECASE,
 )
 WRONG_CAPACITY_RE = re.compile(
-    r"(?:6\\s*/\\s*128|128\\s*/\\s*6|6\\s*گیگ\\s*(?:رم)?[^\\n]{0,35}128\\s*گیگ|"
-    r"رم\\s*6[^\\n]{0,35}(?:حافظه\\s*)?128|RAM\\s*6[^\\n]{0,35}128)",
+    r"(?:6\s*/\s*128|128\s*/\s*6|6\s*گیگ\s*(?:رم)?[^\n]{0,35}128\s*گیگ|"
+    r"رم\s*6[^\n]{0,35}(?:حافظه\s*)?128|RAM\s*6[^\n]{0,35}128)",
     re.IGNORECASE,
 )
-PRICE_RE = re.compile(r"([0-9۰-۹٠-٩][0-9۰-۹٠-٩,،.\\s]{5,})\\s*تومان")
+PRICE_RE = re.compile(r"([0-9۰-۹٠-٩][0-9۰-۹٠-٩,،.\s]{5,})\s*تومان")
 
 
 def normalize_digits(value):
@@ -34,7 +34,7 @@ def normalize_digits(value):
 
 
 def price_value(raw):
-    digits = re.sub(r"\\D", "", normalize_digits(raw))
+    digits = re.sub(r"\D", "", normalize_digits(raw))
     if not digits:
         return None
     value = int(digits)
@@ -44,7 +44,7 @@ def price_value(raw):
 def extract_qualified_prices(html):
     """Read prices and match each one only with the nearby seller-listing text."""
     soup = BeautifulSoup(html, "html.parser")
-    lines = [normalize_digits(line.strip()) for line in soup.get_text("\\n", strip=True).splitlines()]
+    lines = [normalize_digits(line.strip()) for line in soup.get_text("\n", strip=True).splitlines()]
     price_rows = []
 
     for index, line in enumerate(lines):
@@ -224,8 +224,8 @@ def main():
             report.append(f"وضعیت بررسی: {status}. قیمت‌های تأییدنشده از تحلیل حذف شدند. {error or ''}")
 
     HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    HISTORY_FILE.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
-    message = "\\n\\n".join(report)
+    HISTORY_FILE.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    message = "\n\n".join(report)
     print(message)
     send_telegram(message)
 

@@ -344,6 +344,7 @@ def main():
     observed_at_iran = now_iran.isoformat()
     fx_quote = fetch_usd_toman()
     secondary_market = fetch_nerkhara_market()
+    independent_market = fetch_bonbast_market()
     news_context = get_recent_news_context(history, now_utc) or fetch_gdelt_news()
     fx_ts = fx_quote.get("provider_timestamp")
     fx_fresh = False

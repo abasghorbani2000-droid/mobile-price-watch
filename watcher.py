@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 
-from forecast import forecast_horizons, fx_return_correlation
+from forecast import forecast_horizons, fx_return_correlation, market_factor_correlations
 from market_sources import fetch_emalls_listings, fetch_usd_toman
 from quality import audit_record
 
@@ -518,11 +518,20 @@ def main():
         record["forecast"] = forecast
         fx_corr = fx_return_correlation(model_history)
         record["fx_correlation"] = fx_corr
+        factor_corr = market_factor_correlations(model_history)
+        record["market_factor_correlations"] = factor_corr
         if fx_corr["status"] == "ok":
             report.append(
                 f"همبستگی تغییر روزانه قیمت گوشی با دلار: {fx_corr['correlation']} "
                 f"بر اساس {fx_corr['samples']} تغییر روزانه؛ همبستگی به‌تنهایی رابطه علت‌ومعلولی نیست."
             )
+        for factor, label in (("gold18_toman", "طلای ۱۸ عیار"), ("aed_toman", "درهم"), ("gold_ounce_usd", "اونس جهانی")):
+            item = factor_corr.get(factor, {})
+            if item.get("status") == "ok":
+                report.append(
+                    f"همبستگی تغییر روزانه قیمت گوشی با {label}: {item['correlation']} "
+                    f"بر اساس {item['samples']} تغییر روزانه؛ این شاخص علت‌ومعلول را اثبات نمی‌کند."
+                )
         if status != "ok":
             report.append(f"وضعیت داده: {status}. {error or ''}")
 

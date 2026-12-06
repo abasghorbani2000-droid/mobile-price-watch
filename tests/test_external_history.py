@@ -13,8 +13,8 @@ class ExternalHistoryTests(unittest.TestCase):
     def test_curated_external_history_is_valid_and_separate(self):
         result = validate_external_history(load_external_history())
         self.assertEqual(result["status"], "passed")
-        self.assertEqual(result["products"], 2)
-        self.assertEqual(result["points"], 80)
+        self.assertEqual(result["products"], 3)
+        self.assertEqual(result["points"], 121)
         self.assertEqual(result["supplemental_evidence"], 4)
         self.assertFalse(result["forecast_training"])
         self.assertFalse(result["market_median_merge"])

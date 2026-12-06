@@ -17,6 +17,10 @@ class EmallsParsingTests(unittest.TestCase):
         self.assertFalse(_model_title_matches("Xiaomi Redmi Note 17 4G China 8/256", ["redmi", "note", "17", "4g", "global"], ["china"]))
         self.assertTrue(_model_title_matches("Xiaomi Redmi Note 17 4G Global 8/256", ["redmi", "note", "17", "4g", "global"], ["china"]))
 
+    def test_persian_brand_names_normalize_to_exact_brand_tokens(self):
+        self.assertTrue(_model_title_matches("گوشی موبایل شیائومی مدل redmi note 14s 4g", ["xiaomi", "redmi", "note", "14s"]))
+        self.assertTrue(_model_title_matches("گوشی موبایل آنر مدل x7d", ["honor", "x7d"]))
+
     def test_capacity_requires_exact_ram_and_storage(self):
         exact = '''
         <div id="DivPartSpec">

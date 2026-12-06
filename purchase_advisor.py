@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
 from zoneinfo import ZoneInfo
+from urllib.parse import urlparse
 
 import requests
 from forecast import build_daily_series, _walk_forward, _fit, _predict, _mape, _mae, _percentile
@@ -115,8 +116,8 @@ DEAL_ALERT_COOLDOWN = timedelta(hours=24)
 MAX_DEAL_SAMPLE_AGE = timedelta(minutes=20)
 
 
-def _seller_offer_rows(listings, source, source_url):
-    """Collapse duplicate listings per seller; retain only exact-capacity in-stock offers."""
+def _seller_offer_rows(listings, source, source_url=None):
+    """Keep only fresh, explicitly new/in-stock offers with a direct offer URL."""
     grouped = {}
     excluded_terms = ("کارکرده", "دست دوم", "استوک", "بدون رجیستر", "رجیستر نشده")
     for item in listings or []:
@@ -124,21 +125,32 @@ def _seller_offer_rows(listings, source, source_url):
         capacity = item.get("capacity")
         evidence = str(item.get("evidence") or "")
         price = item.get("price")
-        if not seller or capacity != "8/256" or item.get("freshness_status") != "fresh":
+        offer_url = str(item.get("offer_url") or "").strip()
+        parsed_url = urlparse(offer_url)
+        verified_offer = (
+            item.get("availability_status") == "in_stock"
+            and item.get("condition_status") == "new"
+            and parsed_url.scheme in {"http", "https"}
+            and bool(parsed_url.netloc)
+        )
+        if (not seller or capacity != "8/256"
+                or item.get("freshness_status") != "fresh" or not verified_offer):
             continue
         if any(term in evidence.lower() for term in excluded_terms):
             continue
         if isinstance(price, bool) or not isinstance(price, (int, float)) or price <= 0:
             continue
-        grouped.setdefault(seller, []).append(float(price))
-    return [
-        {"seller": seller, "price": min(values), "source": source, "source_url": source_url}
-        for seller, values in grouped.items()
-    ]
+        current = grouped.get(seller)
+        if current is None or float(price) < current["price"]:
+            grouped[seller] = {
+                "seller": seller, "price": float(price), "source": source,
+                "source_url": offer_url,
+            }
+    return list(grouped.values())
 
 
 def find_deal_candidates(record, minimum_discount_pct=DEAL_DISCOUNT_PCT):
-    """Find unusually cheap exact-variant seller offers against other sellers on the same source."""
+    """Find unusually cheap, verified in-stock new offers against peers on the same source."""
     if record.get("status") != "ok":
         return []
     if (record.get("quality_audit") or {}).get("status") not in {"passed", "warning"}:
@@ -169,7 +181,7 @@ def find_deal_candidates(record, minimum_discount_pct=DEAL_DISCOUNT_PCT):
                 "peer_median": round(reference),
                 "discount_pct": round(discount, 2),
                 "capacity": "8/256",
-                "evidence": "قیمت این فروشنده با میانه حداقل سه فروشنده دیگر در همان منبع مقایسه شده است؛ هنوز خرید و موجودی تأیید نشده.",
+                "evidence": "قیمت تازه با موجودی تأییدشده، کالای نو و لینک مستقیم پیشنهاد فروشنده با حداقل سه فروشنده دیگر مقایسه شده است؛ پیش از پرداخت مشخصات و شرایط را دوباره بررسی کن.",
             })
     return sorted(candidates, key=lambda item: item["discount_pct"], reverse=True)
 

@@ -483,19 +483,15 @@ def collect_actionable_deals(history, now=None):
 
 
 def _format_deal_candidates(candidates):
-    lines = ["🔥 قیمت‌های داغ"]
     if not candidates:
-        return lines + ["⚪ در این نوبت پیشنهاد واجد شرایطی با تخفیف غیرعادی پیدا نشد."]
-    lines.append("🔎 پیشنهادهای دارای قیمت غیرعادی پایین:")
+        return []
+    lines = ["", "🔥 فرصت قیمت:"]
     for item in candidates:
-        lines.extend([
-            f"⚡ {item['name']}",
-            f"💰 {item['price']:,} تومان | {item['discount_pct']:.1f}٪ پایین‌تر از میانه فروشندگان دیگر",
-            f"🏪 {item['seller']} | {item['source']}",
-            f"📊 میانه مقایسه: {item['peer_median']:,} تومان",
-            f"🔗 {item['source_url']}",
-        ])
-    lines.append("⚠️ مورد مشکوک به تخفیف است، نه خرید قطعی؛ قبل از پرداخت موجودی، آکبند بودن، رجیستری، گارانتی و قیمت نهایی را مستقیم از فروشگاه تأیید کن.")
+        lines.append(
+            f"⚡ {item['name']} | {item['price']:,} تومان | "
+            f"{item['discount_pct']:.1f}٪ ارزان‌تر | {item['seller']} | {item['source_url']}"
+        )
+    lines.append("⚠️ پیش از خرید، موجودی و شرایط کالا را با فروشنده تأیید کن.")
     return lines
 
 

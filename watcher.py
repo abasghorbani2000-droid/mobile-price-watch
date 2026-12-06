@@ -10,7 +10,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from forecast import forecast_horizons, fx_return_correlation, market_factor_correlations
-from market_sources import fetch_emalls_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news
+from market_sources import fetch_emalls_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news, fetch_bonbast_market
 from quality import audit_record
 
 ROOT = Path(__file__).parent
@@ -377,6 +377,18 @@ def main():
         )
     else:
         report.append("نرخ دلار آزاد فعلاً در دسترس یا به‌روز نیست؛ در تحلیل این نوبت استفاده نمی‌شود.")
+    bonbast_usd = independent_market.get("usd_toman")
+    if bonbast_usd:
+        usd_diff = abs(fx_quote.get("usd_toman") - bonbast_usd) / ((fx_quote.get("usd_toman") + bonbast_usd) / 2) * 100 if fx_quote.get("usd_toman") else None
+        report.append(
+            f"تطبیق مستقل Bonbast: دلار {bonbast_usd:,.0f} تومان"
+            + (f" | اختلاف با TGJU: {usd_diff:.2f}٪" if usd_diff is not None else " | TGJU در این نوبت مقدار معتبر ندارد")
+            + f" | زمان منبع: {independent_market.get('timestamp_utc')}."
+        )
+        if usd_diff is not None and usd_diff > 5:
+            report.append("⚠️ اختلاف دلار TGJU و Bonbast بیش از ۵٪ است؛ نرخ ارز این نوبت برای تحلیل حساسیت‌دار علامت‌گذاری شد.")
+    else:
+        report.append("منبع مستقل Bonbast در این نوبت نرخ تازه و معتبر نداد؛ نرخ TGJU بدون تأیید مستقل استفاده می‌شود.")
     secondary_quotes = secondary_market.get("quotes", {})
     secondary_labels = {"usd": "دلار", "gold18": "طلای ۱۸ عیار", "aed": "درهم", "ounce": "اونس جهانی"}
     primary_values = {
@@ -531,6 +543,7 @@ def main():
             "secondary_market_quotes": secondary_quotes,
             "secondary_market_comparison_pct": secondary_comparison,
             "news_context": news_context if phone["name"] == WATCHLIST[0]["name"] else None,
+            "bonbast_market": independent_market if phone["name"] == WATCHLIST[0]["name"] else None,
             "usd_toman": fx_quote.get("usd_toman"),
             "fx_provider_timestamp": fx_quote.get("provider_timestamp"),
             "fx_status": fx_quote.get("status"),

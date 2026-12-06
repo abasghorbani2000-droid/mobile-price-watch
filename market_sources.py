@@ -137,6 +137,7 @@ def _parse_emalls_offers(page, product_id):
 def _model_title_matches(title, model_terms, excluded_model_terms=None):
     """Match complete model tokens; substring matches can confuse adjacent models."""
     normalized = _digits(title).lower().replace("_", " ").replace("-", " ")
+    normalized = normalized.replace("شیائومی", " xiaomi ").replace("آنر", " honor ")
     tokens = set(re.findall(r"[a-z0-9]+", normalized))
     required = {str(term).lower() for term in model_terms if str(term).strip()}
     excluded = {str(term).lower() for term in (excluded_model_terms or []) if str(term).strip()}

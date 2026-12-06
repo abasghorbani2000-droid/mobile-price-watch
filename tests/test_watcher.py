@@ -1,6 +1,8 @@
 import unittest
 
-from watcher import extract_listings, summarize_prices
+from datetime import datetime, timezone
+
+from watcher import annotate_listing_freshness, extract_listings, summarize_prices
 
 
 class ListingExtractionTests(unittest.TestCase):
@@ -25,6 +27,41 @@ class ListingExtractionTests(unittest.TestCase):
             ("فروشگاه الزهرا (تهران)", 91_480_000),
             ("موبایل جوان (اصفهان)", 89_000_000),
         ])
+
+    def test_recent_explicit_update_is_fresh(self):
+        observed = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        row = annotate_listing_freshness(
+            {"evidence": "قیمت ۸۰,۰۰۰,۰۰۰ تومان به روز رسانی : 4 ساعت پیش"},
+            observed,
+        )
+        self.assertEqual(row["freshness_status"], "fresh")
+        self.assertEqual(row["age_hours"], 4)
+
+    def test_old_update_is_stale(self):
+        observed = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        row = annotate_listing_freshness(
+            {"evidence": "به روز رسانی : 3 روز پیش"},
+            observed,
+        )
+        self.assertEqual(row["freshness_status"], "stale")
+        self.assertEqual(row["age_hours"], 72)
+
+    def test_missing_update_timestamp_is_unknown(self):
+        observed = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        row = annotate_listing_freshness({"evidence": "قیمت ۸۰,۰۰۰,۰۰۰ تومان"}, observed)
+        self.assertEqual(row["freshness_status"], "unknown")
+
+    def test_stale_and_undated_offers_do_not_enter_market_median(self):
+        rows = [
+            {"seller": "A", "price": 80_000_000, "freshness_status": "fresh"},
+            {"seller": "B", "price": 82_000_000, "freshness_status": "fresh"},
+            {"seller": "C", "price": 84_000_000, "freshness_status": "stale"},
+            {"seller": "D", "price": 86_000_000, "freshness_status": "unknown"},
+        ]
+        market, seller_prices, count = summarize_prices(rows)
+        self.assertIsNone(market)
+        self.assertEqual(seller_prices, [80_000_000, 82_000_000])
+        self.assertEqual(count, 2)
 
     def test_market_price_uses_independent_sellers(self):
         rows = [

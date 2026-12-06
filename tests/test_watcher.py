@@ -2,7 +2,7 @@ import unittest
 
 from datetime import datetime, timezone
 
-from watcher import annotate_listing_freshness, extract_listings, summarize_prices, provider_quote_is_fresh
+from watcher import annotate_listing_freshness, extract_listings, summarize_prices, provider_quote_is_fresh, get_recent_news_context
 
 
 class ListingExtractionTests(unittest.TestCase):
@@ -33,6 +33,20 @@ class ListingExtractionTests(unittest.TestCase):
         self.assertTrue(provider_quote_is_fresh("2026-12-06T10:00:00+00:00", now))
         self.assertFalse(provider_quote_is_fresh("2026-12-05T00:00:00+00:00", now))
         self.assertFalse(provider_quote_is_fresh(None, now))
+
+    def test_recent_successful_news_context_is_reused(self):
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        context = {"status": "ok", "fetched_at_utc": "2026-12-06T11:50:00+00:00", "articles": []}
+        result = get_recent_news_context([{"news_context": context}], now)
+        self.assertTrue(result["cache_reused"])
+        self.assertEqual(result["status"], "ok")
+
+    def test_old_or_failed_news_context_is_not_reused(self):
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        old = {"status": "ok", "fetched_at_utc": "2026-12-06T11:00:00+00:00"}
+        failed = {"status": "unavailable", "fetched_at_utc": "2026-12-06T11:59:00+00:00"}
+        self.assertIsNone(get_recent_news_context([{"news_context": old}], now))
+        self.assertIsNone(get_recent_news_context([{"news_context": failed}], now))
 
     def test_recent_explicit_update_is_fresh(self):
         observed = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)

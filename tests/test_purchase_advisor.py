@@ -71,10 +71,10 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "quality_audit": {"status": "passed"},
             "url": "https://mobile.ir/product",
             "listings": [
-                {"seller": "Cheap Shop", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "8/256 sealed"},
-                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "8/256"},
-                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "8/256"},
-                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "8/256"},
+                {"seller": "Cheap Shop", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/cheap-phone", "evidence": "8/256 sealed"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "8/256"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "8/256"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "8/256"},
             ],
             "emalls": {"listings": [], "url": None},
         }
@@ -110,9 +110,9 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "quality_audit": {"status": "passed"}, "url": "https://mobile.ir",
             "listings": [
                 {"seller": "Cheap", "price": 70_000_000, "capacity": "6/128", "evidence": "used"},
-                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
-                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
-                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
             ],
             "emalls": {"listings": [], "url": None},
         }
@@ -127,10 +127,10 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "name": "Honor X7d 4G 8/256", "status": "ok",
             "quality_audit": {"status": "passed"}, "url": "https://mobile.ir",
             "listings": [
-                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
-                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
-                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
-                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
             ],
             "emalls": {"listings": [], "url": None},
         }
@@ -156,7 +156,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "listing_freshness": {"fresh": 4, "stale": 0, "unknown": 0},
             "listings": [
                 {"seller": seller, "price": price, "capacity": "8/256",
-                 "freshness_status": "fresh", "evidence": "new"}
+                 "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"}
                 for seller, price in (("Cheap", 80_000_000), ("A", 90_000_000),
                                       ("B", 91_000_000), ("C", 92_000_000))
             ],
@@ -176,7 +176,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "listing_freshness": {"fresh": 4, "stale": 0, "unknown": 0},
             "listings": [
                 {"seller": seller, "price": price, "capacity": "8/256",
-                 "freshness_status": "fresh", "evidence": "new"}
+                 "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"}
                 for seller, price in (("Cheap", 80_000_000), ("A", 90_000_000),
                                       ("B", 91_000_000), ("C", 92_000_000))
             ],
@@ -190,11 +190,11 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "name": "Test phone", "status": "ok",
             "quality_audit": {"status": "passed"}, "url": "https://mobile.ir",
             "listings": [
-                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
-                {"seller": "Cheap", "price": 78_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
-                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
-                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
-                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
+                {"seller": "Cheap", "price": 78_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "availability_status": "in_stock", "condition_status": "new", "offer_url": "https://shop.example/offer", "evidence": "new"},
             ],
             "emalls": {"listings": [], "url": None},
         }
@@ -202,6 +202,34 @@ class PurchaseAdvisorTests(unittest.TestCase):
         cheap = next(item for item in deals if item["seller"] == "Cheap")
         self.assertEqual(cheap["price"], 78_000_000)
 
+
+    def test_hot_deals_require_verified_stock_new_condition_and_direct_offer_url(self):
+        from purchase_advisor import find_deal_candidates
+        record = {
+            "name": "Test phone", "status": "ok",
+            "quality_audit": {"status": "passed"},
+            "url": "https://mobile.ir/product",
+            "listings": [
+                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256",
+                 "freshness_status": "fresh", "availability_status": "unknown",
+                 "condition_status": "new", "offer_url": "https://shop.example/offer",
+                 "evidence": "8/256 sealed"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256",
+                 "freshness_status": "fresh", "availability_status": "in_stock",
+                 "condition_status": "new", "offer_url": "https://shop.example/a",
+                 "evidence": "8/256"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256",
+                 "freshness_status": "fresh", "availability_status": "in_stock",
+                 "condition_status": "new", "offer_url": "https://shop.example/b",
+                 "evidence": "8/256"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256",
+                 "freshness_status": "fresh", "availability_status": "in_stock",
+                 "condition_status": "new", "offer_url": "https://shop.example/c",
+                 "evidence": "8/256"},
+            ],
+            "emalls": {"listings": [], "url": None},
+        }
+        self.assertEqual(find_deal_candidates(record), [])
 
 if __name__ == "__main__":
     unittest.main()

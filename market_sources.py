@@ -356,13 +356,16 @@ def _classify_news_risk(title):
     high_terms = (
         "sanction", "nuclear", "blockade", "internet shutdown", "ban on imports",
         "attack on iran", "strike on iran", "war with iran", "iran conflict",
-        "iran attacked", "iranian military", "تحریم", "حمله به ایران",
+        "iran attacked", "iranian military", "strait of hormuz", "oil tanker",
+        "oil revenue", "oil exports", "تحریم", "حمله به ایران",
         "جنگ با ایران", "درگیری ایران", "قطع اینترنت", "ممنوعیت واردات",
     )
     medium_terms = (
         "import", "customs", "tariff", "registration", "mobile phone",
         "central bank", "rial", "exchange rate", "trade", "regulation",
+        "protest", "protester", "unrest", "crackdown", "political crisis",
         "واردات", "گمرک", "تعرفه", "رجیستری", "موبایل", "بانک مرکزی", "نرخ ارز",
+        "اعتراض", "ناآرامی", "سرکوب",
     )
     if any(term in text_value for term in high_terms):
         return "high_attention"
@@ -436,7 +439,7 @@ def fetch_gdelt_news():
             })
         articles.sort(key=lambda item: item["seen_at_utc"], reverse=True)
         return {
-            "provider": "GDELT", "status": "ok", "triage_version": 3,
+            "provider": "GDELT", "status": "ok", "triage_version": 4,
             "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
             "window_hours": 24, "article_count": len(articles),
             "high_attention_count": sum(x["risk"] == "high_attention" for x in articles),

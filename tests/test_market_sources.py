@@ -1,6 +1,6 @@
 import unittest
 
-from market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches
+from market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches, _tgju_value
 
 
 class EmallsParsingTests(unittest.TestCase):
@@ -36,6 +36,14 @@ class EmallsParsingTests(unittest.TestCase):
         wrong_title = "<h1>گوشی Redmi Note 15 ظرفیت 128 گیگابایت و رم 8 گیگابایت</h1>"
         self.assertTrue(_capacity_is_exact(title_only))
         self.assertFalse(_capacity_is_exact(wrong_title))
+
+    def test_tgju_rial_quotes_convert_to_toman(self):
+        self.assertEqual(_tgju_value("25,000,000", 100_000, 100_000_000), 2_500_000)
+        self.assertEqual(_tgju_value("۲۵۰۰۰۰۰۰", 100_000, 100_000_000), 2_500_000)
+
+    def test_tgju_world_ounce_keeps_decimal_usd_unit(self):
+        self.assertEqual(_tgju_value("4,321.25", 500, 20_000, rial_to_toman=False), 4321.25)
+        self.assertIsNone(_tgju_value("4,321.25", 10_000, 10_000_000, rial_to_toman=False))
 
     def test_shop_prices_in_rial_are_normalized_to_toman(self):
         page = '''

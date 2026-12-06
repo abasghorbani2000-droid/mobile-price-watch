@@ -94,13 +94,12 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertEqual(find_deal_candidates(record), [])
 
     def test_deal_alert_is_cooled_down_for_24_hours(self):
-        from datetime import datetime
+        from datetime import datetime, timedelta
         from zoneinfo import ZoneInfo
         from purchase_advisor import collect_actionable_deals
         now = datetime(2026, 12, 6, 15, 0, tzinfo=ZoneInfo("Asia/Tehran"))
-        row = {
+        base = {
             "name": "Honor X7d 4G 8/256", "status": "ok",
-            "observed_at_iran": now.isoformat(),
             "quality_audit": {"status": "passed"}, "url": "https://mobile.ir",
             "listings": [
                 {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "evidence": "new"},
@@ -109,12 +108,16 @@ class PurchaseAdvisorTests(unittest.TestCase):
                 {"seller": "C", "price": 92_000_000, "capacity": "8/256", "evidence": "new"},
             ],
             "emalls": {"listings": [], "url": None},
-            "deal_alerts_sent": [{
-                "seller": "Cheap", "source": "موبایل‌آی‌آر", "price": 80_000_000,
-                "sent_at_iran": now.isoformat(),
-            }],
         }
-        self.assertEqual(collect_actionable_deals([row], now), [])
+        previous = dict(base)
+        previous["observed_at_iran"] = (now - timedelta(minutes=10)).isoformat()
+        previous["deal_alerts_sent"] = [{
+            "seller": "Cheap", "source": "موبایل‌آی‌آر", "price": 80_000_000,
+            "sent_at_iran": previous["observed_at_iran"],
+        }]
+        current = dict(base)
+        current["observed_at_iran"] = now.isoformat()
+        self.assertEqual(collect_actionable_deals([previous, current], now), [])
 
 
 if __name__ == "__main__":

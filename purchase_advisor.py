@@ -651,6 +651,21 @@ def collect_short_term_momentum(history, now=None):
         candidates.sort(key=lambda item: item[0])
         if len(candidates) < 3 or (candidates[-1][0] - candidates[0][0]) < timedelta(minutes=8):
             continue
+        recently_alerted = False
+        for prior in history:
+            if prior.get("name") != name or not prior.get("momentum_alert_sent_at_iran"):
+                continue
+            try:
+                sent_at = datetime.fromisoformat(str(prior["momentum_alert_sent_at_iran"]).replace("Z", "+00:00"))
+                if sent_at.tzinfo is None:
+                    sent_at = sent_at.replace(tzinfo=IRAN_TZ)
+                if timedelta(0) <= now - sent_at.astimezone(IRAN_TZ) <= timedelta(minutes=30):
+                    recently_alerted = True
+                    break
+            except (TypeError, ValueError):
+                continue
+        if recently_alerted:
+            continue
         prices = [item[1] for item in candidates]
         changes = [(b - a) / a * 100 for a, b in zip(prices, prices[1:]) if a > 0]
         if len(changes) < 2:

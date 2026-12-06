@@ -50,6 +50,18 @@ class ListingExtractionTests(unittest.TestCase):
         self.assertIsNone(get_recent_news_context([{"news_context": old_version}], now))
         self.assertIsNone(get_recent_news_context([{"news_context": failed}], now))
 
+    def test_recent_gdelt_rate_limit_failure_is_cached_for_five_minutes(self):
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        context = {
+            "status": "unavailable", "triage_version": 4,
+            "fetched_at_utc": "2026-12-06T11:59:00+00:00",
+            "error": "429 Client Error: Too Many Requests",
+        }
+        result = get_recent_news_context([{"news_context": context}], now)
+        self.assertTrue(result["cache_reused"])
+        old = {**context, "fetched_at_utc": "2026-12-06T11:54:00+00:00"}
+        self.assertIsNone(get_recent_news_context([{"news_context": old}], now))
+
     def test_recent_explicit_update_is_fresh(self):
         observed = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
         row = annotate_listing_freshness(

@@ -119,6 +119,24 @@ class PurchaseAdvisorTests(unittest.TestCase):
         current["observed_at_iran"] = now.isoformat()
         self.assertEqual(collect_actionable_deals([previous, current], now), [])
 
+    def test_uses_cheapest_active_offer_for_duplicate_seller(self):
+        from purchase_advisor import find_deal_candidates
+        record = {
+            "name": "Test phone", "status": "ok",
+            "quality_audit": {"status": "passed"}, "url": "https://mobile.ir",
+            "listings": [
+                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "evidence": "new"},
+                {"seller": "Cheap", "price": 78_000_000, "capacity": "8/256", "evidence": "new"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "evidence": "new"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "evidence": "new"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "evidence": "new"},
+            ],
+            "emalls": {"listings": [], "url": None},
+        }
+        deals = find_deal_candidates(record)
+        cheap = next(item for item in deals if item["seller"] == "Cheap")
+        self.assertEqual(cheap["price"], 78_000_000)
+
 
 if __name__ == "__main__":
     unittest.main()

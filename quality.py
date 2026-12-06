@@ -12,14 +12,24 @@ def audit_record(record, previous_records=None):
     if listings and any(not seller for seller in sellers): errors.append("listing_missing_seller")
     if any(not isinstance(p, (int,float)) or isinstance(p,bool) or not MIN_PRICE <= p <= MAX_PRICE for p in prices): errors.append("listing_price_out_of_bounds")
     if any(x.get("capacity") != "8/256" for x in listings): errors.append("listing_capacity_not_verified")
-    distinct = len(set(sellers))
+    fresh_listings = [x for x in listings if x.get("freshness_status", "fresh") == "fresh"]
+    distinct = len({str(x.get("seller", "")).strip() for x in fresh_listings})
     if record.get("unique_sellers") != distinct: errors.append("seller_count_mismatch")
     if record.get("market_median") is not None and distinct < MIN_SELLERS: errors.append("market_median_without_minimum_sellers")
+    stale_count = sum(x.get("freshness_status") == "stale" for x in listings)
+    unknown_count = sum(x.get("freshness_status") == "unknown" for x in listings)
+    if stale_count: warnings.append("stale_mobile_listings_excluded")
+    if unknown_count: warnings.append("undated_mobile_listings_excluded")
     emalls = record.get("emalls") or {}
     elist = emalls.get("listings") or []
-    esellers = {str(x.get("seller","")).strip() for x in elist}
+    efresh = [x for x in elist if x.get("freshness_status", "fresh") == "fresh"]
+    esellers = {str(x.get("seller","")).strip() for x in efresh}
     if emalls.get("market_median") is not None and len(esellers) < MIN_SELLERS: errors.append("emalls_median_without_minimum_sellers")
     if any(x.get("capacity") != "8/256" for x in elist): errors.append("emalls_capacity_not_verified")
+    if any(x.get("freshness_status") == "unknown" for x in elist):
+        warnings.append("undated_emalls_listings_excluded")
+    if any(x.get("freshness_status") == "stale" for x in elist):
+        warnings.append("stale_emalls_listings_excluded")
     comparison = (record.get("source_comparison") or {}).get("status")
     if comparison == "divergence":
         if record.get("consensus_median") is not None or record.get("forecast_price") is not None: errors.append("divergent_sources_used_as_consensus")
@@ -35,8 +45,9 @@ def audit_record(record, previous_records=None):
         if movement >= 15: warnings.append("large_price_movement_review")
     status = "rejected" if errors else ("warning" if warnings else "passed")
     return {"status":status,"errors":sorted(set(errors)),"warnings":sorted(set(warnings)),
-            "checks":{"mobile_listing_count":len(listings),"mobile_unique_sellers":distinct,
-                      "emalls_listing_count":len(elist),"emalls_unique_sellers":len(esellers),
+            "checks":{"mobile_listing_count":len(listings),"mobile_fresh_listing_count":len(fresh_listings),
+                      "mobile_unique_sellers":distinct,"emalls_listing_count":len(elist),
+                      "emalls_fresh_listing_count":len(efresh),"emalls_unique_sellers":len(esellers),
                       "large_movement_pct":round(movement,2) if movement is not None else None},
             "policy":"No automatic code mutation; critical data errors block forecast use."}
 

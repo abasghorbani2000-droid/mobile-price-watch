@@ -32,6 +32,18 @@ def _number(value):
     return int(digits) if digits else None
 
 
+def _tgju_value(raw, minimum, maximum, rial_to_toman=True):
+    if rial_to_toman:
+        parsed = _number(raw)
+        value = int(parsed / 10) if parsed else None
+    else:
+        try:
+            value = float(_digits(raw).replace(",", "").replace(" ", ""))
+        except (TypeError, ValueError):
+            value = None
+    return value if value is not None and minimum <= value <= maximum else None
+
+
 def _attr(tag, name):
     match = re.search(rf'\b{name}="([^"]*)"', tag[: tag.find(">")], re.I)
     return html.unescape(match.group(1)) if match else None
@@ -206,15 +218,8 @@ def fetch_usd_toman():
 
             def quote(symbol, minimum, maximum, rial_to_toman=True):
                 item = current.get(symbol) or {}
-                if rial_to_toman:
-                    raw = _number(item.get("p"))
-                    value = int(raw / 10) if raw else None
-                else:
-                    try:
-                        value = float(_digits(item.get("p")).replace(",", "").replace(" ", ""))
-                    except (TypeError, ValueError):
-                        value = None
-                if not value or not (minimum <= value <= maximum):
+                value = _tgju_value(item.get("p"), minimum, maximum, rial_to_toman)
+                if value is None:
                     return {"value": None, "timestamp": item.get("ts")}
                 return {"value": value, "timestamp": item.get("ts")}
 

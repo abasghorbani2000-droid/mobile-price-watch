@@ -1,0 +1,70 @@
+{
+  "captured_at_utc": "2026-12-06T12:40:00+00:00",
+  "source": "mobile.ir",
+  "source_url": "https://www.mobile.ir/phones/shops-40727-xiaomi-redmi-note-14s.aspx",
+  "methodology": "Exact 8/256 seller listings only; explicit seller update age <=48h; median of one price per independent seller. Snapshot is reference-only and excluded from forecast training, market history trend and buy alerts.",
+  "quotes": [
+    {
+      "name": "Xiaomi Redmi Note 14S 8/256",
+      "capacity": "8/256",
+      "market_median": 87900000,
+      "seller_prices": [
+        {
+          "seller": "موبایل جوان (اصفهان)",
+          "price": 87900000,
+          "capacity": "8/256",
+          "age_hours": 1
+        },
+        {
+          "seller": "موبایل الهی دوست (اصفهان)",
+          "price": 87900000,
+          "capacity": "8/256",
+          "age_hours": 4
+        },
+        {
+          "seller": "فروشگاه خورشید ارتباطات (اصفهان)",
+          "price": 87900000,
+          "capacity": "8/256",
+          "age_hours": 5
+        }
+      ]
+    },
+    {
+      "name": "Xiaomi Redmi Note 15 4G 8/256",
+      "capacity": "8/256",
+      "market_median": 87500000,
+      "seller_prices": [
+        {
+          "seller": "فروشگاه الزهرا (تهران)",
+          "price": 89980000,
+          "capacity": "8/256",
+          "age_hours": 0.5
+        },
+        {
+          "seller": "موبایل الهی دوست (اصفهان)",
+          "price": 87400000,
+          "capacity": "8/256",
+          "age_hours": 1
+        },
+        {
+          "seller": "فروشگاه خورشید ارتباطات (اصفهان)",
+          "price": 88400000,
+          "capacity": "8/256",
+          "age_hours": 2
+        },
+        {
+          "seller": "موبایل جوان (اصفهان)",
+          "price": 87500000,
+          "capacity": "8/256",
+          "age_hours": 2
+        },
+        {
+          "seller": "موبایل مظاهری (اصفهان)",
+          "price": 87299000,
+          "capacity": "8/256",
+          "age_hours": 24
+        }
+      ]
+    }
+  ]
+}

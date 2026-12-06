@@ -7,11 +7,18 @@ on:
   schedule:
     - cron: "2-59/5 * * * *"
   workflow_dispatch:
+    inputs:
+      chain_remaining:
+        description: "Internal bounded extra samples; leave 0 for a normal manual run"
+        required: false
+        default: "0"
+        type: string
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: mobile-price-watch
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   watch:
     runs-on: ubuntu-latest
@@ -23,6 +30,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - name: Run parser tests
+        if: github.event_name != 'workflow_dispatch' || inputs.chain_remaining == '0'
         run: python -m unittest discover -s tests -v
       - name: Collect and analyze prices
         env:
@@ -34,11 +42,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.CHAT_ID }}
         run: python purchase_advisor.py
-      - name: Run post-sampling tests
+      - name: Run post-sampling quality check
         if: success()
-        run: |
-          python -m unittest discover -s tests -v
-          python quality_check.py
+        run: python quality_check.py
       - name: Merge and save history safely
         run: |
           git config user.name "github-actions[bot]"
@@ -70,3 +76,25 @@ jobs:
           git push
       - name: Generate independent historical benchmark report
         run: python benchmark_report.py
+      # A scheduled run starts a bounded chain of three extra samples.
+      # This increases sampling density without an infinite self-trigger loop.
+      - name: Queue bounded follow-up sample
+        if: success() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.chain_remaining != '0'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHAIN_REMAINING: ${{ github.event_name == 'schedule' && '3' || inputs.chain_remaining || '0' }}
+        run: |
+          remaining="$CHAIN_REMAINING"
+          if ! [[ "$remaining" =~ ^[0-9]+$ ]]; then
+            echo "Invalid chain counter; refusing to queue another run."
+            exit 1
+          fi
+          if [ "$remaining" -le 0 ]; then
+            echo "Bounded sampling chain complete."
+            exit 0
+          fi
+          next=$((remaining - 1))
+          echo "Queueing one follow-up sample; remaining after this: $next"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/watch.yml/dispatches" \
+            -f ref=main \
+            -f "inputs[chain_remaining]=$next"

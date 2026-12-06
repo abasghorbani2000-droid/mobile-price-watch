@@ -5,6 +5,7 @@
 ## گوشی‌های تحت پایش
 - Xiaomi Redmi Note 14S — 8/256
 - Xiaomi Redmi Note 15 4G — 8/256
+- Xiaomi Redmi 15 4G — 8/256
 - Honor X7d 4G — 8/256
 - Xiaomi Redmi Note 17 4G Global — 8/256
 

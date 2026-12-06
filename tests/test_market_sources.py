@@ -79,6 +79,8 @@ class EmallsParsingTests(unittest.TestCase):
             "context",
         )
         self.assertEqual(_classify_news_risk("Iran customs changes mobile phone import tariff"), "medium_attention")
+        self.assertEqual(_classify_news_risk("Iran says oil tankers catch fire in Strait of Hormuz"), "high_attention")
+        self.assertEqual(_classify_news_risk("Iran protests may resume, officials warn"), "medium_attention")
         self.assertEqual(_classify_news_risk("Iran cultural festival opens"), "context")
 
     def test_shop_prices_in_rial_are_normalized_to_toman(self):

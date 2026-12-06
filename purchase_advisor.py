@@ -200,6 +200,10 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
             elif forecast_change <= -1:
                 score -= 3
                 evidence.append("forecast")
+    if "forecast" in evidence:
+        if score > 0:
+            return {"direction": "up", "label": "احتمال افزایش", "symbol": "🔴⬆️", "confidence": "متوسط"}
+        return {"direction": "down", "label": "احتمال کاهش", "symbol": "🟢⬇️", "confidence": "متوسط"}
     live_points = {}
     for row in rows:
         stamp = _record_time(row)

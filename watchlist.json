@@ -7,6 +7,10 @@
       "redmi",
       "note",
       "14s"
+    ],
+    "emalls_exclude_terms": [
+      "pro",
+      "5g"
     ]
   },
   {
@@ -18,6 +22,10 @@
       "note",
       "15",
       "4g"
+    ],
+    "emalls_exclude_terms": [
+      "pro",
+      "5g"
     ]
   },
   {
@@ -26,6 +34,9 @@
     "emalls_query": "Honor X7d 4G 8 256",
     "emalls_model_terms": [
       "x7d"
+    ],
+    "emalls_exclude_terms": [
+      "pro"
     ]
   },
   {
@@ -36,7 +47,13 @@
       "redmi",
       "note",
       "17",
-      "4g"
+      "4g",
+      "global"
+    ],
+    "emalls_exclude_terms": [
+      "pro",
+      "5g",
+      "china"
     ]
   }
 ]

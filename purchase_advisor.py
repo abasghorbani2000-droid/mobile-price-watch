@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 import requests
 from forecast import build_daily_series, _walk_forward, _fit, _predict, _mape, _mae, _percentile
+from external_history import load_external_history
 
 ROOT = Path(__file__).parent
 HISTORY_FILE = ROOT / "data" / "history.json"
@@ -20,6 +21,125 @@ MIN_BACKTEST_SAMPLES = 5
 MIN_WINDOW_DAYS = 10
 MIN_DISCOUNT_PCT = 1.5
 ALERT_COOLDOWN = timedelta(hours=72)
+
+
+def load_historical_context():
+    """Load external dated price series as a separate benchmark, never as market median."""
+    try:
+        return load_external_history()
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return {"products": [], "supplemental_evidence": []}
+
+
+def historical_context_for_model(name, data):
+    products = [item for item in data.get("products", []) if item.get("watchlist_name") == name]
+    if products:
+        product = products[0]
+        series = product.get("series", [])
+        if len(series) >= 3:
+            window = series[-min(10, len(series)):]
+            first_date, first_price = window[0]
+            last_date, last_price = window[-1]
+            change = (last_price - first_price) / first_price * 100 if first_price else 0
+            direction = "up" if change >= 2 else "down" if change <= -2 else "flat"
+            return {
+                "status": "benchmark_only", "source": product.get("marketplace"),
+                "observations": len(series), "window_observations": len(window),
+                "from_date": first_date, "to_date": last_date,
+                "first_price": first_price, "latest_price": last_price,
+                "change_pct": round(change, 2), "direction": direction,
+                "forecast_training": False, "market_median_merge": False,
+            }
+
+    evidence = [
+        item for item in data.get("supplemental_evidence", [])
+        if item.get("watchlist_name") == name and item.get("capacity") == "8/256"
+    ]
+    if evidence:
+        return {
+            "status": "sparse_snapshots", "observations": len(evidence),
+            "snapshots": [
+                {"date": item.get("observed_date_jalali") or item.get("observed_date"),
+                 "price_toman": item.get("price_toman"), "source": item.get("source"),
+                 "marketplace": item.get("marketplace"), "confidence": item.get("confidence")}
+                for item in evidence
+            ],
+            "forecast_training": False, "market_median_merge": False,
+        }
+    return {"status": "unavailable", "forecast_training": False, "market_median_merge": False}
+
+
+def classify_news_market_pressure(history, now=None):
+    """Turn recent headline themes into a cautious internal risk bias; never expose articles."""
+    now = now or datetime.now(timezone.utc)
+    latest = None
+    for row in reversed(history):
+        context = row.get("news_context")
+        if isinstance(context, dict) and context.get("status") == "ok":
+            latest = context
+            break
+    if not latest:
+        return {"status": "unavailable", "direction": "unknown", "score": 0, "articles_used": 0}
+
+    upward_terms = (
+        "sanction", "war", "conflict", "attack on iran", "strike on iran",
+        "blockade", "import ban", "ban on imports", "customs closure",
+        "tariff increase", "rial falls", "rial weakens", "currency crisis",
+        "تحریم", "جنگ", "درگیری", "حمله", "محدودیت واردات", "ممنوعیت واردات",
+        "بسته شدن گمرک", "افزایش تعرفه", "سقوط ریال", "افت ارزش ریال",
+        "افزایش نرخ ارز", "افزایش دلار",
+    )
+    downward_terms = (
+        "sanctions relief", "sanctions lifted", "ceasefire", "de-escalation",
+        "peace deal", "import restrictions lifted", "tariff cut", "rial strengthens",
+        "lifting import ban", "کاهش تحریم", "رفع تحریم", "آتش بس", "آتش‌بس",
+        "کاهش تنش", "توافق صلح", "رفع ممنوعیت واردات", "کاهش تعرفه",
+        "تقویت ریال", "ثبات نرخ ارز", "کاهش نرخ ارز", "کاهش دلار",
+    )
+    score = 0
+    used = 0
+    for article in latest.get("articles", []):
+        title = str(article.get("title") or "").lower()
+        if not title:
+            continue
+        up = any(term in title for term in upward_terms)
+        down = any(term in title for term in downward_terms)
+        if up == down:
+            continue
+        weight = 2 if article.get("risk") == "high_attention" else 1
+        score += weight if up else -weight
+        used += 1
+
+    direction = "upward_pressure" if score >= 2 else "downward_pressure" if score <= -2 else "neutral"
+    return {
+        "status": "heuristic_context", "direction": direction, "score": score,
+        "articles_used": used, "fetched_at_utc": latest.get("fetched_at_utc"),
+        "confidence": "low",
+        "note": "Headline keyword signal only; contextual risk, not a verified fact or price forecast.",
+    }
+
+
+def _historical_context_text(context):
+    if context.get("status") == "benchmark_only":
+        arrow = "🔺" if context["direction"] == "up" else "🔻" if context["direction"] == "down" else "➖"
+        return (
+            f"📚 سابقه مستقل {context['source']}: {arrow} {context['change_pct']:+.1f}٪ "
+            f"در {context['window_observations']} مشاهده اخیر "
+            f"({context['from_date']} تا {context['to_date']})؛ معیار کمکی، نه میانگین کل بازار."
+        )
+    if context.get("status") == "sparse_snapshots":
+        return f"📚 سابقه بیرونی: فقط {context['observations']} مشاهده پراکنده؛ برای تعیین جهت روند کافی نیست."
+    return "📚 سابقه قیمت بیرونی معتبر برای این مدل در دسترس نیست."
+
+
+def _news_pressure_text(signal):
+    labels = {
+        "upward_pressure": "افزایشی",
+        "downward_pressure": "کاهشی",
+        "neutral": "خنثی/نامشخص",
+        "unknown": "نامشخص",
+    }
+    return f"🧭 فشار عوامل بیرونی: {labels.get(signal.get('direction'), 'نامشخص')} (اطمینان پایین؛ فقط عامل زمینه‌ای)"
 
 
 def extended_forecasts(records):
@@ -376,24 +496,22 @@ def main():
             "",
         ])
 
-    news_record = next(
-        (row for row in reversed(history) if isinstance(row.get("news_context"), dict)),
-        None,
-    )
-    news = news_record.get("news_context") if news_record else None
-    if news and news.get("status") == "ok":
-        report_lines.append(
-            f"📰 زمینه خبری ۲۴ ساعت اخیر (GDELT): {news.get('article_count', 0)} خبر؛ "
-            f"{news.get('high_attention_count', 0)} عنوان با کلیدواژه‌های پرریسک، "
-            f"{news.get('medium_attention_count', 0)} عنوان مرتبط با واردات/مقررات."
-        )
-        for article in news.get("articles", [])[:3]:
-            report_lines.append(
-                f"• [{article.get('domain', 'منبع نامشخص')}] {article.get('title', '')} — {article.get('url', '')}"
-            )
-        report_lines.append("توجه: این‌ها غربالگری خودکار تیترها هستند؛ خبر تأییدشده یا پیش‌بینی اثر بر قیمت نیستند.")
-    else:
-        report_lines.append("📰 زمینه خبری GDELT در این نوبت در دسترس نبود؛ هیچ اثر خبری بر تصمیم خرید اعمال نشده است.")
+    # Headlines remain private analysis inputs; only a high-level pressure label is reportable.
+    external_history = load_historical_context()
+    news_signal = classify_news_market_pressure(history, now.astimezone(timezone.utc))
+    for name in names:
+        rows = [row for row in history if row.get("name") == name]
+        if not rows:
+            continue
+        latest = max(rows, key=lambda row: str(row.get("observed_at_utc") or row.get("observed_at") or ""))
+        advice = latest.get("purchase_advice") or {}
+        historical = historical_context_for_model(name, external_history)
+        advice["historical_benchmark"] = historical
+        advice["external_market_pressure"] = news_signal
+        latest["purchase_advice"] = advice
+        report_lines.append(f"{name}:")
+        report_lines.append(_historical_context_text(historical))
+        report_lines.append(_news_pressure_text(news_signal))
 
     deals = collect_actionable_deals(history, now)
     report_lines.extend(_format_deal_candidates(deals))

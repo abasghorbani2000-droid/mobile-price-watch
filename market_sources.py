@@ -346,6 +346,11 @@ def fetch_nerkhara_market():
         }
 
 
+def _is_iran_relevant_headline(title):
+    value = str(title or "").lower()
+    return any(term in value for term in ("iran", "iranian", "tehran", "ایران", "تهران"))
+
+
 def _classify_news_risk(title):
     text_value = str(title or "").lower()
     high_terms = (
@@ -409,6 +414,8 @@ def fetch_gdelt_news():
             seen_at = str(row.get("seendate") or "").strip()
             if not title or not url or not domain or not seen_at:
                 continue
+            if not _is_iran_relevant_headline(title):
+                continue
             try:
                 stamp = datetime.strptime(seen_at, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
             except ValueError:
@@ -428,7 +435,7 @@ def fetch_gdelt_news():
             })
         articles.sort(key=lambda item: item["seen_at_utc"], reverse=True)
         return {
-            "provider": "GDELT", "status": "ok",
+            "provider": "GDELT", "status": "ok", "triage_version": 2,
             "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
             "window_hours": 24, "article_count": len(articles),
             "high_attention_count": sum(x["risk"] == "high_attention" for x in articles),
@@ -439,7 +446,7 @@ def fetch_gdelt_news():
         }
     except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
         return {
-            "provider": "GDELT", "status": "unavailable",
+            "provider": "GDELT", "status": "unavailable", "triage_version": 2,
             "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
             "window_hours": 24, "article_count": 0,
             "high_attention_count": 0, "medium_attention_count": 0,

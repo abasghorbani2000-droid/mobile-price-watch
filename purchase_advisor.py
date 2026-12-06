@@ -138,7 +138,16 @@ def _historical_context_text(context):
             f"({context['from_date']} تا {context['to_date']})؛ معیار کمکی، نه میانگین کل بازار."
         )
     if context.get("status") == "sparse_snapshots":
-        return f"📚 سابقه بیرونی: فقط {context['observations']} مشاهده پراکنده؛ برای تعیین جهت روند کافی نیست."
+        samples = context.get("snapshots", [])
+        details = "؛ ".join(
+            f"{item.get('date')}: {int(item.get('price_toman')):,} تومان ({item.get('marketplace') or item.get('source')})"
+            for item in samples if isinstance(item.get("price_toman"), (int, float))
+        )
+        return (
+            f"📚 سابقه بیرونی: {context['observations']} مشاهده پراکنده"
+            + (f"؛ {details}" if details else "")
+            + "؛ به‌دلیل کمبود/تفاوت منابع، جهت روند قابل اتکا نیست."
+        )
     return "📚 سابقه قیمت بیرونی معتبر برای این مدل در دسترس نیست."
 
 

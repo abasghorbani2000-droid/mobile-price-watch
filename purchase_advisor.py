@@ -120,6 +120,50 @@ def _record_time(row):
         return None
 
 
+def _comparison_price(row):
+    """Return the same source-consistent market price used by the report."""
+    if row.get("status") != "ok":
+        return None
+    if (row.get("quality_audit") or {}).get("status") not in {"passed", "warning"}:
+        return None
+    comparison = (row.get("source_comparison") or {}).get("status")
+    price = row.get("forecast_price")
+    if price is None and comparison in {None, "mobile_ir_only", "unavailable"}:
+        price = row.get("market_median")
+    if price is None or isinstance(price, bool):
+        return None
+    try:
+        price = float(price)
+    except (TypeError, ValueError):
+        return None
+    return price if price > 0 else None
+
+
+def _price_change_text(rows, latest):
+    """Compare the latest valid quote with the immediately preceding valid quote."""
+    current_price = _comparison_price(latest)
+    current_time = _record_time(latest)
+    if current_price is None or current_time is None:
+        return "تغییر نسبت به استعلام قبلی: ⚪ قابل محاسبه نیست (استعلام فعلی معتبر نیست)."
+
+    previous = []
+    for row in rows:
+        stamp = _record_time(row)
+        price = _comparison_price(row)
+        if stamp is not None and stamp < current_time and price is not None:
+            previous.append((stamp, price))
+    if not previous:
+        return "تغییر نسبت به استعلام قبلی: ⚪ اطلاعات استعلام قبلی معتبر موجود نیست."
+
+    previous_time, previous_price = max(previous, key=lambda item: item[0])
+    change = (current_price - previous_price) / previous_price * 100
+    if change > 0.00005:
+        return f"تغییر نسبت به استعلام قبلی: 🔺 افزایش {change:+.2f}٪"
+    if change < -0.00005:
+        return f"تغییر نسبت به استعلام قبلی: 🔻 کاهش {change:+.2f}٪"
+    return "تغییر نسبت به استعلام قبلی: ➖ بدون تغییر (۰٫۰۰٪)"
+
+
 def _recent_alert_exists(records, now):
     for row in reversed(records):
         if not row.get("buy_alert_sent"):
@@ -194,6 +238,7 @@ def main():
         report_lines.extend([
             f"{status_text} — {name}",
             f"قیمت فعلی: {price_text}{freshness}",
+            _price_change_text(rows, latest),
             f"تحلیل: {advice['reason']}",
         ])
         discount = advice.get("discount_vs_14d_median_pct")

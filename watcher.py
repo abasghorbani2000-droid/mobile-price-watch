@@ -305,6 +305,28 @@ def provider_quote_is_fresh(timestamp, now_iran, max_age_hours=6):
     return -300 <= age_seconds <= max_age_hours * 3600
 
 
+
+def get_recent_news_context(history, now_utc, max_age_minutes=15):
+    """Reuse a successful GDELT snapshot to avoid duplicate calls and rate limiting."""
+    for row in reversed(history):
+        context = row.get("news_context")
+        if not isinstance(context, dict) or context.get("status") != "ok":
+            continue
+        stamp = context.get("fetched_at_utc")
+        if not stamp:
+            continue
+        try:
+            parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            age = (now_utc - parsed.astimezone(timezone.utc)).total_seconds()
+        except (TypeError, ValueError):
+            continue
+        if -300 <= age <= max_age_minutes * 60:
+            return {**context, "cache_reused": True}
+    return None
+
+
 def main():
     history = load_history()
     now_utc = datetime.now(timezone.utc)
@@ -313,7 +335,7 @@ def main():
     observed_at_iran = now_iran.isoformat()
     fx_quote = fetch_usd_toman()
     secondary_market = fetch_nerkhara_market()
-    news_context = fetch_gdelt_news()
+    news_context = get_recent_news_context(history, now_utc) or fetch_gdelt_news()
     fx_ts = fx_quote.get("provider_timestamp")
     fx_fresh = False
     if fx_quote.get("usd_toman") and fx_ts and fx_quote.get("provider_time_is_intraday"):

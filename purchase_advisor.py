@@ -330,17 +330,20 @@ def _external_price_reference(name, data):
     return max(candidates, key=date_key) if candidates else None
 
 
-def _format_model_block(name, price, price_reference, outlook, advice):
+def _format_model_block(name, price, price_reference, outlook, advice, live_source_urls=None):
     buy_text = "🛒 خرید مناسب" if advice.get("decision") == "buy_now" else "⏳ فعلاً صبر"
     if isinstance(price, (int, float)) and price > 0:
         formatted_price = f"{price:,.0f}".replace(",", "٬")
         price_line = f"💰 قیمت فعلی بازار: {_fa_digits(formatted_price)} تومان"
-        source_line = "📍 منبع: آخرین نمونه معتبر از پایش فروشندگان"
+        urls = [url for url in (live_source_urls or []) if isinstance(url, str) and url.startswith(("https://", "http://"))]
+        source_line = "🔗 لینک منبع قیمت: " + (" | ".join(urls) if urls else "لینک مستقیم در داده این نمونه موجود نیست")
     elif price_reference:
         formatted_price = f"{price_reference['price']:,.0f}".replace(",", "٬")
         price_line = f"💰 آخرین قیمت ثبت‌شده: {_fa_digits(formatted_price)} تومان"
+        source_url = price_reference.get("url")
+        source_link = source_url if isinstance(source_url, str) and source_url.startswith(("https://", "http://")) else "لینک مستقیم در آرشیو موجود نیست"
         source_line = (
-            f"📚 منبع: {price_reference['source']} | تاریخ ثبت: {_fa_digits(price_reference['date'])} "
+            f"📚 منبع: {price_reference['source']} | 🔗 لینک: {source_link} | تاریخ ثبت: {_fa_digits(price_reference['date'])} "
             "؛ این قیمت تاریخی است، نه نرخ لحظه‌ای"
         )
     else:
@@ -698,7 +701,18 @@ def main():
             raise RuntimeError(f"No verified price source for {name}; refusing to send an incomplete report.")
         if advice.get("decision") == "buy_now":
             buy_count += 1
-        report_lines.extend(_format_model_block(name, live_price, external_price, outlook, advice))
+        live_source_urls = []
+        if latest_live:
+            comparison_status = (latest_live.get("source_comparison") or {}).get("status")
+            if comparison_status == "agree":
+                live_source_urls = [latest_live.get("url"), (latest_live.get("emalls") or {}).get("url")]
+            elif comparison_status == "emalls_only":
+                live_source_urls = [(latest_live.get("emalls") or {}).get("url")]
+            else:
+                live_source_urls = [latest_live.get("url")]
+        report_lines.extend(_format_model_block(
+            name, live_price, external_price, outlook, advice, live_source_urls
+        ))
         report_lines.append("")
 
     report_lines.extend([

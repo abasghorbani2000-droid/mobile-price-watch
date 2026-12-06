@@ -4,10 +4,12 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 from statistics import median
+from zoneinfo import ZoneInfo
 
 import requests
 
 ROOT = Path(__file__).parent
+IRAN_TZ = ZoneInfo("Asia/Tehran")
 HISTORY_FILE = ROOT / "data" / "history.json"
 DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
@@ -81,7 +83,7 @@ def build_message(history):
     latest_time = max(record_time(row) for row in latest_by_name.values())
     lines = [
         "📱 گزارش پایش قیمت گوشی",
-        f"🕒 زمان نمونه‌گیری: {fa_number(latest_time.astimezone().strftime('%Y-%m-%d %H:%M'))}",
+        f"🕒 زمان نمونه‌گیری: {fa_number(latest_time.astimezone(IRAN_TZ).strftime('%Y-%m-%d %H:%M'))}",
         "",
         "━━━━━━━━━━━━━━━━━━",
     ]

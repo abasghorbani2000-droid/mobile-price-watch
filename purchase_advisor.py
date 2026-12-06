@@ -232,6 +232,11 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None):
 
     if live_direction:
         pass
+    elif score == 0 and "historical" in evidence and "news" in evidence:
+        return {
+            "direction": "mixed", "label": "روند متناقض",
+            "symbol": "🟡↔️", "confidence": "پایین",
+        }
     elif abs(score) >= 2 and ("historical" in evidence):
         pass
     elif abs(score) == 1 and ("historical" in evidence):

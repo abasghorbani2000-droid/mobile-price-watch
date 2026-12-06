@@ -164,13 +164,13 @@ def load_verified_reference_quotes(now_utc, path=VERIFIED_QUOTES_FILE, max_age_h
         age = (now_utc - stamp.astimezone(timezone.utc)).total_seconds()
         if age < -300 or age > max_age_hours * 3600:
             return {}
-        source_url = str(payload.get("source_url") or "")
-        if not source_url.startswith("https://"):
-            return {}
         result = {}
         for item in payload.get("quotes", []):
             name = item.get("name")
             if not name or item.get("capacity") != "8/256":
+                continue
+            source_url = str(item.get("source_url") or payload.get("source_url") or "")
+            if not source_url.startswith("https://"):
                 continue
             rows = item.get("seller_prices", [])
             valid_rows = [

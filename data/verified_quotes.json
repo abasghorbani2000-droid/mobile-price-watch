@@ -1,8 +1,8 @@
 {
-  "captured_at_utc": "2026-12-06T12:40:00+00:00",
+  "captured_at_utc": "2026-12-06T13:21:58.901818+00:00",
   "source": "mobile.ir",
   "source_url": "https://www.mobile.ir/phones/shops-40727-xiaomi-redmi-note-14s.aspx",
-  "methodology": "Exact 8/256 seller listings only; explicit seller update age <=48h; median of one price per independent seller. Snapshot is reference-only and excluded from forecast training, market history trend and buy alerts.",
+  "methodology": "Live workflow snapshot from mobile.ir seller pages. Only exact 8/256 offers with an explicit update age of 0-48 hours are counted; one price per independent seller; median used. Undated offers are excluded. Reference-only: never merged into market history, trend baselines, forecast training or buy alerts.",
   "quotes": [
     {
       "name": "Xiaomi Redmi Note 14S 8/256",
@@ -13,19 +13,19 @@
           "seller": "موبایل جوان (اصفهان)",
           "price": 87900000,
           "capacity": "8/256",
-          "age_hours": 1
-        },
-        {
-          "seller": "موبایل الهی دوست (اصفهان)",
-          "price": 87900000,
-          "capacity": "8/256",
-          "age_hours": 4
+          "age_hours": 5
         },
         {
           "seller": "فروشگاه خورشید ارتباطات (اصفهان)",
           "price": 87900000,
           "capacity": "8/256",
-          "age_hours": 5
+          "age_hours": 22
+        },
+        {
+          "seller": "موبایل مظاهری (اصفهان)",
+          "price": 85890000,
+          "capacity": "8/256",
+          "age_hours": 48
         }
       ],
       "source_url": "https://www.mobile.ir/phones/shops-40727-xiaomi-redmi-note-14s.aspx"
@@ -33,37 +33,31 @@
     {
       "name": "Xiaomi Redmi Note 15 4G 8/256",
       "capacity": "8/256",
-      "market_median": 87500000,
+      "market_median": 87450000,
       "seller_prices": [
         {
-          "seller": "فروشگاه الزهرا (تهران)",
-          "price": 89980000,
+          "seller": "موبایل جوان (اصفهان)",
+          "price": 87500000,
           "capacity": "8/256",
-          "age_hours": 0.5
+          "age_hours": 5
         },
         {
           "seller": "موبایل الهی دوست (اصفهان)",
           "price": 87400000,
           "capacity": "8/256",
-          "age_hours": 1
+          "age_hours": 6
         },
         {
           "seller": "فروشگاه خورشید ارتباطات (اصفهان)",
           "price": 88400000,
           "capacity": "8/256",
-          "age_hours": 2
-        },
-        {
-          "seller": "موبایل جوان (اصفهان)",
-          "price": 87500000,
-          "capacity": "8/256",
-          "age_hours": 2
+          "age_hours": 22
         },
         {
           "seller": "موبایل مظاهری (اصفهان)",
           "price": 87299000,
           "capacity": "8/256",
-          "age_hours": 24
+          "age_hours": 48
         }
       ],
       "source_url": "https://www.mobile.ir/phones/shops-41049-xiaomi-redmi-note-15-4g.aspx"

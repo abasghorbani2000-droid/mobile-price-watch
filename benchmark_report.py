@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from external_history import build_benchmark_summary, load_external_history
+from external_history import build_benchmark_summary, load_external_history, walk_forward_observation_backtest
 
 ROOT = Path(__file__).parent
 HISTORY_FILE = ROOT / "data" / "history.json"
@@ -43,6 +43,7 @@ def build_report(history, external_data):
         })
     return {
         **benchmark,
+        "walk_forward_method_note": "Walk-forward comparison is limited to next observed Digikala listing point; it is not a calendar-day forecast and never trains the live phone-price model.",
         "supplemental_snapshots_not_a_time_series": supplemental,
         "exchange_rate_adjustment": "not_available_no_verified_historical_fx_series",
     }

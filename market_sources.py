@@ -547,7 +547,7 @@ def _bonbast_failure_detail(payload, now_utc=None):
     except (TypeError, ValueError):
         return f"invalid_usd1_format; usd1={str(raw_usd)[:40]!r}; last_modified={str(raw_stamp)[:40]}"
     if not 10_000 <= usd_value <= 10_000_000:
-        return f"usd1_out_of_range; usd1={usd_value:g}; accepted=10000..10000000; last_modified={str(raw_stamp)[:40]}"
+        return f"usd1_out_of_range; usd1={usd_value:,.0f}; accepted=10000..10000000; last_modified={str(raw_stamp)[:40]}"
     return f"quote_rejected_for_other_reason; usd1={usd_value:g}; age_hours={age_hours:.2f}; keys={keys}"
 
 

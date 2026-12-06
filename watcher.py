@@ -244,18 +244,33 @@ def analyze(name, record, previous_records, now_iran):
 
     valid_previous = [
         item for item in previous_records
-        if item.get("market_median") and item.get("unique_sellers", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
+        if item.get("market_median")
+        and item.get("unique_sellers", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
         and item.get("status") == "ok"
+        and (item.get("quality_audit") or {}).get("status") in {"passed", "warning"}
+        and isinstance(item.get("listing_freshness"), dict)
+        and item["listing_freshness"].get("fresh", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
     ]
     message = (
         f"{name}: قیمت مرجع بازار (میانه فروشندگان) {market:,.0f} تومان؛ "
         f"{sellers} فروشنده مستقل و {len(listings)} آگهی 8/256 بررسی شد."
     )
-    if len(valid_previous) < 6:
-        return message + " هنوز تاریخچه معتبر کافی برای تشخیص روند یا پیش‌بینی وجود ندارد."
+    daily_prices = {}
+    for item in valid_previous:
+        observed = record_local_datetime(item)
+        if observed is not None:
+            daily_prices.setdefault(observed.date(), []).append(item["market_median"])
+    daily_points = [
+        (day, median(values)) for day, values in sorted(daily_prices.items())
+    ]
+    if len(daily_points) < 6:
+        return (
+            message + f" فقط {len(daily_points)} روز مستقل با داده معتبر در تاریخچه وجود دارد؛ "
+            "برای تحلیل روند حداقل ۶ روز مستقل لازم است."
+        )
 
-    baseline_records = valid_previous[-12:]
-    baseline = median(item["market_median"] for item in baseline_records)
+    baseline_records = daily_points[-12:]
+    baseline = median(price for _, price in baseline_records)
     change = (market - baseline) / baseline * 100
     if change <= -2:
         signal = "قیمت نسبت به سابقه اخیر پایین‌تر است."
@@ -264,7 +279,7 @@ def analyze(name, record, previous_records, now_iran):
     else:
         signal = "قیمت نزدیک به محدوده معمول اخیر است."
     return (
-        message + f" تغییر نسبت به میانه {len(baseline_records)} بررسی معتبر: {change:+.1f}٪. "
+        message + f" تغییر نسبت به میانه {len(baseline_records)} روز مستقل معتبر: {change:+.1f}٪. "
         + signal + " این فقط تحلیل روند است، نه پیش‌بینی قطعی."
     )
 

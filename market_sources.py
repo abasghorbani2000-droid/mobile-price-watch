@@ -338,6 +338,25 @@ def fetch_nerkhara_market():
         }
 
 
+def _classify_news_risk(title):
+    text_value = str(title or "").lower()
+    high_terms = (
+        "sanction", "war", "military", "attack", "strike", "conflict",
+        "nuclear", "blockade", "internet shutdown", "ban on imports",
+        "تحریم", "جنگ", "حمله", "درگیری", "قطع اینترنت", "ممنوعیت واردات",
+    )
+    medium_terms = (
+        "import", "customs", "tariff", "registration", "mobile phone",
+        "central bank", "rial", "exchange rate", "trade", "regulation",
+        "واردات", "گمرک", "تعرفه", "رجیستری", "موبایل", "بانک مرکزی", "نرخ ارز",
+    )
+    if any(term in text_value for term in high_terms):
+        return "high_attention"
+    if any(term in text_value for term in medium_terms):
+        return "medium_attention"
+    return "context"
+
+
 def fetch_gdelt_news():
     """Fetch recent Iran-related policy/geopolitical coverage; context only, never a price signal."""
     from datetime import datetime, timezone
@@ -362,16 +381,6 @@ def fetch_gdelt_news():
             raise ValueError("GDELT did not return JSON")
         payload = response.json()
         rows = payload.get("articles", []) if isinstance(payload, dict) else []
-        high_terms = (
-            "sanction", "war", "military", "attack", "strike", "conflict",
-            "nuclear", "blockade", "internet shutdown", "ban on imports",
-            "تحریم", "جنگ", "حمله", "درگیری", "قطع اینترنت", "ممنوعیت واردات",
-        )
-        medium_terms = (
-            "import", "customs", "tariff", "registration", "mobile phone",
-            "central bank", "rial", "exchange rate", "trade", "regulation",
-            "واردات", "گمرک", "تعرفه", "رجیستری", "موبایل", "بانک مرکزی", "نرخ ارز",
-        )
         articles, seen = [], set()
         for row in rows:
             if not isinstance(row, dict):
@@ -393,13 +402,7 @@ def fetch_gdelt_news():
             if key in seen:
                 continue
             seen.add(key)
-            text_value = title.lower()
-            if any(term in text_value for term in high_terms):
-                risk = "high_attention"
-            elif any(term in text_value for term in medium_terms):
-                risk = "medium_attention"
-            else:
-                risk = "context"
+            risk = _classify_news_risk(title)
             articles.append({
                 "title": title[:240], "url": url, "domain": domain,
                 "seen_at_utc": stamp.isoformat(), "risk": risk,

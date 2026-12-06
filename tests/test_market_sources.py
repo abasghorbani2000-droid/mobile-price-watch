@@ -1,6 +1,8 @@
 import unittest
 
-from datetime import datetime, timezone\n\nfrom market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches, _tgju_value, _parse_nerkhara_quote
+from datetime import datetime, timezone
+
+from market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches, _tgju_value, _parse_nerkhara_quote, _classify_news_risk
 
 
 class EmallsParsingTests(unittest.TestCase):
@@ -65,6 +67,11 @@ class EmallsParsingTests(unittest.TestCase):
         self.assertIsNone(_parse_nerkhara_quote({**valid, "spread_pct": 8}, now))
         self.assertIsNone(_parse_nerkhara_quote({**valid, "stale": True}, now))
         self.assertIsNone(_parse_nerkhara_quote({**valid, "updated_utc": "2026-12-05T00:00:00"}, now))
+
+    def test_news_headline_triage_does_not_infer_price_direction(self):
+        self.assertEqual(_classify_news_risk("New sanctions announced against Iran"), "high_attention")
+        self.assertEqual(_classify_news_risk("Iran customs changes mobile phone import tariff"), "medium_attention")
+        self.assertEqual(_classify_news_risk("Iran cultural festival opens"), "context")
 
     def test_shop_prices_in_rial_are_normalized_to_toman(self):
         page = '''

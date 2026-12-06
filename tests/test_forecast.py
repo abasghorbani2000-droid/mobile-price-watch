@@ -18,6 +18,7 @@ class ForecastTests(unittest.TestCase):
                 "usd_toman": 300_000 + i * 300,
                 "status": "ok",
                 "unique_sellers": 4,
+                "listing_freshness": {"fresh": 4, "stale": 0, "unknown": 0},
             })
         return rows
 
@@ -26,6 +27,18 @@ class ForecastTests(unittest.TestCase):
         rows[0]["forecast_price"] = 91_000_000
         series = build_daily_series(rows)
         self.assertEqual(series[0]["price"], 91_000_000)
+
+    def test_legacy_records_without_freshness_are_excluded(self):
+        rows = self.make_history(3)
+        for row in rows:
+            row.pop("listing_freshness")
+        self.assertEqual(build_daily_series(rows), [])
+
+    def test_records_with_fewer_than_three_fresh_sellers_are_excluded(self):
+        rows = self.make_history(3)
+        rows[1]["listing_freshness"]["fresh"] = 2
+        series = build_daily_series(rows)
+        self.assertEqual(len(series), 2)
 
     def test_daily_series_excludes_source_divergence(self):
         rows = self.make_history(3)

@@ -447,7 +447,7 @@ def fetch_gdelt_news():
         }
     except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
         return {
-            "provider": "GDELT", "status": "unavailable", "triage_version": 2,
+            "provider": "GDELT", "status": "unavailable", "triage_version": 3,
             "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
             "window_hours": 24, "article_count": 0,
             "high_attention_count": 0, "medium_attention_count": 0,

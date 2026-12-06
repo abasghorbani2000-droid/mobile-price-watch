@@ -51,8 +51,8 @@ def validate_external_history(data):
     if data.get("policy", {}).get("market_median_merge") is not False:
         raise ValueError("external_series_must_not_merge_with_market_median")
 
-    source_ids = {item.get("source_id") for item in data.get("sources", [])}
-    if not source_ids:
+    sources = {item.get("source_id"): item for item in data.get("sources", []) if item.get("source_id")}
+    if not sources:
         raise ValueError("missing_source_provenance")
 
     seen_products = set()
@@ -63,8 +63,9 @@ def validate_external_history(data):
         seen_products.add(name)
         if product.get("capacity") != "8/256":
             raise ValueError("capacity_mismatch")
-        if product.get("marketplace") != "Digikala":
-            raise ValueError("unexpected_marketplace")
+        source = sources.get(product.get("source_id"))
+        if not source or product.get("marketplace") != source.get("marketplace"):
+            raise ValueError("unexpected_or_unregistered_marketplace")
         if not product.get("source_url", "").startswith("https://"):
             raise ValueError("missing_source_url")
 

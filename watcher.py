@@ -492,23 +492,7 @@ def main():
             )
     if not secondary_quotes:
         report.append("تأیید کمکی NerkhAra در این نوبت داده تازه و قابل‌اعتبارسنجی نداشت.")
-    news_articles = news_context.get("articles", [])
-    if news_context.get("status") == "ok":
-        report.append(
-            f"زمینه خبری GDELT در ۲۴ ساعت اخیر: {len(news_articles)} تیتر ایران‌محور؛ "
-            f"{news_context.get('high_attention_count', 0)} عنوان با کلیدواژه‌های پرریسک و "
-            f"{news_context.get('medium_attention_count', 0)} عنوان با کلیدواژه‌های سیاست/واردات. "
-            "این دسته‌بندی صرفاً غربالگری عنوان است و اثر قیمتی خودکار ندارد."
-        )
-        for article in news_articles[:4]:
-            report.append(f"خبر ({article['risk']}) [{article['domain']}] {article['title']} — {article['url']}")
-    else:
-        report.append(
-            "زمینه خبری GDELT در این نوبت در دسترس نبود؛ این وضعیت به معنی نبود خبر نیست "
-            "و هیچ اثر خبری بر قیمت یا تصمیم خرید اعمال نشده است."
-        )
-
-    if gold18_fresh:
+    # News is stored for internal analysis only; never include headlines or links in reports.\n\n    if gold18_fresh:
         report.append(f"طلای ۱۸ عیار: {fx_quote['gold18_toman']:,.0f} تومان/گرم | زمان منبع: {fx_quote['gold18_timestamp']}")
     else:
         report.append("قیمت طلای ۱۸ عیار به‌روز و قابل تأیید نیست؛ در تحلیل این نوبت استفاده نمی‌شود.")

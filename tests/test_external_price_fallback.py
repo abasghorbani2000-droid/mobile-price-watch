@@ -33,6 +33,17 @@ class ExternalPriceFallbackTests(unittest.TestCase):
         self.assertIn("قیمت تاریخی است، نه نرخ لحظه‌ای", joined)
         self.assertIn("۸۸٬۱۰۰٬۰۰۰", joined)
         self.assertNotIn("88,100,000", joined)
+        self.assertIn(reference["url"], joined)
+
+    def test_live_price_block_includes_source_links(self):
+        block = _format_model_block(
+            "Xiaomi Redmi Note 14S 8/256", 90000000, None,
+            {"symbol": "⚪", "label": "جهت نامشخص", "confidence": "پایین"},
+            {"decision": "wait"},
+            ["https://www.mobile.ir/phones/price.aspx"],
+        )
+        self.assertIn("لینک منبع قیمت", "\\n".join(block))
+        self.assertIn("https://www.mobile.ir/phones/price.aspx", "\\n".join(block))
 
 
 if __name__ == "__main__":

@@ -312,6 +312,8 @@ def main():
     observed_at_utc = now_utc.isoformat()
     observed_at_iran = now_iran.isoformat()
     fx_quote = fetch_usd_toman()
+    secondary_market = fetch_nerkhara_market()
+    news_context = fetch_gdelt_news()
     fx_ts = fx_quote.get("provider_timestamp")
     fx_fresh = False
     if fx_quote.get("usd_toman") and fx_ts and fx_quote.get("provider_time_is_intraday"):
@@ -344,6 +346,44 @@ def main():
         )
     else:
         report.append("نرخ دلار آزاد فعلاً در دسترس یا به‌روز نیست؛ در تحلیل این نوبت استفاده نمی‌شود.")
+    secondary_quotes = secondary_market.get("quotes", {})
+    secondary_labels = {"usd": "دلار", "gold18": "طلای ۱۸ عیار", "aed": "درهم", "ounce": "اونس جهانی"}
+    primary_values = {
+        "usd": fx_quote.get("usd_toman"),
+        "gold18": fx_quote.get("gold18_toman"),
+        "aed": fx_quote.get("aed_toman"),
+        "ounce": fx_quote.get("gold_ounce_usd"),
+    }
+    secondary_comparison = {}
+    for key, label in secondary_labels.items():
+        quote = secondary_quotes.get(key)
+        primary = primary_values.get(key)
+        if quote and primary:
+            difference = abs(float(primary) - float(quote["value"])) / ((float(primary) + float(quote["value"])) / 2) * 100
+            secondary_comparison[key] = round(difference, 2)
+            state = "نزدیک" if difference <= 5 else "اختلاف قابل بررسی"
+            report.append(
+                f"تأیید کمکی NerkhAra برای {label}: {quote['value']:,.2f} "
+                f"(اختلاف با TGJU: {difference:.2f}٪؛ {quote['sources']} منبع؛ "
+                f"پراکندگی منابع {quote['spread_pct']:.2f}٪؛ زمان {quote['timestamp']}؛ {state})."
+            )
+        elif quote:
+            report.append(
+                f"تأیید کمکی NerkhAra برای {label}: {quote['value']:,.2f} "
+                f"(TGJU در این نوبت مقدار قابل مقایسه ندارد؛ {quote['sources']} منبع)."
+            )
+    if not secondary_quotes:
+        report.append("تأیید کمکی NerkhAra در این نوبت داده تازه و قابل‌اعتبارسنجی نداشت.")
+    news_articles = news_context.get("articles", [])
+    report.append(
+        f"زمینه خبری GDELT در ۲۴ ساعت اخیر: {len(news_articles)} خبر با قالب و زمان معتبر؛ "
+        f"{news_context.get('high_attention_count', 0)} عنوان با کلیدواژه‌های پرریسک و "
+        f"{news_context.get('medium_attention_count', 0)} عنوان با کلیدواژه‌های سیاست/واردات. "
+        "این دسته‌بندی صرفاً غربالگری عنوان است و اثر قیمتی خودکار ندارد."
+    )
+    for article in news_articles[:4]:
+        report.append(f"خبر ({article['risk']}) [{article['domain']}] {article['title']} — {article['url']}")
+
     if gold18_fresh:
         report.append(f"طلای ۱۸ عیار: {fx_quote['gold18_toman']:,.0f} تومان/گرم | زمان منبع: {fx_quote['gold18_timestamp']}")
     else:
@@ -449,6 +489,11 @@ def main():
                 else None
             ),
             "fx_provider": fx_quote.get("provider"),
+            "secondary_market_provider": secondary_market.get("provider"),
+            "secondary_market_status": secondary_market.get("status"),
+            "secondary_market_quotes": secondary_quotes,
+            "secondary_market_comparison_pct": secondary_comparison,
+            "news_context": news_context,
             "usd_toman": fx_quote.get("usd_toman"),
             "fx_provider_timestamp": fx_quote.get("provider_timestamp"),
             "fx_status": fx_quote.get("status"),

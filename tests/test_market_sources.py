@@ -43,6 +43,23 @@ class EmallsParsingTests(unittest.TestCase):
         self.assertTrue(_capacity_is_exact(title_only))
         self.assertFalse(_capacity_is_exact(wrong_title))
 
+    def test_bonbast_payload_requires_fresh_timestamp(self):
+        from market_sources import _parse_bonbast_payload
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        valid = {
+            "last_modified": "2026-12-06 15:00:00",
+            "usd1": "125000", "usd2": "124000", "aed1": "34000",
+            "gol18": "12500000", "ounce": "4210.5",
+        }
+        parsed = _parse_bonbast_payload(valid, now)
+        self.assertEqual(parsed["usd_toman"], 125000)
+        self.assertEqual(parsed["aed_toman"], 34000)
+        self.assertEqual(parsed["gold18_toman"], 12500000)
+        self.assertEqual(parsed["gold_ounce_usd"], 4210)
+        self.assertIsNone(_parse_bonbast_payload({**valid, "last_modified": "2026-12-05 00:00:00"}, now))
+        self.assertIsNone(_parse_bonbast_payload({**valid, "usd1": "0"}, now))
+        self.assertIsNone(_parse_bonbast_payload({**valid, "last_modified": None}, now))
+
     def test_tgju_rial_quotes_convert_to_toman(self):
         self.assertEqual(_tgju_value("25,000,000", 100_000, 100_000_000), 2_500_000)
         self.assertEqual(_tgju_value("۲۵۰۰۰۰۰۰", 100_000, 100_000_000), 2_500_000)

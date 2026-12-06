@@ -31,6 +31,18 @@ class QualityAuditTests(unittest.TestCase):
         record["unique_sellers"] = 9
         self.assertIn("seller_count_mismatch", audit_record(record)["errors"])
 
+    def test_stale_and_undated_offers_do_not_count_as_sellers(self):
+        record = self.base()
+        record["listings"][0]["freshness_status"] = "stale"
+        record["listings"][1]["freshness_status"] = "unknown"
+        record["unique_sellers"] = 1
+        record["market_median"] = None
+        record["forecast_price"] = None
+        result = audit_record(record)
+        self.assertNotIn("seller_count_mismatch", result["errors"])
+        self.assertIn("stale_mobile_listings_excluded", result["warnings"])
+        self.assertIn("undated_mobile_listings_excluded", result["warnings"])
+
     def test_divergence_cannot_feed_forecast(self):
         record = self.base()
         record["source_comparison"] = {"status": "divergence"}

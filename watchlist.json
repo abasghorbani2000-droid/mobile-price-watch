@@ -38,5 +38,18 @@
       "17",
       "4g"
     ]
+  },
+  {
+    "name": "Xiaomi Redmi 15 4G 8/256",
+    "url": "https://www.mobile.ir/phones/shops-40888-xiaomi-redmi-15-4g.aspx",
+    "emalls_query": "Xiaomi Redmi 15 4G 8 256",
+    "emalls_model_terms": [
+      "redmi",
+      "15",
+      "4g"
+    ],
+    "emalls_exclude_terms": [
+      "note"
+    ]
   }
 ]

@@ -107,6 +107,124 @@ def evaluate_purchase(records):
     return {**common, "decision": "buy_now", "reason": f"قیمت فعلی {discount:.1f}٪ پایین‌تر از میانه ۱۴روزه است و پیش‌بینی آزموده‌شده ۷روزه افت معنادار دیگری را نشان نمی‌دهد."}
 
 
+
+DEAL_DISCOUNT_PCT = 5.0
+DEAL_ALERT_COOLDOWN = timedelta(hours=24)
+
+
+def _seller_offer_rows(listings, source, source_url):
+    """Collapse duplicate listings per seller; retain only exact-capacity in-stock offers."""
+    grouped = {}
+    excluded_terms = ("کارکرده", "دست دوم", "استوک", "بدون رجیستر", "رجیستر نشده")
+    for item in listings or []:
+        seller = str(item.get("seller") or "").strip()
+        capacity = item.get("capacity")
+        evidence = str(item.get("evidence") or "")
+        price = item.get("price")
+        if not seller or capacity != "8/256":
+            continue
+        if any(term in evidence.lower() for term in excluded_terms):
+            continue
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or price <= 0:
+            continue
+        grouped.setdefault(seller, []).append(float(price))
+    return [
+        {"seller": seller, "price": median(values), "source": source, "source_url": source_url}
+        for seller, values in grouped.items()
+    ]
+
+
+def find_deal_candidates(record, minimum_discount_pct=DEAL_DISCOUNT_PCT):
+    """Find unusually cheap exact-variant seller offers against other sellers on the same source."""
+    if record.get("status") != "ok":
+        return []
+    if (record.get("quality_audit") or {}).get("status") not in {"passed", "warning"}:
+        return []
+    candidates = []
+    sources = [
+        ("موبایل‌آی‌آر", record.get("listings", []), record.get("url")),
+        ("ایمالز", (record.get("emalls") or {}).get("listings", []), (record.get("emalls") or {}).get("url")),
+    ]
+    for source_name, listings, source_url in sources:
+        if not source_url:
+            continue
+        offers = _seller_offer_rows(listings, source_name, source_url)
+        for offer in offers:
+            peers = [item["price"] for item in offers if item["seller"] != offer["seller"]]
+            if len(peers) < 3:
+                continue
+            reference = median(peers)
+            discount = (reference - offer["price"]) / reference * 100 if reference else 0
+            if discount + 1e-9 < minimum_discount_pct:
+                continue
+            candidates.append({
+                "name": record.get("name", "مدل نامشخص"),
+                "seller": offer["seller"],
+                "source": source_name,
+                "source_url": source_url,
+                "price": round(offer["price"]),
+                "peer_median": round(reference),
+                "discount_pct": round(discount, 2),
+                "capacity": "8/256",
+                "evidence": "قیمت این فروشنده با میانه حداقل سه فروشنده دیگر در همان منبع مقایسه شده است؛ هنوز خرید و موجودی تأیید نشده.",
+            })
+    return sorted(candidates, key=lambda item: item["discount_pct"], reverse=True)
+
+
+def _deal_alert_was_sent(history, current_record, candidate, now):
+    current_stamp = _record_time(current_record)
+    for row in history:
+        if row is current_record:
+            continue
+        stamp = _record_time(row)
+        if stamp is None or current_stamp is None or not timedelta(0) <= now - stamp <= DEAL_ALERT_COOLDOWN:
+            continue
+        if row.get("name") != candidate["name"]:
+            continue
+        for sent in row.get("deal_alerts_sent", []):
+            if (sent.get("seller") == candidate["seller"]
+                    and sent.get("source") == candidate["source"]
+                    and sent.get("price")
+                    and abs(sent["price"] - candidate["price"]) / candidate["price"] <= 0.01):
+                return True
+    return False
+
+
+def collect_actionable_deals(history, now=None):
+    """Return fresh candidate deals from the newest valid sample for each model."""
+    now = now or datetime.now(IRAN_TZ)
+    latest = {}
+    for row in history:
+        name = row.get("name")
+        stamp = _record_time(row)
+        if not name or stamp is None:
+            continue
+        if name not in latest or stamp > _record_time(latest[name]):
+            latest[name] = row
+    result = []
+    for row in latest.values():
+        for candidate in find_deal_candidates(row):
+            if not _deal_alert_was_sent(history, row, candidate, now):
+                result.append(candidate)
+    return sorted(result, key=lambda item: item["discount_pct"], reverse=True)[:8]
+
+
+def _format_deal_candidates(candidates):
+    if not candidates:
+        return []
+    lines = ["🔎 فرصت‌های خرید قابل بررسی (قیمت غیرعادی پایین)"]
+    for item in candidates:
+        lines.extend([
+            f"⚡ {item['name']}",
+            f"💰 {item['price']:,} تومان | {item['discount_pct']:.1f}٪ پایین‌تر از میانه فروشندگان دیگر",
+            f"🏪 {item['seller']} | {item['source']}",
+            f"📊 میانه مقایسه: {item['peer_median']:,} تومان",
+            f"🔗 {item['source_url']}",
+        ])
+    lines.append("⚠️ مورد مشکوک به تخفیف است، نه خرید قطعی؛ قبل از پرداخت موجودی، آکبند بودن، رجیستری، گارانتی و قیمت نهایی را مستقیم از فروشگاه تأیید کن.")
+    return lines
+
+
 def _record_time(row):
     value = row.get("observed_at_iran") or row.get("observed_at_utc") or row.get("observed_at")
     if not value:
@@ -239,6 +357,10 @@ def main():
             "",
         ])
 
+    deals = collect_actionable_deals(history, now)
+    if deals:
+        report_lines.extend(_format_deal_candidates(deals))
+
     event_name = os.getenv("GITHUB_EVENT_NAME", "")
     if event_name in {"schedule", "workflow_dispatch"}:
         token = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -253,6 +375,21 @@ def main():
         response.raise_for_status()
         if not response.json().get("ok"):
             raise RuntimeError("Telegram did not confirm the periodic price report.")
+        sent_at = now.isoformat()
+        for row in history:
+            row_stamp = _record_time(row)
+            if row_stamp and row_stamp == _record_time(row):
+                pass
+        for candidate in deals:
+            for row in reversed(history):
+                if row.get("name") == candidate["name"] and row.get("status") == "ok":
+                    stamp = _record_time(row)
+                    if stamp and 0 <= (now - stamp).total_seconds() <= 15 * 60:
+                        row.setdefault("deal_alerts_sent", []).append({
+                            "seller": candidate["seller"], "source": candidate["source"],
+                            "price": candidate["price"], "sent_at_iran": sent_at,
+                        })
+                        break
         print(f"Sent periodic Telegram report for {len(names)} phone model(s); buy-now signals: {buy_count}.")
     else:
         print(f"Periodic Telegram report skipped for event: {event_name or 'unknown'}.")

@@ -5272,15 +5272,15 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "forecast": {
       "daily_points": 1,
@@ -5313,9 +5313,10 @@
       "correlation": null
     },
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ]
     }
   },
@@ -6034,15 +6035,15 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "forecast": {
       "daily_points": 1,
@@ -6075,9 +6076,10 @@
       "correlation": null
     },
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ]
     }
   },
@@ -6796,15 +6798,15 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "forecast": {
       "daily_points": 1,
@@ -6837,9 +6839,10 @@
       "correlation": null
     },
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ]
     }
   },
@@ -7558,15 +7561,15 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "forecast": {
       "daily_points": 1,
@@ -7599,9 +7602,10 @@
       "correlation": null
     },
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ]
     }
   },
@@ -8320,15 +8324,15 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "forecast": {
       "daily_points": 1,
@@ -8361,9 +8365,10 @@
       "correlation": null
     },
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ]
     }
   },
@@ -9082,15 +9087,15 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "forecast": {
       "daily_points": 1,
@@ -9123,9 +9128,10 @@
       "correlation": null
     },
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ]
     }
   },
@@ -9844,15 +9850,15 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "forecast": {
       "daily_points": 1,
@@ -9885,9 +9891,10 @@
       "correlation": null
     },
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ]
     }
   },
@@ -10619,22 +10626,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -11429,22 +11436,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -12239,22 +12246,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -13049,22 +13056,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -13859,22 +13866,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -14669,22 +14676,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -15488,22 +15495,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -16307,22 +16314,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -17126,22 +17133,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -17945,22 +17952,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -18764,22 +18771,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -19583,22 +19590,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -20429,22 +20436,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -21356,22 +21363,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -22292,22 +22299,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -23228,22 +23235,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -24164,22 +24171,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 11:05:27",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -25100,22 +25107,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -26036,22 +26043,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -26972,22 +26979,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -27908,22 +27915,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -28844,22 +28851,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -29780,22 +29787,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -30716,22 +30723,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -31652,22 +31659,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -32588,22 +32595,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -33524,22 +33531,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -34460,22 +34467,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -35396,22 +35403,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -36332,22 +36339,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": null,
     "fx_provider_timestamp": "2026-12-05 00:00:00",
     "fx_status": "stale",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -37268,22 +37275,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 294010,
     "fx_provider_timestamp": "2026-12-06 11:46:48",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -38204,22 +38211,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 294000,
     "fx_provider_timestamp": "2026-12-06 11:54:23",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -39140,22 +39147,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 293970,
     "fx_provider_timestamp": "2026-12-06 12:11:51",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -40076,22 +40083,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 294000,
     "fx_provider_timestamp": "2026-12-06 12:19:00",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -41012,22 +41019,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 294000,
     "fx_provider_timestamp": "2026-12-06 12:26:27",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -41948,22 +41955,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 294020,
     "fx_provider_timestamp": "2026-12-06 12:26:52",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -42884,22 +42891,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 293960,
     "fx_provider_timestamp": "2026-12-06 12:27:25",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -43820,22 +43827,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 293810,
     "fx_provider_timestamp": "2026-12-06 12:30:14",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -44756,22 +44763,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 294000,
     "fx_provider_timestamp": "2026-12-06 12:30:37",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -45692,22 +45699,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 293770,
     "fx_provider_timestamp": "2026-12-06 12:31:06",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -46628,22 +46635,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 293820,
     "fx_provider_timestamp": "2026-12-06 12:32:57",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -47564,22 +47571,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 293510,
     "fx_provider_timestamp": "2026-12-06 12:46:42",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -48500,22 +48507,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 293250,
     "fx_provider_timestamp": "2026-12-06 13:40:53",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -49436,22 +49443,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 295490,
     "fx_provider_timestamp": "2026-12-06 14:10:14",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -50372,22 +50379,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 295470,
     "fx_provider_timestamp": "2026-12-06 14:10:43",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -51308,22 +51315,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 295020,
     "fx_provider_timestamp": "2026-12-06 14:11:37",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -52244,22 +52251,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 295210,
     "fx_provider_timestamp": "2026-12-06 14:12:37",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -53194,22 +53201,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 295210,
     "fx_provider_timestamp": "2026-12-06 14:16:28",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -54150,22 +54157,22 @@
       "difference_pct": null
     },
     "consensus_median": null,
-    "forecast_price": null,
+    "forecast_price": 87500000,
     "fx_provider": "TGJU",
     "usd_toman": 296310,
     "fx_provider_timestamp": "2026-12-06 14:28:43",
     "fx_status": "ok",
     "min_price": 87299000,
     "max_price": 89980000,
-    "status": "quality_rejected",
-    "data_quality": "historical_model_mismatch_quarantined",
+    "status": "ok",
+    "data_quality": "mobile_ir_only_historical_emalls_quarantined",
     "error": null,
     "quality_audit": {
-      "status": "rejected",
-      "errors": [
-        "Emalls product identity mismatch: Redmi 15 4G must not be mixed with Redmi Note 15 4G."
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "historical_emalls_model_identity_quarantined; mobile_ir_only_data_retained"
       ],
-      "warnings": [],
       "checks": {
         "mobile_listing_count": 5,
         "mobile_unique_sellers": 5,
@@ -54704,7 +54711,7 @@
       88980000
     ],
     "unique_sellers": 4,
-    "market_median": 87900000.0,
+    "market_median": 87900000,
     "emalls": {
       "status": "ok",
       "product_id": 26370681,
@@ -54949,7 +54956,7 @@
         "mobile_unique_sellers": 4,
         "emalls_listing_count": 22,
         "emalls_unique_sellers": 21,
-        "large_movement_pct": 0.0
+        "large_movement_pct": 0
       },
       "policy": "No automatic code mutation; critical data errors block forecast use."
     },
@@ -54976,7 +54983,7 @@
         }
       },
       "latest_date": "2026-12-06",
-      "usd_toman": 294000.0
+      "usd_toman": 294000
     },
     "fx_correlation": {
       "status": "insufficient_history",
@@ -55253,7 +55260,7 @@
     },
     "source_comparison": {
       "status": "agree",
-      "difference_pct": 0.0
+      "difference_pct": 0
     },
     "consensus_median": 87500000,
     "forecast_price": 87500000,
@@ -55275,7 +55282,7 @@
         "mobile_unique_sellers": 5,
         "emalls_listing_count": 19,
         "emalls_unique_sellers": 16,
-        "large_movement_pct": 0.0
+        "large_movement_pct": 0
       },
       "policy": "No automatic code mutation; critical data errors block forecast use."
     },
@@ -55302,7 +55309,7 @@
         }
       },
       "latest_date": "2026-12-06",
-      "usd_toman": 294000.0
+      "usd_toman": 294000
     },
     "fx_correlation": {
       "status": "insufficient_history",
@@ -55541,7 +55548,7 @@
         106920000
       ],
       "unique_sellers": 13,
-      "market_median": 84357000.0,
+      "market_median": 84357000,
       "error": null
     },
     "source_comparison": {
@@ -55595,7 +55602,7 @@
         }
       },
       "latest_date": "2026-12-06",
-      "usd_toman": 294000.0
+      "usd_toman": 294000
     },
     "fx_correlation": {
       "status": "insufficient_history",
@@ -55705,7 +55712,7 @@
         "mobile_unique_sellers": 3,
         "emalls_listing_count": 0,
         "emalls_unique_sellers": 0,
-        "large_movement_pct": 0.0
+        "large_movement_pct": 0
       },
       "policy": "No automatic code mutation; critical data errors block forecast use."
     },
@@ -55732,7 +55739,7 @@
         }
       },
       "latest_date": "2026-12-06",
-      "usd_toman": 294000.0
+      "usd_toman": 294000
     },
     "fx_correlation": {
       "status": "insufficient_history",
@@ -55808,7 +55815,7 @@
       75980000
     ],
     "unique_sellers": 4,
-    "market_median": 75000000.0,
+    "market_median": 75000000,
     "emalls": {
       "status": "ok",
       "product_id": 27306259,

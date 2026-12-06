@@ -1,7 +1,7 @@
 import unittest
 from datetime import date, timedelta
 
-from forecast import build_daily_series, forecast_horizons, fx_return_correlation, _walk_forward
+from forecast import build_daily_series, forecast_horizons, fx_return_correlation, market_factor_correlations, _walk_forward
 
 
 class ForecastTests(unittest.TestCase):
@@ -16,6 +16,9 @@ class ForecastTests(unittest.TestCase):
                 "market_median": 80_000_000 + i * 100_000,
                 "forecast_price": 80_000_000 + i * 100_000,
                 "usd_toman": 300_000 + i * 300,
+                "gold18_toman": 2_500_000 + i * 2_500,
+                "aed_toman": 80_000 + i * 80,
+                "gold_ounce_usd": 4_000 + i * 4,
                 "status": "ok",
                 "unique_sellers": 4,
                 "listing_freshness": {"fresh": 4, "stale": 0, "unknown": 0},
@@ -77,6 +80,13 @@ class ForecastTests(unittest.TestCase):
     def test_short_history_does_not_make_up_forecast(self):
         result = forecast_horizons(self.make_history(10))
         self.assertEqual(result["forecasts"]["1"]["status"], "insufficient_history")
+
+    def test_market_factor_correlations_require_enough_daily_pairs(self):
+        result = market_factor_correlations(self.make_history(20))
+        self.assertEqual(result["gold18_toman"]["status"], "ok")
+        self.assertGreater(result["gold18_toman"]["correlation"], 0.9)
+        self.assertEqual(result["aed_toman"]["status"], "ok")
+        self.assertEqual(result["gold_ounce_usd"]["status"], "ok")
 
     def test_fx_correlation_requires_enough_daily_pairs(self):
         result = fx_return_correlation(self.make_history(20))

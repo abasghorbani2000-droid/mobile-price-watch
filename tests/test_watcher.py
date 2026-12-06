@@ -36,14 +36,14 @@ class ListingExtractionTests(unittest.TestCase):
 
     def test_recent_successful_news_context_is_reused(self):
         now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
-        context = {"status": "ok", "triage_version": 3, "fetched_at_utc": "2026-12-06T11:50:00+00:00", "articles": []}
+        context = {"status": "ok", "triage_version": 4, "fetched_at_utc": "2026-12-06T11:50:00+00:00", "articles": []}
         result = get_recent_news_context([{"news_context": context}], now)
         self.assertTrue(result["cache_reused"])
         self.assertEqual(result["status"], "ok")
 
     def test_old_or_failed_news_context_is_not_reused(self):
         now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
-        old = {"status": "ok", "triage_version": 2, "fetched_at_utc": "2026-12-06T11:00:00+00:00"}
+        old = {"status": "ok", "triage_version": 3, "fetched_at_utc": "2026-12-06T11:00:00+00:00"}
         failed = {"status": "unavailable", "triage_version": 2, "fetched_at_utc": "2026-12-06T11:59:00+00:00"}
         self.assertIsNone(get_recent_news_context([{"news_context": old}], now))
         old_version = {"status": "ok", "triage_version": 2, "fetched_at_utc": "2026-12-06T11:59:00+00:00"}

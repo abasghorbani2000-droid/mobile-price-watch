@@ -129,7 +129,7 @@ def _seller_offer_rows(listings, source, source_url):
             continue
         grouped.setdefault(seller, []).append(float(price))
     return [
-        {"seller": seller, "price": median(values), "source": source, "source_url": source_url}
+        {"seller": seller, "price": min(values), "source": source, "source_url": source_url}
         for seller, values in grouped.items()
     ]
 

@@ -376,10 +376,6 @@ def main():
         if not response.json().get("ok"):
             raise RuntimeError("Telegram did not confirm the periodic price report.")
         sent_at = now.isoformat()
-        for row in history:
-            row_stamp = _record_time(row)
-            if row_stamp and row_stamp == _record_time(row):
-                pass
         for candidate in deals:
             for row in reversed(history):
                 if row.get("name") == candidate["name"] and row.get("status") == "ok":

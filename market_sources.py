@@ -560,7 +560,19 @@ def fetch_bonbast_market():
                 parsed = _parse_bonbast_payload(payload)
                 if parsed:
                     return parsed
-                raise ValueError("Bonbast quote failed timestamp or range validation")
+                if not isinstance(payload, dict):
+                    detail = f"unexpected JSON type: {type(payload).__name__}"
+                else:
+                    keys = ",".join(sorted(str(key) for key in payload.keys())[:20])
+                    stamp = payload.get("last_modified")
+                    usd = payload.get("usd1")
+                    if not stamp:
+                        detail = f"missing last_modified; keys={keys}"
+                    elif usd in (None, ""):
+                        detail = f"missing usd1; keys={keys}"
+                    else:
+                        detail = f"timestamp or quote out of accepted range; last_modified={str(stamp)[:40]}; usd1_present=yes"
+                raise ValueError("Bonbast validation failed: " + detail)
             except (requests.RequestException, ValueError, TypeError) as exc:
                 errors.append(str(exc)[:160])
                 if attempt == 0:

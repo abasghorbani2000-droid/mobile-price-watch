@@ -121,7 +121,7 @@ def _seller_offer_rows(listings, source, source_url):
         capacity = item.get("capacity")
         evidence = str(item.get("evidence") or "")
         price = item.get("price")
-        if not seller or capacity != "8/256":
+        if not seller or capacity != "8/256" or item.get("freshness_status") != "fresh":
             continue
         if any(term in evidence.lower() for term in excluded_terms):
             continue
@@ -244,6 +244,9 @@ def _comparison_price(row):
     if row.get("status") != "ok":
         return None
     if (row.get("quality_audit") or {}).get("status") not in {"passed", "warning"}:
+        return None
+    freshness = row.get("listing_freshness")
+    if not isinstance(freshness, dict) or freshness.get("fresh", 0) < 3:
         return None
     comparison = (row.get("source_comparison") or {}).get("status")
     price = row.get("forecast_price")

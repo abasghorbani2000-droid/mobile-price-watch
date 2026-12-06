@@ -233,5 +233,66 @@ class PurchaseAdvisorTests(unittest.TestCase):
         }
         self.assertEqual(find_deal_candidates(record), [])
 
+
+    def test_news_titles_are_reduced_to_internal_upward_pressure(self):
+        from purchase_advisor import classify_news_market_pressure, _news_pressure_text
+        rows = [{
+            "news_context": {
+                "status": "ok", "fetched_at_utc": "2026-12-06T12:00:00+00:00",
+                "articles": [
+                    {"title": "New sanctions and import restrictions on Iran", "risk": "high_attention"},
+                    {"title": "Iran customs restrictions raise import costs", "risk": "medium_attention"},
+                ],
+            }
+        }]
+        signal = classify_news_market_pressure(rows)
+        self.assertEqual(signal["direction"], "upward_pressure")
+        self.assertNotIn("sanctions", _news_pressure_text(signal).lower())
+        self.assertNotIn("Iran", _news_pressure_text(signal))
+
+    def test_relief_headlines_create_downward_context_only(self):
+        from purchase_advisor import classify_news_market_pressure
+        rows = [{
+            "news_context": {
+                "status": "ok",
+                "articles": [
+                    {"title": "Iran sanctions relief and de-escalation agreement", "risk": "high_attention"},
+                ],
+            }
+        }]
+        self.assertEqual(classify_news_market_pressure(rows)["direction"], "downward_pressure")
+
+    def test_historical_benchmark_is_separate_from_live_market_price(self):
+        from purchase_advisor import historical_context_for_model
+        data = {
+            "products": [{
+                "watchlist_name": "Test phone", "marketplace": "Tindex",
+                "series": [["1405-08-01", 80_000_000], ["1405-08-04", 82_000_000],
+                           ["1405-08-07", 84_000_000], ["1405-08-10", 86_000_000]],
+            }],
+            "supplemental_evidence": [],
+        }
+        result = historical_context_for_model("Test phone", data)
+        self.assertEqual(result["status"], "benchmark_only")
+        self.assertEqual(result["direction"], "up")
+        self.assertFalse(result["forecast_training"])
+        self.assertFalse(result["market_median_merge"])
+        self.assertEqual(result["observations"], 4)
+
+    def test_sparse_external_snapshots_do_not_claim_a_trend(self):
+        from purchase_advisor import historical_context_for_model
+        data = {
+            "products": [],
+            "supplemental_evidence": [{
+                "watchlist_name": "Test phone", "capacity": "8/256",
+                "observed_date": "2026-12-02", "price_toman": 88_100_000,
+                "source": "UC Iran", "marketplace": "Digikala",
+                "confidence": "medium_for_single_snapshot",
+            }],
+        }
+        result = historical_context_for_model("Test phone", data)
+        self.assertEqual(result["status"], "sparse_snapshots")
+        self.assertEqual(result["observations"], 1)
+
 if __name__ == "__main__":
     unittest.main()

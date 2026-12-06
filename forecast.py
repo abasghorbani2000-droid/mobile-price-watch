@@ -20,6 +20,10 @@ def build_daily_series(records):
     for item in records:
         if item.get("status", "ok") != "ok":
             continue
+        # Legacy records predate listing-age validation and cannot be assumed current.
+        freshness = item.get("listing_freshness")
+        if not isinstance(freshness, dict) or freshness.get("fresh", 0) < 3:
+            continue
         comparison = (item.get("source_comparison") or {}).get("status")
         if comparison == "divergence":
             continue

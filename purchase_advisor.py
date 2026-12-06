@@ -364,6 +364,25 @@ def main():
             "",
         ])
 
+    news_record = next(
+        (row for row in reversed(history) if isinstance(row.get("news_context"), dict)),
+        None,
+    )
+    news = news_record.get("news_context") if news_record else None
+    if news and news.get("status") == "ok":
+        report_lines.append(
+            f"📰 زمینه خبری ۲۴ ساعت اخیر (GDELT): {news.get('article_count', 0)} خبر؛ "
+            f"{news.get('high_attention_count', 0)} عنوان با کلیدواژه‌های پرریسک، "
+            f"{news.get('medium_attention_count', 0)} عنوان مرتبط با واردات/مقررات."
+        )
+        for article in news.get("articles", [])[:3]:
+            report_lines.append(
+                f"• [{article.get('domain', 'منبع نامشخص')}] {article.get('title', '')} — {article.get('url', '')}"
+            )
+        report_lines.append("توجه: این‌ها غربالگری خودکار تیترها هستند؛ خبر تأییدشده یا پیش‌بینی اثر بر قیمت نیستند.")
+    else:
+        report_lines.append("📰 زمینه خبری GDELT در این نوبت در دسترس نبود؛ هیچ اثر خبری بر تصمیم خرید اعمال نشده است.")
+
     deals = collect_actionable_deals(history, now)
     report_lines.extend(_format_deal_candidates(deals))
 

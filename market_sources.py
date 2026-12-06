@@ -539,7 +539,7 @@ def fetch_bonbast_market():
             try:
                 home = session.get("https://www.bonbast.com/", timeout=15)
                 home.raise_for_status()
-                token_match = re.search(r"""\\bparam\\s*[:=]\\s*["']([^"']+)["']""", home.text)
+                token_match = re.search(r"""\bparam\s*[:=]\s*["']([^"']+)["']""", home.text)
                 if not token_match:
                     raise ValueError("Bonbast homepage token not found")
                 response = session.post(

@@ -303,7 +303,7 @@ def main():
 
         market_median, seller_prices, unique_sellers = summarize_prices(listings)
 
-        emalls = fetch_emalls_listings(phone.get("emalls_query", phone["name"]), phone.get("emalls_model_terms", []))
+        emalls = fetch_emalls_listings(phone.get("emalls_query", phone["name"]), phone.get("emalls_model_terms", []), phone.get("emalls_exclude_terms", []))
         emalls_listings = emalls.get("listings", [])
         emalls_median, emalls_seller_prices, emalls_unique_sellers = summarize_prices(emalls_listings)
         source_difference_pct = None

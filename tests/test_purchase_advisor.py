@@ -341,5 +341,25 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertEqual(result["status"], "sparse_snapshots")
         self.assertEqual(result["observations"], 1)
 
+    def test_periodic_report_is_due_on_delayed_schedule_run(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import periodic_report_is_due
+        now = datetime(2026, 12, 6, 22, 28, tzinfo=ZoneInfo("Asia/Tehran"))
+        self.assertTrue(periodic_report_is_due([], "schedule", now))
+        self.assertFalse(periodic_report_is_due([], "workflow_dispatch", now))
+
+    def test_periodic_report_cooldown_is_one_hour(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import periodic_report_is_due
+        tz = ZoneInfo("Asia/Tehran")
+        now = datetime(2026, 12, 6, 22, 28, tzinfo=tz)
+        history = [{"periodic_report_sent_at_iran": "2026-12-06T21:40:00+03:30"}]
+        self.assertFalse(periodic_report_is_due(history, "schedule", now))
+        history[0]["periodic_report_sent_at_iran"] = "2026-12-06T21:30:00+03:30"
+        self.assertTrue(periodic_report_is_due(history, "schedule", now))
+
+
 if __name__ == "__main__":
     unittest.main()

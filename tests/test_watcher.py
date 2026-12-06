@@ -138,7 +138,7 @@ class ListingExtractionTests(unittest.TestCase):
             "listings": [{"capacity": "8/256"}] * 3,
         }
         message = analyze("Test phone", current, previous, now)
-        self.assertIn("فقط ۱ روز مستقل", message)
+        self.assertIn("فقط 1 روز مستقل", message)
         self.assertIn("حداقل ۶ روز مستقل", message)
 
     def test_analyze_uses_distinct_valid_days_for_trend_baseline(self):
@@ -159,7 +159,7 @@ class ListingExtractionTests(unittest.TestCase):
             "listings": [{"capacity": "8/256"}] * 3,
         }
         message = analyze("Test phone", current, previous, now)
-        self.assertIn("۶ روز مستقل معتبر", message)
+        self.assertIn("6 روز مستقل معتبر", message)
 
 if __name__ == "__main__":
     unittest.main()

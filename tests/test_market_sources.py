@@ -2,7 +2,7 @@ import unittest
 
 from datetime import datetime, timezone
 
-from market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches, _tgju_value, _parse_nerkhara_quote, _classify_news_risk
+from market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches, _tgju_value, _parse_nerkhara_quote, _classify_news_risk, _is_iran_relevant_headline
 
 
 class EmallsParsingTests(unittest.TestCase):
@@ -67,6 +67,10 @@ class EmallsParsingTests(unittest.TestCase):
         self.assertIsNone(_parse_nerkhara_quote({**valid, "spread_pct": 8}, now))
         self.assertIsNone(_parse_nerkhara_quote({**valid, "stale": True}, now))
         self.assertIsNone(_parse_nerkhara_quote({**valid, "updated_utc": "2026-12-05T00:00:00"}, now))
+
+    def test_news_filter_rejects_unrelated_country_headlines(self):
+        self.assertFalse(_is_iran_relevant_headline("Aussie killed in attack on Pakistan mine"))
+        self.assertTrue(_is_iran_relevant_headline("Iran faces new trade restrictions"))
 
     def test_news_headline_triage_does_not_infer_price_direction(self):
         self.assertEqual(_classify_news_risk("New sanctions announced against Iran"), "high_attention")

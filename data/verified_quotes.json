@@ -27,7 +27,8 @@
           "capacity": "8/256",
           "age_hours": 5
         }
-      ]
+      ],
+      "source_url": "https://www.mobile.ir/phones/shops-40727-xiaomi-redmi-note-14s.aspx"
     },
     {
       "name": "Xiaomi Redmi Note 15 4G 8/256",
@@ -64,7 +65,8 @@
           "capacity": "8/256",
           "age_hours": 24
         }
-      ]
+      ],
+      "source_url": "https://www.mobile.ir/phones/shops-41049-xiaomi-redmi-note-15-4g.aspx"
     }
   ]
 }

@@ -286,7 +286,7 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
 def _compact_price_line(name, price, outlook, advice):
     price_text = f"{price:,.0f} تومان" if isinstance(price, (int, float)) else "قیمت مرجع نامشخص"
     buy_text = "🛒 خرید مناسب" if advice.get("decision") == "buy_now" else "⏳ فعلاً صبر"
-    return f"{outlook['symbol']} {name} | {price_text} | {outlook['label']} | {buy_text}"
+    return f"{outlook['symbol']} {name} | {price_text} | {outlook['label']} | اطمینان {outlook['confidence']} | {buy_text}"
 
 
 def _news_pressure_text(signal):

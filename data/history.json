@@ -78533,5 +78533,1485 @@
         "forecasts": {}
       }
     }
+  },
+  {
+    "name": "Xiaomi Redmi Note 14S 8/256",
+    "url": "https://www.mobile.ir/phones/shops-40727-xiaomi-redmi-note-14s.aspx",
+    "observed_at": "2026-12-06T12:17:18.985972+00:00",
+    "observed_at_utc": "2026-12-06T12:17:18.985972+00:00",
+    "observed_at_iran": "2026-12-06T15:47:18.985972+03:30",
+    "iran_time_period": "بعدازظهر (۱۲ تا ۱۸)",
+    "target_capacity": "8/256",
+    "listings": [
+      {
+        "seller": "فروشگاه الزهرا (تهران)",
+        "price": 88980000,
+        "capacity": "8/256",
+        "evidence": "88,980,000 تومان ✅رام 8 حافظه 256 گیگ✅ تضمین اصالت کالا و لوازم جانبی + ⚡ امکا... ( ادامه ) ✅رام 8 حافظه 256 گیگ✅ تضمین اصالت کالا و لوازم جانبی + ⚡ امکان پرداخت در محل فقط برای تهران ،&#128179; توسط کارت بانکی  ارسال به سراسر ایران -- شماره تماس 66704165-021 –09917507850 امکان خرید حضوری در فروشگاه الزهرا (پاساژ چارسو - طبقه ی اول - واحد C24) ارسال پیام و سفارشات در واتساپ&#128071; wa.me/989917507850 اینستاگرام&#128071; Instagram.com/mobile.alzahra24 ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه ",
+        "freshness_status": "unknown",
+        "age_hours": null,
+        "updated_at_utc": null
+      },
+      {
+        "seller": "موبایل جوان (اصفهان)",
+        "price": 87900000,
+        "capacity": "8/256",
+        "evidence": "87,900,000 تومان 256/8 GB باضمانت ⭐ارسال سراسرکشور گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n4 ساعت پیش",
+        "age_hours": 4.0,
+        "updated_at_utc": "2026-12-06T08:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      },
+      {
+        "seller": "فروشگاه خورشید ارتباطات (اصفهان)",
+        "price": 87900000,
+        "capacity": "8/256",
+        "evidence": "87,900,000 تومان 8/256 گیگ ⭐گارانتی معتبر ⭐ تضمین اصالت کالا ⭐ دارای نماد اعتماد... ( ادامه ) 8/256 گیگ ⭐گارانتی معتبر ⭐ تضمین اصالت کالا ⭐ دارای نماد اعتماد الکترونیکی ⭐ارسال به سراسر کشور ⭐ تاسیس 1383⭐خرید اینترنتی &#128722; www.SunMedia.ir ⭐ شماره تماس دفتر مرکزی 32684020-031 ☎️ شماره تماس فروشگاه 36637434-031 ☎️&#128241;  09305612108 ⭐ ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n21 ساعت پیش",
+        "age_hours": 21.0,
+        "updated_at_utc": "2026-12-05T15:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      },
+      {
+        "seller": "موبایل مظاهری (اصفهان)",
+        "price": 85890000,
+        "capacity": "8/256",
+        "evidence": "85,890,000 تومان خرید آنلاین 100درصد گلوبال✔رم 8 حافظه داخلی 256 گیگابایت ✔جهت رنگ بند... ( ادامه ) 100درصد گلوبال✔رم 8 حافظه داخلی 256 گیگابایت ✔جهت رنگ بندی و قیمت به سایت فروشگاه مراجعه نمایید ✔گارانتی 18 ماهه شرکتی +کدفعالسازی+رجیسترشده ✔دارای نماد اعتماد ✔ارسال به سراسر کشور همراه با بیمه راه ✔اولین و قدیمی ترین فروشگاه موبایل دراصفهان ✔فروش حضوری امکان پذیراست ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n2 روز پیش",
+        "age_hours": 48.0,
+        "updated_at_utc": "2026-12-04T12:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      }
+    ],
+    "listing_freshness": {
+      "fresh": 3,
+      "stale": 0,
+      "unknown": 1,
+      "max_age_hours": 48
+    },
+    "seller_prices": [
+      85890000,
+      87900000,
+      87900000
+    ],
+    "unique_sellers": 3,
+    "raw_unique_sellers": 4,
+    "market_median": 87900000,
+    "emalls": {
+      "status": "ok",
+      "product_id": 26370681,
+      "product_title": "گوشی موبایل شیائومی مدل redmi note 14s 4g   ظرفیت 8/256 گیگابایت ",
+      "url": "https://emalls.ir/مشخصات~id~26370681",
+      "search_titles": [
+        "گوشی موبایل شیائومی مدل Redmi Note 14s 4G ظرفیت 8/256 گیگابایت",
+        "گوشی موبایل شیائومی مدل Redmi Note 14s ظرفیت 256 گیگابایت رم 8 گیگابایت(پک گلوبال)",
+        "گوشی شیائومی Xiaomi Redmi Note 14S 4G 256/8",
+        "گوشی موبایل شیائومی مدل ردمی نوت 14S 4G ظرفیت 256 گیگابایت رم 8 گیگابایت | رجیستر شده",
+        "گوشی شیائومی Redmi Note 14S | حافظه 256 رم 8 گیگابایت",
+        "گوشی شیائومی Redmi Note 14S حافظه 256 رم 8 گیگابایت",
+        "موبایل شیائومی Redmi Note 14S حافظه 256 رم 8 گیگابایت",
+        "گوشی موبایل شیائومی مدل Redmi Note 14S 4G 8 256 - گلوبال"
+      ],
+      "listings": [
+        {
+          "seller": "پارت پرهان تک",
+          "price": 73100000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "اسنپ شاپ",
+          "price": 88174000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "موبایل صحرا  ",
+          "price": 79000000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "زودسود",
+          "price": 84687000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "علاالدین مارکت ",
+          "price": 84950000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "گوشی آنلاین",
+          "price": 85343300,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "درناتل",
+          "price": 86399000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "تی سی اچ مارکت",
+          "price": 86800000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": " گوگل کالا",
+          "price": 86980000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "ایساتیس پلاس",
+          "price": 87171000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "آویژه",
+          "price": 87199000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "آترامارت",
+          "price": 87500000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "یونیتک",
+          "price": 87600000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "یاس ارتباط",
+          "price": 87858000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "طرفه تجارت آریا",
+          "price": 87999000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "دیجی کالا",
+          "price": 88990000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "موبو صدرا",
+          "price": 89000000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "گوشی شاپ",
+          "price": 89234000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "کالامارکت",
+          "price": 90234000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "باسلام ",
+          "price": 93667340,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "آرتا صدف شاپ",
+          "price": 102186000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "باسلام ",
+          "price": 95000000,
+          "source": "emalls",
+          "product_id": 26370681,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        }
+      ],
+      "listing_freshness": {
+        "fresh": 0,
+        "stale": 0,
+        "unknown": 22,
+        "note": "Emalls offer update timestamps are not currently exposed by the parser."
+      },
+      "seller_prices": [],
+      "unique_sellers": 0,
+      "market_median": null,
+      "error": null
+    },
+    "source_comparison": {
+      "status": "mobile_ir_only",
+      "difference_pct": null
+    },
+    "consensus_median": null,
+    "forecast_price": 87900000,
+    "fx_provider": "TGJU",
+    "secondary_market_provider": "NerkhAra",
+    "secondary_market_status": "ok",
+    "secondary_market_quotes": {
+      "usd": {
+        "value": 297500,
+        "unit": "IRT",
+        "timestamp": "2026-12-06T12:11:48+00:00",
+        "sources": 2,
+        "spread_pct": 0.67,
+        "method": "average",
+        "stale": false
+      },
+      "gold18": {
+        "value": 26145487,
+        "unit": "IRT",
+        "timestamp": "2026-12-06T12:11:48+00:00",
+        "sources": 2,
+        "spread_pct": 0.01,
+        "method": "average",
+        "stale": false
+      }
+    },
+    "secondary_market_comparison_pct": {
+      "usd": 0.51,
+      "gold18": 0.01
+    },
+    "news_context": {
+      "provider": "GDELT",
+      "status": "unavailable",
+      "fetched_at_utc": "2026-12-06T12:17:32.403046+00:00",
+      "window_hours": 24,
+      "article_count": 0,
+      "high_attention_count": 0,
+      "medium_attention_count": 0,
+      "articles": [],
+      "note": "News context unavailable; no price impact inferred.",
+      "error": "429 Client Error: Too Many Requests for url: https://api.gdeltproject.org/api/v2/doc/doc?query=Iran+%28sanctions+OR+conflict+OR+war+OR+attack+OR+tariff+OR+customs+OR+import+OR+currency+OR+rial+OR+%22exchange+rate%22+OR+%22internet+shutdown%22+OR+%22m"
+    },
+    "usd_toman": 296000,
+    "fx_provider_timestamp": "2026-12-06 15:44:54",
+    "fx_status": "ok",
+    "gold18_toman": 26147800,
+    "gold18_timestamp": "2026-12-06 15:47:06",
+    "gold18_status": "ok",
+    "aed_toman": 81416,
+    "aed_timestamp": "2026-12-06 15:47:06",
+    "aed_status": "ok",
+    "gold_ounce_usd": null,
+    "gold_ounce_timestamp": "2026-12-05 00:00:00",
+    "gold_ounce_status": "stale_or_unavailable",
+    "min_price": 85890000,
+    "max_price": 88980000,
+    "status": "ok",
+    "data_quality": "seller_claim_matches_target_capacity",
+    "error": null,
+    "quality_audit": {
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "undated_emalls_listings_excluded",
+        "undated_mobile_listings_excluded"
+      ],
+      "checks": {
+        "mobile_listing_count": 4,
+        "mobile_fresh_listing_count": 3,
+        "mobile_unique_sellers": 3,
+        "emalls_listing_count": 22,
+        "emalls_fresh_listing_count": 0,
+        "emalls_unique_sellers": 0,
+        "large_movement_pct": 0.0
+      },
+      "policy": "No automatic code mutation; critical data errors block forecast use."
+    },
+    "forecast": {
+      "daily_points": 1,
+      "forecasts": {
+        "1": {
+          "status": "insufficient_history",
+          "backtest_samples": 0,
+          "backtest_mape_pct": null,
+          "naive_mape_pct": null
+        },
+        "3": {
+          "status": "insufficient_history",
+          "backtest_samples": 0,
+          "backtest_mape_pct": null,
+          "naive_mape_pct": null
+        },
+        "7": {
+          "status": "insufficient_history",
+          "backtest_samples": 0,
+          "backtest_mape_pct": null,
+          "naive_mape_pct": null
+        }
+      },
+      "latest_date": "2026-12-06",
+      "usd_toman": 296500.0
+    },
+    "fx_correlation": {
+      "status": "insufficient_history",
+      "samples": 0,
+      "correlation": null
+    },
+    "market_factor_correlations": {
+      "gold18_toman": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      },
+      "aed_toman": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      },
+      "gold_ounce_usd": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      }
+    },
+    "purchase_advice": {
+      "decision": "insufficient_data",
+      "reason": "برای مقایسه قابل اتکا فقط 1 روز معتبر در بازه ۱۴روزه وجود دارد؛ حداقل 10 روز لازم است.",
+      "current_price": 87900000,
+      "daily_points_14d": 1,
+      "forecasts": {
+        "daily_points": 1,
+        "forecasts": {
+          "7": {
+            "status": "insufficient_history",
+            "backtest_samples": 0,
+            "backtest_mape_pct": null
+          },
+          "14": {
+            "status": "insufficient_history",
+            "backtest_samples": 0,
+            "backtest_mape_pct": null
+          },
+          "21": {
+            "status": "insufficient_history",
+            "backtest_samples": 0,
+            "backtest_mape_pct": null
+          }
+        },
+        "latest_date": "2026-12-06"
+      }
+    }
+  },
+  {
+    "name": "Xiaomi Redmi Note 15 4G 8/256",
+    "url": "https://www.mobile.ir/phones/shops-41049-xiaomi-redmi-note-15-4g.aspx",
+    "observed_at": "2026-12-06T12:17:18.985972+00:00",
+    "observed_at_utc": "2026-12-06T12:17:18.985972+00:00",
+    "observed_at_iran": "2026-12-06T15:47:18.985972+03:30",
+    "iran_time_period": "بعدازظهر (۱۲ تا ۱۸)",
+    "target_capacity": "8/256",
+    "listings": [
+      {
+        "seller": "فروشگاه الزهرا (تهران)",
+        "price": 89980000,
+        "capacity": "8/256",
+        "evidence": "89,980,000 تومان ✅رام 8 حافظه 256 گیگ✅ تضمین اصالت کالا و لوازم جانبی + ⚡ امکا... ( ادامه ) ✅رام 8 حافظه 256 گیگ✅ تضمین اصالت کالا و لوازم جانبی + ⚡ امکان پرداخت در محل فقط برای تهران ،&#128179; توسط کارت بانکی  ارسال به سراسر ایران -- شماره تماس 66704165-021 –09917507850 امکان خرید حضوری در فروشگاه الزهرا (پاساژ چارسو - طبقه ی اول - واحد C24) ارسال پیام و سفارشات در واتساپ&#128071; wa.me/989917507850 اینستاگرام&#128071; Instagram.com/mobile.alzahra24 ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه ",
+        "freshness_status": "unknown",
+        "age_hours": null,
+        "updated_at_utc": null
+      },
+      {
+        "seller": "موبایل جوان (اصفهان)",
+        "price": 87500000,
+        "capacity": "8/256",
+        "evidence": "87,500,000 تومان 256/8 GB باضمانت ⭐ارسال سراسرکشور گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n4 ساعت پیش",
+        "age_hours": 4.0,
+        "updated_at_utc": "2026-12-06T08:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      },
+      {
+        "seller": "موبایل الهی دوست (اصفهان)",
+        "price": 87400000,
+        "capacity": "8/256",
+        "evidence": "87,400,000 تومان حافظه256   گیگ RAM 8  باضمانت 18ماهه/ شماره تماس:03132361... ( ادامه ) حافظه256   گیگ RAM 8  باضمانت 18ماهه/ شماره تماس:03132361262/فروش و ارسال به سراسر کشور/برای اطلاعات بیشتر با فروشگاه تماس حاصل فرمایید/آدرس:اصفهان خیابان طالقانی نبش بن بست 19 ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n5 ساعت پیش",
+        "age_hours": 5.0,
+        "updated_at_utc": "2026-12-06T07:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      },
+      {
+        "seller": "فروشگاه خورشید ارتباطات (اصفهان)",
+        "price": 88400000,
+        "capacity": "8/256",
+        "evidence": "88,400,000 تومان 8/256 گیگ ⭐18 ماه گارانتی اصلی + کد رجیستری ⭐ تضمین اصالت... ( ادامه ) 8/256 گیگ ⭐18 ماه گارانتی اصلی + کد رجیستری ⭐ تضمین اصالت کالا ⭐ دارای نماد اعتماد الکترونیکی ⭐ارسال به سراسر کشور ⭐ تاسیس 1383⭐خرید اینترنتی &#128722; www.SunMedia.ir ⭐ شماره تماس دفتر مرکزی 32684020-031☎️&#128241;  09305612108 ⭐ ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n21 ساعت پیش",
+        "age_hours": 21.0,
+        "updated_at_utc": "2026-12-05T15:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      },
+      {
+        "seller": "موبایل مظاهری (اصفهان)",
+        "price": 87299000,
+        "capacity": "8/256",
+        "evidence": "87,299,000 تومان خرید آنلاین 100درصد گلوبال✔رم 8 حافظه داخلی 256 گیگابایت ✔جهت رنگ بند... ( ادامه ) 100درصد گلوبال✔رم 8 حافظه داخلی 256 گیگابایت ✔جهت رنگ بندی و قیمت به سایت فروشگاه مراجعه نمایید ✔گارانتی 18 ماهه شرکتی +کدفعالسازی+رجیسترشده ✔دارای نماد اعتماد ✔ارسال به سراسر کشور همراه با بیمه راه ✔اولین و قدیمی ترین فروشگاه موبایل دراصفهان ✔فروش حضوری امکان پذیراست ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n2 روز پیش",
+        "age_hours": 48.0,
+        "updated_at_utc": "2026-12-04T12:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      }
+    ],
+    "listing_freshness": {
+      "fresh": 4,
+      "stale": 0,
+      "unknown": 1,
+      "max_age_hours": 48
+    },
+    "seller_prices": [
+      87299000,
+      87400000,
+      87500000,
+      88400000
+    ],
+    "unique_sellers": 4,
+    "raw_unique_sellers": 5,
+    "market_median": 87450000.0,
+    "emalls": {
+      "status": "ok",
+      "product_id": 27306259,
+      "product_title": "گوشی موبایل شیائومی مدل redmi note 15 4g دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت",
+      "url": "https://emalls.ir/مشخصات~id~27306259",
+      "search_titles": [
+        "گوشی موبایل شیائومی مدل Redmi Note 15 4G دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت",
+        "گوشی موبایل شیائومی مدل Redmi Note 15 Pro 4G ظرفیت 256 رم 8 گیگابایت (نسخه گلوبال)",
+        "گوشی موبایل شیائومی مدل Redmi 15 4G ظرفیت 256 گیگابایت رم 8 گیگابایت",
+        "گوشی شیائومی Xiaomi Redmi Note 15 Pro 4G 256/8",
+        "گوشی موبایل شیائومی مدل Note 15 Pro 4G دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت",
+        "گوشی موبایل شیائومی مدل Redmi Note 15 4G 8 256 - گلوبال",
+        "گوشی موبایل شیائومی مدل Redmi Note 15 4G 8 256 - گلوبال",
+        "گوشی موبایل شیائومی مدل Redmi Note 15 4G ظرفیت 256 و رم 8 گیگابایت"
+      ],
+      "listings": [
+        {
+          "seller": "پرهان تک",
+          "price": 87000000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "پارت پرهان تک",
+          "price": 79800000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "نزدیکه",
+          "price": 85950000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "تپسی شاپ",
+          "price": 89730000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "دی جی سنتر",
+          "price": 76000000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "دیجی کالا",
+          "price": 77999000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "فرنا",
+          "price": 85646000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "علاالدین مارکت ",
+          "price": 87150000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "زینو استور",
+          "price": 87500000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "گوشی شاپ",
+          "price": 88300000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "یونیتک",
+          "price": 88300000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "آترامارت",
+          "price": 89000000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "پیکسل موبایل شیراز ",
+          "price": 90000000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "یاس ارتباط",
+          "price": 91190000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "موبایل موبایل",
+          "price": 97000000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "باسلام ",
+          "price": 106837800,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "تپسی شاپ",
+          "price": 91570000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "پارت پرهان تک",
+          "price": 82950000,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "باسلام ",
+          "price": 224199800,
+          "source": "emalls",
+          "product_id": 27306259,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        }
+      ],
+      "listing_freshness": {
+        "fresh": 0,
+        "stale": 0,
+        "unknown": 19,
+        "note": "Emalls offer update timestamps are not currently exposed by the parser."
+      },
+      "seller_prices": [],
+      "unique_sellers": 0,
+      "market_median": null,
+      "error": null
+    },
+    "source_comparison": {
+      "status": "mobile_ir_only",
+      "difference_pct": null
+    },
+    "consensus_median": null,
+    "forecast_price": 87450000.0,
+    "fx_provider": "TGJU",
+    "secondary_market_provider": "NerkhAra",
+    "secondary_market_status": "ok",
+    "secondary_market_quotes": {
+      "usd": {
+        "value": 297500,
+        "unit": "IRT",
+        "timestamp": "2026-12-06T12:11:48+00:00",
+        "sources": 2,
+        "spread_pct": 0.67,
+        "method": "average",
+        "stale": false
+      },
+      "gold18": {
+        "value": 26145487,
+        "unit": "IRT",
+        "timestamp": "2026-12-06T12:11:48+00:00",
+        "sources": 2,
+        "spread_pct": 0.01,
+        "method": "average",
+        "stale": false
+      }
+    },
+    "secondary_market_comparison_pct": {
+      "usd": 0.51,
+      "gold18": 0.01
+    },
+    "news_context": null,
+    "usd_toman": 296000,
+    "fx_provider_timestamp": "2026-12-06 15:44:54",
+    "fx_status": "ok",
+    "gold18_toman": 26147800,
+    "gold18_timestamp": "2026-12-06 15:47:06",
+    "gold18_status": "ok",
+    "aed_toman": 81416,
+    "aed_timestamp": "2026-12-06 15:47:06",
+    "aed_status": "ok",
+    "gold_ounce_usd": null,
+    "gold_ounce_timestamp": "2026-12-05 00:00:00",
+    "gold_ounce_status": "stale_or_unavailable",
+    "min_price": 87299000,
+    "max_price": 89980000,
+    "status": "ok",
+    "data_quality": "seller_claim_matches_target_capacity",
+    "error": null,
+    "quality_audit": {
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "undated_emalls_listings_excluded",
+        "undated_mobile_listings_excluded"
+      ],
+      "checks": {
+        "mobile_listing_count": 5,
+        "mobile_fresh_listing_count": 4,
+        "mobile_unique_sellers": 4,
+        "emalls_listing_count": 19,
+        "emalls_fresh_listing_count": 0,
+        "emalls_unique_sellers": 0,
+        "large_movement_pct": 0.0
+      },
+      "policy": "No automatic code mutation; critical data errors block forecast use."
+    },
+    "forecast": {
+      "daily_points": 1,
+      "forecasts": {
+        "1": {
+          "status": "insufficient_history",
+          "backtest_samples": 0,
+          "backtest_mape_pct": null,
+          "naive_mape_pct": null
+        },
+        "3": {
+          "status": "insufficient_history",
+          "backtest_samples": 0,
+          "backtest_mape_pct": null,
+          "naive_mape_pct": null
+        },
+        "7": {
+          "status": "insufficient_history",
+          "backtest_samples": 0,
+          "backtest_mape_pct": null,
+          "naive_mape_pct": null
+        }
+      },
+      "latest_date": "2026-12-06",
+      "usd_toman": 296500.0
+    },
+    "fx_correlation": {
+      "status": "insufficient_history",
+      "samples": 0,
+      "correlation": null
+    },
+    "market_factor_correlations": {
+      "gold18_toman": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      },
+      "aed_toman": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      },
+      "gold_ounce_usd": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      }
+    },
+    "purchase_advice": {
+      "decision": "insufficient_data",
+      "reason": "برای مقایسه قابل اتکا فقط 1 روز معتبر در بازه ۱۴روزه وجود دارد؛ حداقل 10 روز لازم است.",
+      "current_price": 87450000,
+      "daily_points_14d": 1,
+      "forecasts": {
+        "daily_points": 1,
+        "forecasts": {
+          "7": {
+            "status": "insufficient_history",
+            "backtest_samples": 0,
+            "backtest_mape_pct": null
+          },
+          "14": {
+            "status": "insufficient_history",
+            "backtest_samples": 0,
+            "backtest_mape_pct": null
+          },
+          "21": {
+            "status": "insufficient_history",
+            "backtest_samples": 0,
+            "backtest_mape_pct": null
+          }
+        },
+        "latest_date": "2026-12-06"
+      }
+    }
+  },
+  {
+    "name": "Honor X7d 4G 8/256",
+    "url": "https://www.mobile.ir/phones/shops-40919-honor-x7d-4g.aspx",
+    "observed_at": "2026-12-06T12:17:18.985972+00:00",
+    "observed_at_utc": "2026-12-06T12:17:18.985972+00:00",
+    "observed_at_iran": "2026-12-06T15:47:18.985972+03:30",
+    "iran_time_period": "بعدازظهر (۱۲ تا ۱۸)",
+    "target_capacity": "8/256",
+    "listings": [
+      {
+        "seller": "فروشگاه الزهرا (تهران)",
+        "price": 83980000,
+        "capacity": "8/256",
+        "evidence": "83,980,000 تومان ✅رام 8 حافظه 256گیگ✅ 18 ماه گارانتی تعویض ✅ تضمین اصالت کا... ( ادامه ) ✅رام 8 حافظه 256گیگ✅ 18 ماه گارانتی تعویض ✅ تضمین اصالت کالا و لوازم جانبی + ⚡ امکان پرداخت در محل فقط برای تهران ،&#128179; توسط کارت بانکی  ارسال به سراسر ایران -- شماره تماس 66704165-021 –09917507850 امکان خرید حضوری در فروشگاه الزهرا (پاساژ چارسو - طبقه ی اول - واحد C24) ارسال پیام و سفارشات در واتساپ&#128071; wa.me/989917507850 اینستاگرام&#128071; Instagram.com/mobile.alzahra24 ( کمتر ) گارانتی :\r\n\t\t\t\t\t",
+        "freshness_status": "unknown",
+        "age_hours": null,
+        "updated_at_utc": null
+      },
+      {
+        "seller": "موبایل جوان (اصفهان)",
+        "price": 85500000,
+        "capacity": "8/256",
+        "evidence": "85,500,000 تومان 256/8 GB باضمانت ⭐ارسال سراسرکشور گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n4 ساعت پیش",
+        "age_hours": 4.0,
+        "updated_at_utc": "2026-12-06T08:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      },
+      {
+        "seller": "موبایل الهی دوست (اصفهان)",
+        "price": 86500000,
+        "capacity": "8/256",
+        "evidence": "86,500,000 تومان حافظه256   گیگ RAM 8  جعبه بزرگ باضمانت 18ماهه شماره تماس:... ( ادامه ) حافظه256   گیگ RAM 8  جعبه بزرگ باضمانت 18ماهه شماره تماس:03132361262فروش و ارسال به سراسر کشور/برای اطلاعات بیشتر با فروشگاه تماس حاصل فرمایید/آدرس:خیابان طالقانی نبش بن بست 19 ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n3 روز پیش",
+        "age_hours": 72.0,
+        "updated_at_utc": "2026-12-03T12:17:18.985972+00:00",
+        "freshness_status": "stale"
+      }
+    ],
+    "listing_freshness": {
+      "fresh": 1,
+      "stale": 1,
+      "unknown": 1,
+      "max_age_hours": 48
+    },
+    "seller_prices": [
+      85500000
+    ],
+    "unique_sellers": 1,
+    "raw_unique_sellers": 3,
+    "market_median": null,
+    "emalls": {
+      "status": "ok",
+      "product_id": 26520548,
+      "product_title": "گوشی موبایل آنر مدل x7d دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت",
+      "url": "https://emalls.ir/مشخصات~id~26520548",
+      "search_titles": [
+        "گوشی موبایل آنر مدل X7D دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت",
+        "گوشی موبایل آنر مدل X7d 4G ظرفیت 256 گیگابایت رم 8 گیگابایت",
+        "گوشی موبایل آنر مدل X7d 4G ظرفیت 256 گیگابایت رم 8 گیگابایت",
+        "گوشی موبایل آنر HONOR X7d 4G - ظرفیت 256 گیگ حافظه رم 8 گیگ - صد در صد اصل - گارانتی دار",
+        "گوشی موبایل آنر مدل Honor X7d 4G با حافظه 256 گیگابایت و حافظه رم 8 گیگابایت",
+        "گوشی موبایل آنر X7d 4G، رم 8 گیگابایت حافظه داخلی 256 گیگابایت، دو سیم کارت، باتری 6500 میلی آمپر ساعت، دوربین 108 مگاپیکسل، نمایشگر 6.77 اینچ 120 هرتز، رنگ طلایی صحرا - نسخه خاورمیانه",
+        "گوشی موبایل آنر X7d 4G ظرفیت ۲۵۶ گیگابایت رم ۸ گیگابایت",
+        "گوشی موبایل آنر X7d 4G ظرفیت ۲۵۶ گیگابایت رم ۸ گیگابایت"
+      ],
+      "listings": [
+        {
+          "seller": "تپسی شاپ",
+          "price": 84470000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "باسلام ",
+          "price": 94000000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "نوین ارتباط موبایل",
+          "price": 81000000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "یونیتک",
+          "price": 81600000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "تی سی اچ مارکت",
+          "price": 82999000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "زینو استور",
+          "price": 83000000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "کالامارکت",
+          "price": 83738000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "ایساتیس پلاس",
+          "price": 84314000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "یاس ارتباط",
+          "price": 84400000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "گوشی شاپ",
+          "price": 84836000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "طرفه تجارت آریا",
+          "price": 85999000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "دیجی کالا",
+          "price": 86000000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "اوپاکالا",
+          "price": 106920000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "باسلام ",
+          "price": 90000000,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "باسلام ",
+          "price": 94602550,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "باسلام ",
+          "price": 95037030,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        },
+        {
+          "seller": "باسلام ",
+          "price": 104582400,
+          "source": "emalls",
+          "product_id": 26520548,
+          "capacity": "8/256",
+          "evidence": "Emalls product specification confirms RAM 8 / storage 256",
+          "freshness_status": "unknown",
+          "age_hours": null,
+          "updated_at_utc": null
+        }
+      ],
+      "listing_freshness": {
+        "fresh": 0,
+        "stale": 0,
+        "unknown": 17,
+        "note": "Emalls offer update timestamps are not currently exposed by the parser."
+      },
+      "seller_prices": [],
+      "unique_sellers": 0,
+      "market_median": null,
+      "error": null
+    },
+    "source_comparison": {
+      "status": "unavailable",
+      "difference_pct": null
+    },
+    "consensus_median": null,
+    "forecast_price": null,
+    "fx_provider": "TGJU",
+    "secondary_market_provider": "NerkhAra",
+    "secondary_market_status": "ok",
+    "secondary_market_quotes": {
+      "usd": {
+        "value": 297500,
+        "unit": "IRT",
+        "timestamp": "2026-12-06T12:11:48+00:00",
+        "sources": 2,
+        "spread_pct": 0.67,
+        "method": "average",
+        "stale": false
+      },
+      "gold18": {
+        "value": 26145487,
+        "unit": "IRT",
+        "timestamp": "2026-12-06T12:11:48+00:00",
+        "sources": 2,
+        "spread_pct": 0.01,
+        "method": "average",
+        "stale": false
+      }
+    },
+    "secondary_market_comparison_pct": {
+      "usd": 0.51,
+      "gold18": 0.01
+    },
+    "news_context": null,
+    "usd_toman": 296000,
+    "fx_provider_timestamp": "2026-12-06 15:44:54",
+    "fx_status": "ok",
+    "gold18_toman": 26147800,
+    "gold18_timestamp": "2026-12-06 15:47:06",
+    "gold18_status": "ok",
+    "aed_toman": 81416,
+    "aed_timestamp": "2026-12-06 15:47:06",
+    "aed_status": "ok",
+    "gold_ounce_usd": null,
+    "gold_ounce_timestamp": "2026-12-05 00:00:00",
+    "gold_ounce_status": "stale_or_unavailable",
+    "min_price": 83980000,
+    "max_price": 86500000,
+    "status": "insufficient_sellers",
+    "data_quality": "seller_claim_matches_target_capacity",
+    "error": null,
+    "quality_audit": {
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "stale_mobile_listings_excluded",
+        "undated_emalls_listings_excluded",
+        "undated_mobile_listings_excluded"
+      ],
+      "checks": {
+        "mobile_listing_count": 3,
+        "mobile_fresh_listing_count": 1,
+        "mobile_unique_sellers": 1,
+        "emalls_listing_count": 17,
+        "emalls_fresh_listing_count": 0,
+        "emalls_unique_sellers": 0,
+        "large_movement_pct": null
+      },
+      "policy": "No automatic code mutation; critical data errors block forecast use."
+    },
+    "forecast": {
+      "daily_points": 0,
+      "forecasts": {}
+    },
+    "fx_correlation": {
+      "status": "insufficient_history",
+      "samples": 0,
+      "correlation": null
+    },
+    "market_factor_correlations": {
+      "gold18_toman": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      },
+      "aed_toman": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      },
+      "gold_ounce_usd": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      }
+    },
+    "purchase_advice": {
+      "decision": "insufficient_data",
+      "reason": "آخرین نمونه قیمت معتبر نیست؛ برای جلوگیری از تحلیل قیمت قدیمی، فعلاً تصمیم خرید صادر نمی‌شود.",
+      "forecasts": {
+        "daily_points": 0,
+        "forecasts": {}
+      }
+    }
+  },
+  {
+    "name": "Xiaomi Redmi Note 17 4G Global 8/256",
+    "url": "https://www.mobile.ir/phones/shops-41320-xiaomi-redmi-note-17-4g-global.aspx",
+    "observed_at": "2026-12-06T12:17:18.985972+00:00",
+    "observed_at_utc": "2026-12-06T12:17:18.985972+00:00",
+    "observed_at_iran": "2026-12-06T15:47:18.985972+03:30",
+    "iran_time_period": "بعدازظهر (۱۲ تا ۱۸)",
+    "target_capacity": "8/256",
+    "listings": [
+      {
+        "seller": "فروشگاه الزهرا (تهران)",
+        "price": 91480000,
+        "capacity": "8/256",
+        "evidence": "91,480,000 تومان ✅رام 8 حافظه 256 گیگ✅ تضمین اصالت کالا و لوازم جانبی + ⚡ امکا... ( ادامه ) ✅رام 8 حافظه 256 گیگ✅ تضمین اصالت کالا و لوازم جانبی + ⚡ امکان پرداخت در محل فقط برای تهران ،&#128179; توسط کارت بانکی  ارسال به سراسر ایران -- شماره تماس 66704165-021 –09917507850 امکان خرید حضوری در فروشگاه الزهرا (پاساژ چارسو - طبقه ی اول - واحد C24) ارسال پیام و سفارشات در واتساپ&#128071; wa.me/989917507850 اینستاگرام&#128071; Instagram.com/mobile.alzahra24 ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه ",
+        "freshness_status": "unknown",
+        "age_hours": null,
+        "updated_at_utc": null
+      },
+      {
+        "seller": "موبایل جوان (اصفهان)",
+        "price": 89000000,
+        "capacity": "8/256",
+        "evidence": "89,000,000 تومان 256/8 GB باضمانت ⭐ارسال سراسرکشور گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n4 ساعت پیش",
+        "age_hours": 4.0,
+        "updated_at_utc": "2026-12-06T08:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      },
+      {
+        "seller": "موبایل مظاهری (اصفهان)",
+        "price": 88499000,
+        "capacity": "8/256",
+        "evidence": "88,499,000 تومان خرید آنلاین 100درصد گلوبال✔رم 8 حافظه داخلی 256 گیگابایت ✔جهت رنگ بند... ( ادامه ) 100درصد گلوبال✔رم 8 حافظه داخلی 256 گیگابایت ✔جهت رنگ بندی و قیمت به سایت فروشگاه مراجعه نمایید ✔گارانتی 18 ماهه شرکتی +کدفعالسازی+رجیسترشده ✔دارای نماد اعتماد ✔ارسال به سراسر کشور همراه با بیمه راه ✔اولین و قدیمی ترین فروشگاه موبایل دراصفهان ✔فروش حضوری امکان پذیراست ( کمتر ) گارانتی :\r\n\t\t\t\t\t\tبا فروشگاه مربوطه تماس گرفته شود. به روز رسانی :\r\n2 روز پیش",
+        "age_hours": 48.0,
+        "updated_at_utc": "2026-12-04T12:17:18.985972+00:00",
+        "freshness_status": "fresh"
+      }
+    ],
+    "listing_freshness": {
+      "fresh": 2,
+      "stale": 0,
+      "unknown": 1,
+      "max_age_hours": 48
+    },
+    "seller_prices": [
+      88499000,
+      89000000
+    ],
+    "unique_sellers": 2,
+    "raw_unique_sellers": 3,
+    "market_median": null,
+    "emalls": {
+      "status": "no_exact_product_or_offers",
+      "product_id": null,
+      "product_title": null,
+      "url": null,
+      "search_titles": [
+        "گوشی موبایل شیائومی مدل Redmi Note 17 4G 26012RN62Y ظرفیت 256Gb رم 8Gb (گلوبال)",
+        "گوشی شیائومی Xiaomi Redmi Note 17 4G Global 256/8",
+        "گوشی شیائومی Xiaomi Redmi Note 17 4G Global 256/8 همراه بیمه 12 ماهه ایران"
+      ],
+      "listings": [],
+      "listing_freshness": {
+        "fresh": 0,
+        "stale": 0,
+        "unknown": 0,
+        "note": "Emalls offer update timestamps are not currently exposed by the parser."
+      },
+      "seller_prices": [],
+      "unique_sellers": 0,
+      "market_median": null,
+      "error": null
+    },
+    "source_comparison": {
+      "status": "unavailable",
+      "difference_pct": null
+    },
+    "consensus_median": null,
+    "forecast_price": null,
+    "fx_provider": "TGJU",
+    "secondary_market_provider": "NerkhAra",
+    "secondary_market_status": "ok",
+    "secondary_market_quotes": {
+      "usd": {
+        "value": 297500,
+        "unit": "IRT",
+        "timestamp": "2026-12-06T12:11:48+00:00",
+        "sources": 2,
+        "spread_pct": 0.67,
+        "method": "average",
+        "stale": false
+      },
+      "gold18": {
+        "value": 26145487,
+        "unit": "IRT",
+        "timestamp": "2026-12-06T12:11:48+00:00",
+        "sources": 2,
+        "spread_pct": 0.01,
+        "method": "average",
+        "stale": false
+      }
+    },
+    "secondary_market_comparison_pct": {
+      "usd": 0.51,
+      "gold18": 0.01
+    },
+    "news_context": null,
+    "usd_toman": 296000,
+    "fx_provider_timestamp": "2026-12-06 15:44:54",
+    "fx_status": "ok",
+    "gold18_toman": 26147800,
+    "gold18_timestamp": "2026-12-06 15:47:06",
+    "gold18_status": "ok",
+    "aed_toman": 81416,
+    "aed_timestamp": "2026-12-06 15:47:06",
+    "aed_status": "ok",
+    "gold_ounce_usd": null,
+    "gold_ounce_timestamp": "2026-12-05 00:00:00",
+    "gold_ounce_status": "stale_or_unavailable",
+    "min_price": 88499000,
+    "max_price": 91480000,
+    "status": "insufficient_sellers",
+    "data_quality": "seller_claim_matches_target_capacity",
+    "error": null,
+    "quality_audit": {
+      "status": "warning",
+      "errors": [],
+      "warnings": [
+        "undated_mobile_listings_excluded"
+      ],
+      "checks": {
+        "mobile_listing_count": 3,
+        "mobile_fresh_listing_count": 2,
+        "mobile_unique_sellers": 2,
+        "emalls_listing_count": 0,
+        "emalls_fresh_listing_count": 0,
+        "emalls_unique_sellers": 0,
+        "large_movement_pct": null
+      },
+      "policy": "No automatic code mutation; critical data errors block forecast use."
+    },
+    "forecast": {
+      "daily_points": 0,
+      "forecasts": {}
+    },
+    "fx_correlation": {
+      "status": "insufficient_history",
+      "samples": 0,
+      "correlation": null
+    },
+    "market_factor_correlations": {
+      "gold18_toman": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      },
+      "aed_toman": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      },
+      "gold_ounce_usd": {
+        "status": "insufficient_history",
+        "samples": 0,
+        "correlation": null
+      }
+    },
+    "purchase_advice": {
+      "decision": "insufficient_data",
+      "reason": "آخرین نمونه قیمت معتبر نیست؛ برای جلوگیری از تحلیل قیمت قدیمی، فعلاً تصمیم خرید صادر نمی‌شود.",
+      "forecasts": {
+        "daily_points": 0,
+        "forecasts": {}
+      }
+    }
   }
 ]

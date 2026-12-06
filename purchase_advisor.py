@@ -144,7 +144,7 @@ def _price_change_text(rows, latest):
     current_price = _comparison_price(latest)
     current_time = _record_time(latest)
     if current_price is None or current_time is None:
-        return "تغییر نسبت به استعلام قبلی: ⚪ قابل محاسبه نیست (استعلام فعلی معتبر نیست)."
+        return "📊 ⚪ —"
 
     previous = []
     for row in rows:
@@ -153,15 +153,15 @@ def _price_change_text(rows, latest):
         if stamp is not None and stamp < current_time and price is not None:
             previous.append((stamp, price))
     if not previous:
-        return "تغییر نسبت به استعلام قبلی: ⚪ اطلاعات استعلام قبلی معتبر موجود نیست."
+        return "📊 ⚪ —"
 
     previous_time, previous_price = max(previous, key=lambda item: item[0])
     change = (current_price - previous_price) / previous_price * 100
     if change > 0.00005:
-        return f"تغییر نسبت به استعلام قبلی: 🔺 افزایش {change:+.2f}٪"
+        return f"📊 🔺 {change:+.2f}٪"
     if change < -0.00005:
-        return f"تغییر نسبت به استعلام قبلی: 🔻 کاهش {change:+.2f}٪"
-    return "تغییر نسبت به استعلام قبلی: ➖ بدون تغییر (۰٫۰۰٪)"
+        return f"📊 🔻 {change:+.2f}٪"
+    return "📊 ➖ ۰٫۰۰٪"
 
 
 def _recent_alert_exists(records, now):
@@ -190,8 +190,8 @@ def main():
     now = datetime.now(IRAN_TZ)
     names = sorted({row.get("name") for row in history if row.get("name")})
     report_lines = [
-        f"📱 گزارش پایش قیمت گوشی | {now:%Y-%m-%d %H:%M} به وقت ایران",
-        "این گزارش خودکار است؛ قیمت‌ها برای ظرفیت ۸/۲۵۶ بررسی می‌شوند.",
+        f"📱 پایش قیمت گوشی | {now:%Y-%m-%d %H:%M}",
+        "🟢 خرید مناسب  |  🟡 صبر  |  ⚪ داده ناکافی",
         "",
     ]
     buy_count = 0
@@ -223,41 +223,15 @@ def main():
                 "forecasts": extended_forecasts(eligible),
             }
         latest["purchase_advice"] = advice
-        stamp = _record_time(latest)
-        age_minutes = int((now - stamp).total_seconds() / 60) if stamp else None
-        freshness = f" | به‌روزرسانی {age_minutes} دقیقه قبل" if age_minutes is not None else ""
-        if advice["decision"] == "buy_now":
-            buy_count += 1
-            status_text = "🟢 زمان خرید مناسب"
-        elif advice["decision"] == "wait":
-            status_text = "🟡 فعلاً صبر کن"
-        else:
-            status_text = "⚪ داده کافی/معتبر نیست"
         price = advice.get("current_price")
-        price_text = f"{price:,.0f} تومان" if isinstance(price, (int, float)) else "قیمت معتبر موجود نیست"
+        price_text = f"{price:,.0f} تومان" if isinstance(price, (int, float)) else "قیمت نامشخص"
         report_lines.extend([
-            f"{status_text} — {name}",
-            f"قیمت فعلی: {price_text}{freshness}",
+            f"{status_text} | {name}",
+            f"💰 {price_text}",
             _price_change_text(rows, latest),
-            f"تحلیل: {advice['reason']}",
+            "",
         ])
-        discount = advice.get("discount_vs_14d_median_pct")
-        if discount is not None:
-            report_lines.append(f"اختلاف با میانه ۱۴ روز اخیر: {discount:.1f}٪")
-        f7 = (advice.get("forecasts") or {}).get("forecasts", {}).get("7", {})
-        if f7.get("status") == "ok":
-            report_lines.append(
-                f"پیش‌بینی ۷روزه: {f7['predicted_price']:,.0f} تومان "
-                f"(بازه تقریبی {f7['lower']:,.0f} تا {f7['upper']:,.0f}؛ اطمینان {f7['confidence']})"
-            )
-        else:
-            report_lines.append("پیش‌بینی ۷روزه: هنوز داده/آزمون کافی ندارد.")
-        report_lines.append("")
 
-    report_lines.append(
-        "یادآوری: «زمان خرید مناسب» به معنی تضمین پایین‌ترین قیمت آینده نیست؛ "
-        "تصمیم بر پایه قیمت‌های ثبت‌شده و آزمون دقت پیش‌بینی است."
-    )
     event_name = os.getenv("GITHUB_EVENT_NAME", "")
     if event_name in {"schedule", "workflow_dispatch"}:
         token = os.getenv("TELEGRAM_BOT_TOKEN")

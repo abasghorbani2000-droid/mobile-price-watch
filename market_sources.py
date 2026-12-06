@@ -122,6 +122,13 @@ def _parse_emalls_offers(page, product_id):
     return list(unique.values())
 
 
+def _model_title_matches(title, model_terms, excluded_model_terms=None):
+    normalized = _digits(title).lower()
+    return all(term.lower() in normalized for term in model_terms) and not any(
+        term.lower() in normalized for term in (excluded_model_terms or [])
+    )
+
+
 def fetch_emalls_listings(query, model_terms, excluded_model_terms=None):
     """Find one exact-model Emalls product and return its verified 8/256 shop offers."""
     path = "/" + quote("لیست-قیمت", safe="~-_.%") + "~skey~" + quote(query, safe="~-_.%")
@@ -148,15 +155,13 @@ def fetch_emalls_listings(query, model_terms, excluded_model_terms=None):
         data = search.json()
         rows = data.get("lstsearchresualt", []) if isinstance(data, dict) else []
         search_titles = [_text(row.get("title", "")) for row in rows[:8]]
-        terms = [term.lower() for term in model_terms]
-        excluded = [term.lower() for term in (excluded_model_terms or [])]
         candidates = []
         for row in rows:
             product_id = row.get("id")
             title = _digits(row.get("title", "")).lower()
             if not product_id:
                 continue
-            if not all(term in title for term in terms) or any(term in title for term in excluded):
+            if not _model_title_matches(title, model_terms, excluded_model_terms):
                 continue
             candidates.append((int(product_id), title))
         for product_id, title in candidates[:3]:
@@ -168,7 +173,7 @@ def fetch_emalls_listings(query, model_terms, excluded_model_terms=None):
                 continue
             h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S | re.I)
             page_title = _digits(_text(h1.group(1)) if h1 else "").lower()
-            if not all(term in page_title for term in terms) or any(term in page_title for term in excluded):
+            if not _model_title_matches(page_title, model_terms, excluded_model_terms):
                 continue
             offers = _parse_emalls_offers(page, product_id)
             if offers:

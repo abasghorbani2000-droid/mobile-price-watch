@@ -368,6 +368,7 @@ def _classify_news_risk(title):
 def fetch_gdelt_news():
     """Fetch recent Iran-related policy/geopolitical coverage; context only, never a price signal."""
     from datetime import datetime, timezone
+    import time
 
     params = {
         "query": 'Iran (sanctions OR conflict OR war OR attack OR tariff OR customs OR import OR currency OR rial OR "exchange rate" OR "internet shutdown" OR "mobile phone")',
@@ -378,12 +379,21 @@ def fetch_gdelt_news():
         "sort": "DateDesc",
     }
     try:
-        response = requests.get(
-            "https://api.gdeltproject.org/api/v2/doc/doc",
-            params=params,
-            headers=HEADERS,
-            timeout=20,
-        )
+        response = None
+        for attempt in range(3):
+            response = requests.get(
+                "https://api.gdeltproject.org/api/v2/doc/doc",
+                params=params,
+                headers=HEADERS,
+                timeout=20,
+            )
+            if response.status_code != 429 or attempt == 2:
+                break
+            try:
+                wait_seconds = float(response.headers.get("Retry-After", "6"))
+            except (TypeError, ValueError):
+                wait_seconds = 6
+            time.sleep(min(15, max(5, wait_seconds)))
         response.raise_for_status()
         if "json" not in response.headers.get("Content-Type", "").lower():
             raise ValueError("GDELT did not return JSON")

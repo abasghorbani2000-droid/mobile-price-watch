@@ -206,8 +206,14 @@ def fetch_usd_toman():
 
             def quote(symbol, minimum, maximum, rial_to_toman=True):
                 item = current.get(symbol) or {}
-                raw = _number(item.get("p"))
-                value = int(raw / 10) if raw and rial_to_toman else raw
+                if rial_to_toman:
+                    raw = _number(item.get("p"))
+                    value = int(raw / 10) if raw else None
+                else:
+                    try:
+                        value = float(_digits(item.get("p")).replace(",", "").replace(" ", ""))
+                    except (TypeError, ValueError):
+                        value = None
                 if not value or not (minimum <= value <= maximum):
                     return {"value": None, "timestamp": item.get("ts")}
                 return {"value": value, "timestamp": item.get("ts")}

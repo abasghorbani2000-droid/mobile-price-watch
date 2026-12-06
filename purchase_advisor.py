@@ -11,6 +11,8 @@ from forecast import build_daily_series, _walk_forward, _fit, _predict, _mape, _
 
 ROOT = Path(__file__).parent
 HISTORY_FILE = ROOT / "data" / "history.json"
+WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
+WATCHED_MODEL_NAMES = {item["name"] for item in WATCHLIST}
 IRAN_TZ = ZoneInfo("Asia/Tehran")
 HORIZONS = (7, 14, 21)
 MIN_BACKTEST_SAMPLES = 5
@@ -198,7 +200,7 @@ def collect_actionable_deals(history, now=None):
     for row in history:
         name = row.get("name")
         stamp = _record_time(row)
-        if not name or stamp is None or not timedelta(0) <= now - stamp <= MAX_DEAL_SAMPLE_AGE:
+        if name not in WATCHED_MODEL_NAMES or stamp is None or not timedelta(0) <= now - stamp <= MAX_DEAL_SAMPLE_AGE:
             continue
         if name not in latest or stamp > _record_time(latest[name]):
             latest[name] = row
@@ -311,7 +313,7 @@ def _format_alert(name, advice):
 def main():
     history = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
     now = datetime.now(IRAN_TZ)
-    names = sorted({row.get("name") for row in history if row.get("name")})
+    names = sorted(WATCHED_MODEL_NAMES)
     report_lines = [
         f"📱 پایش قیمت گوشی | {now:%Y-%m-%d %H:%M}",
         "🟢 خرید مناسب  |  🟡 صبر  |  ⚪ داده ناکافی",

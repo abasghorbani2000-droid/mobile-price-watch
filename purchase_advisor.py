@@ -735,7 +735,7 @@ def _format_alert(name, advice):
 
 def periodic_report_is_due(history, event_name, now):
     """Send one routine digest per hour, independent of GitHub queue delays."""
-    if event_name != "schedule":
+    if event_name not in {"schedule", "push"}:
         return False
     last_sent = next(
         (row.get("periodic_report_sent_at_iran") for row in reversed(history)

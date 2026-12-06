@@ -66,7 +66,7 @@ class EmallsParsingTests(unittest.TestCase):
         payload = {"last_modified": "2026-12-06 15:30:00", "usd1": "125000000"}
         detail = _bonbast_failure_detail(payload, now)
         self.assertIn("usd1_out_of_range", detail)
-        self.assertIn("125000000", detail)
+        self.assertIn("125,000,000", detail)
 
     def test_bonbast_diagnostic_distinguishes_missing_timestamp(self):
         payload = {"usd1": "125000", "usd2": "124000"}

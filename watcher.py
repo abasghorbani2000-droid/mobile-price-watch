@@ -310,7 +310,16 @@ def get_recent_news_context(history, now_utc, max_age_minutes=15):
     """Reuse a successful GDELT snapshot to avoid duplicate calls and rate limiting."""
     for row in reversed(history):
         context = row.get("news_context")
-        if not isinstance(context, dict) or context.get("status") != "ok" or context.get("triage_version") != 3:
+        if not isinstance(context, dict) or context.get("triage_version") != 3:
+            continue
+        status = context.get("status")
+        if status == "unavailable":
+            if "429" not in str(context.get("error") or ""):
+                continue
+            cache_limit = min(max_age_minutes, 5)
+        elif status == "ok":
+            cache_limit = max_age_minutes
+        else:
             continue
         stamp = context.get("fetched_at_utc")
         if not stamp:
@@ -322,7 +331,7 @@ def get_recent_news_context(history, now_utc, max_age_minutes=15):
             age = (now_utc - parsed.astimezone(timezone.utc)).total_seconds()
         except (TypeError, ValueError):
             continue
-        if -300 <= age <= max_age_minutes * 60:
+        if -300 <= age <= cache_limit * 60:
             return {**context, "cache_reused": True}
     return None
 

@@ -245,7 +245,8 @@ class PurchaseAdvisorTests(unittest.TestCase):
                 ],
             }
         }]
-        signal = classify_news_market_pressure(rows)
+        from datetime import datetime, timezone
+        signal = classify_news_market_pressure(rows, datetime(2026, 12, 6, 13, 15, tzinfo=timezone.utc))
         self.assertEqual(signal["direction"], "upward_pressure")
         self.assertNotIn("sanctions", _news_pressure_text(signal).lower())
         self.assertNotIn("Iran", _news_pressure_text(signal))
@@ -260,7 +261,9 @@ class PurchaseAdvisorTests(unittest.TestCase):
                 ],
             }
         }]
-        self.assertEqual(classify_news_market_pressure(rows)["direction"], "downward_pressure")
+        from datetime import datetime, timezone
+        signal = classify_news_market_pressure(rows, datetime(2026, 12, 6, 13, 15, tzinfo=timezone.utc))
+        self.assertEqual(signal["direction"], "downward_pressure")
 
     def test_historical_benchmark_is_separate_from_live_market_price(self):
         from purchase_advisor import historical_context_for_model

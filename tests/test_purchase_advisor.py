@@ -24,6 +24,52 @@ class PurchaseAdvisorTests(unittest.TestCase):
             })
         return rows
 
+    def test_directional_outlook_uses_recent_historical_and_news_context(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import directional_outlook_for_model
+        historical = {
+            "status": "benchmark_only", "observations": 40,
+            "to_date": "1405-09-11", "change_pct": 9.8,
+        }
+        news = {"status": "heuristic_context", "direction": "upward_pressure"}
+        result = directional_outlook_for_model(
+            [], historical, news,
+            datetime(2026, 12, 6, 16, 0, tzinfo=ZoneInfo("Asia/Tehran")),
+        )
+        self.assertEqual(result["direction"], "up")
+        self.assertIn("افزایش", result["label"])
+
+    def test_conflicting_recent_historical_and_news_signals_are_not_forced(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import directional_outlook_for_model
+        historical = {
+            "status": "benchmark_only", "observations": 40,
+            "to_date": "1405-09-11", "change_pct": -12.7,
+        }
+        news = {"status": "heuristic_context", "direction": "upward_pressure"}
+        result = directional_outlook_for_model(
+            [], historical, news,
+            datetime(2026, 12, 6, 16, 0, tzinfo=ZoneInfo("Asia/Tehran")),
+        )
+        self.assertEqual(result["direction"], "mixed")
+
+    def test_stale_historical_series_and_news_alone_do_not_make_a_forecast(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import directional_outlook_for_model
+        historical = {
+            "status": "benchmark_only", "observations": 41,
+            "to_date": "1405-08-20", "change_pct": 9.0,
+        }
+        news = {"status": "heuristic_context", "direction": "upward_pressure"}
+        result = directional_outlook_for_model(
+            [], historical, news,
+            datetime(2026, 12, 6, 16, 0, tzinfo=ZoneInfo("Asia/Tehran")),
+        )
+        self.assertEqual(result["direction"], "unknown")
+
     def test_hot_prices_section_is_present_even_without_candidates(self):
         lines = _format_deal_candidates([])
         self.assertEqual(lines[0], "🔥 قیمت‌های داغ")

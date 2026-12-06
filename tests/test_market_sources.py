@@ -74,6 +74,10 @@ class EmallsParsingTests(unittest.TestCase):
 
     def test_news_headline_triage_does_not_infer_price_direction(self):
         self.assertEqual(_classify_news_risk("New sanctions announced against Iran"), "high_attention")
+        self.assertEqual(
+            _classify_news_risk("CIA chief says Russia wont end Ukraine war this winter, touts patience on Iran"),
+            "context",
+        )
         self.assertEqual(_classify_news_risk("Iran customs changes mobile phone import tariff"), "medium_attention")
         self.assertEqual(_classify_news_risk("Iran cultural festival opens"), "context")
 

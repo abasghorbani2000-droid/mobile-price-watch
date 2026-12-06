@@ -457,3 +457,119 @@ def fetch_gdelt_news():
             "articles": [], "note": "News context unavailable; no price impact inferred.",
             "error": str(exc)[:250],
         }
+
+
+def _parse_bonbast_timestamp(raw):
+    """Parse Bonbast's last_modified timestamp; reject missing/ambiguous values."""
+    from datetime import datetime, timezone
+    if not raw:
+        return None
+    value = str(raw).strip()
+    for candidate in (value, value.replace("Z", "+00:00")):
+        try:
+            parsed = datetime.fromisoformat(candidate)
+            if parsed.tzinfo is None:
+                # Bonbast site timestamps are Tehran local time.
+                from datetime import timedelta
+                parsed = parsed.replace(tzinfo=timezone(timedelta(hours=3, minutes=30)))
+            return parsed.astimezone(timezone.utc).isoformat()
+        except ValueError:
+            pass
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%m/%d/%Y %H:%M:%S"):
+        try:
+            from datetime import timedelta
+            parsed = datetime.strptime(value, fmt).replace(tzinfo=timezone(timedelta(hours=3, minutes=30)))
+            return parsed.astimezone(timezone.utc).isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def _parse_bonbast_payload(payload, now_utc=None, max_age_hours=6):
+    """Parse public Bonbast quotes, all domestic prices are Toman."""
+    from datetime import datetime, timezone
+    if not isinstance(payload, dict):
+        return None
+    stamp = _parse_bonbast_timestamp(payload.get("last_modified"))
+    if not stamp:
+        return None
+    try:
+        updated = datetime.fromisoformat(stamp)
+        now = now_utc or datetime.now(timezone.utc)
+        age = (now.astimezone(timezone.utc) - updated).total_seconds()
+    except (TypeError, ValueError):
+        return None
+    if age < -300 or age > max_age_hours * 3600:
+        return None
+
+    def valid(key, low, high):
+        try:
+            value = float(str(payload.get(key, "")).replace(",", ""))
+        except (TypeError, ValueError):
+            return None
+        return round(value) if low <= value <= high else None
+
+    usd_sell = valid("usd1", 10_000, 10_000_000)
+    aed_sell = valid("aed1", 1_000, 2_000_000)
+    gold18 = valid("gol18", 100_000, 100_000_000)
+    ounce = valid("ounce", 500, 20_000)
+    if usd_sell is None:
+        return None
+    return {
+        "provider": "Bonbast", "status": "ok", "timestamp_utc": stamp,
+        "usd_toman": usd_sell, "usd_buy_toman": valid("usd2", 10_000, 10_000_000),
+        "aed_toman": aed_sell, "gold18_toman": gold18,
+        "gold_ounce_usd": ounce, "unit": "Toman except ounce (USD)",
+        "url": "https://www.bonbast.com/", "error": None,
+    }
+
+
+def fetch_bonbast_market():
+    """Fetch current free-market rates from Bonbast's public read-only website endpoint."""
+    import time
+    errors = []
+    session = requests.Session()
+    session.headers.update({
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+    })
+    session.cookies.update({"cookieconsent_status": "true", "st_bb": "0"})
+    try:
+        for attempt in range(2):
+            try:
+                home = session.get("https://www.bonbast.com/", timeout=15)
+                home.raise_for_status()
+                token_match = re.search(r"""\\bparam\\s*[:=]\\s*["']([^"']+)["']""", home.text)
+                if not token_match:
+                    raise ValueError("Bonbast homepage token not found")
+                response = session.post(
+                    "https://www.bonbast.com/json",
+                    data={"param": token_match.group(1)},
+                    headers={
+                        "Accept": "application/json, text/javascript, */*; q=0.01",
+                        "Origin": "https://www.bonbast.com",
+                        "Referer": "https://www.bonbast.com/",
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    timeout=15,
+                )
+                response.raise_for_status()
+                payload = response.json()
+                if "reset" in payload and attempt == 0:
+                    continue
+                parsed = _parse_bonbast_payload(payload)
+                if parsed:
+                    return parsed
+                raise ValueError("Bonbast quote failed timestamp or range validation")
+            except (requests.RequestException, ValueError, TypeError) as exc:
+                errors.append(str(exc)[:160])
+                if attempt == 0:
+                    time.sleep(1)
+        return {
+            "provider": "Bonbast", "status": "unavailable", "timestamp_utc": None,
+            "usd_toman": None, "usd_buy_toman": None, "aed_toman": None,
+            "gold18_toman": None, "gold_ounce_usd": None,
+            "url": "https://www.bonbast.com/", "error": "; ".join(errors),
+        }
+    finally:
+        session.close()

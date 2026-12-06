@@ -10,7 +10,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from forecast import forecast_horizons, fx_return_correlation, market_factor_correlations
-from market_sources import fetch_emalls_listings, fetch_usd_toman
+from market_sources import fetch_emalls_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news
 from quality import audit_record
 
 ROOT = Path(__file__).parent

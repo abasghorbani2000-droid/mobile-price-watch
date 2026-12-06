@@ -144,6 +144,26 @@ class PurchaseAdvisorTests(unittest.TestCase):
         current["observed_at_iran"] = now.isoformat()
         self.assertEqual(collect_actionable_deals([previous, current], now), [])
 
+    def test_old_sampling_run_cannot_generate_a_new_hot_price_alert(self):
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import collect_actionable_deals
+        now = datetime(2026, 12, 6, 15, 0, tzinfo=ZoneInfo("Asia/Tehran"))
+        row = {
+            "name": "Honor X7d 4G 8/256", "status": "ok",
+            "observed_at_iran": (now - timedelta(minutes=45)).isoformat(),
+            "quality_audit": {"status": "passed"}, "url": "https://mobile.ir",
+            "listing_freshness": {"fresh": 4, "stale": 0, "unknown": 0},
+            "listings": [
+                {"seller": seller, "price": price, "capacity": "8/256",
+                 "freshness_status": "fresh", "evidence": "new"}
+                for seller, price in (("Cheap", 80_000_000), ("A", 90_000_000),
+                                      ("B", 91_000_000), ("C", 92_000_000))
+            ],
+            "emalls": {"listings": [], "url": None},
+        }
+        self.assertEqual(collect_actionable_deals([row], now), [])
+
     def test_uses_cheapest_active_offer_for_duplicate_seller(self):
         from purchase_advisor import find_deal_candidates
         record = {

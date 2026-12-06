@@ -161,5 +161,37 @@ class ListingExtractionTests(unittest.TestCase):
         message = analyze("Test phone", current, previous, now)
         self.assertIn("6 روز مستقل معتبر", message)
 
+
+    def test_verified_reference_snapshot_is_validated_and_expires(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from datetime import timedelta
+        from watcher import load_verified_reference_quotes
+        now = datetime(2026, 12, 6, 12, 45, tzinfo=timezone.utc)
+        payload = {
+            "captured_at_utc": "2026-12-06T12:40:00+00:00",
+            "source": "mobile.ir",
+            "source_url": "https://www.mobile.ir/phones/shops-40727-xiaomi-redmi-note-14s.aspx",
+            "quotes": [{
+                "name": "Test phone", "capacity": "8/256", "market_median": 87900000,
+                "seller_prices": [
+                    {"seller": "A", "price": 87900000, "capacity": "8/256", "age_hours": 1},
+                    {"seller": "B", "price": 87900000, "capacity": "8/256", "age_hours": 4},
+                    {"seller": "C", "price": 87900000, "capacity": "8/256", "age_hours": 5},
+                ],
+            }],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "quotes.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            result = load_verified_reference_quotes(now, path)
+            self.assertEqual(result["Test phone"]["market_median"], 87900000)
+            self.assertFalse(result["Test phone"]["use_for_forecast"])
+            self.assertEqual(load_verified_reference_quotes(now + timedelta(hours=25), path), {})
+            payload["quotes"][0]["seller_prices"][0]["capacity"] = "6/128"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(load_verified_reference_quotes(now, path), {})
+
 if __name__ == "__main__":
     unittest.main()

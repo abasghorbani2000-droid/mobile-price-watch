@@ -283,10 +283,73 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
     return {"direction": direction, "label": label, "symbol": symbol, "confidence": confidence}
 
 
-def _compact_price_line(name, price, outlook, advice):
-    price_text = f"{price:,.0f} تومان" if isinstance(price, (int, float)) else "قیمت مرجع نامشخص"
+def _fa_digits(value):
+    return str(value).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+
+
+def _external_price_reference(name, data):
+    """Return the newest exact-capacity external historical observation with provenance."""
+    candidates = []
+    for product in data.get("products", []):
+        if product.get("watchlist_name") != name or product.get("capacity") != "8/256":
+            continue
+        points = product.get("series") or []
+        if points:
+            date_text, price = points[-1]
+            candidates.append({
+                "date": date_text, "price": price,
+                "source": product.get("marketplace") or product.get("source_id") or "منبع بیرونی",
+                "url": product.get("source_url"),
+                "kind": "historical_series",
+            })
+    for item in data.get("supplemental_evidence", []):
+        if item.get("watchlist_name") != name or item.get("capacity") != "8/256":
+            continue
+        date_text = item.get("observed_date_jalali") or item.get("observed_date")
+        price = item.get("price_toman")
+        if not date_text or not isinstance(price, (int, float)) or price <= 0:
+            continue
+        candidates.append({
+            "date": date_text, "price": price,
+            "source": item.get("marketplace") or item.get("source") or "منبع بیرونی",
+            "url": item.get("source_url"),
+            "kind": "single_snapshot",
+        })
+
+    def date_key(item):
+        raw = str(item["date"])
+        if raw[:4].isdigit() and int(raw[:4]) >= 1400:
+            converted = _jalali_date_to_gregorian(raw)
+            return converted.toordinal() if converted else 0
+        try:
+            from datetime import date
+            return date.fromisoformat(raw).toordinal()
+        except ValueError:
+            return 0
+
+    return max(candidates, key=date_key) if candidates else None
+
+
+def _format_model_block(name, price, price_reference, outlook, advice):
     buy_text = "🛒 خرید مناسب" if advice.get("decision") == "buy_now" else "⏳ فعلاً صبر"
-    return f"{outlook['symbol']} {name} | {price_text} | {outlook['label']} | اطمینان {outlook['confidence']} | {buy_text}"
+    if isinstance(price, (int, float)) and price > 0:
+        price_line = f"💰 قیمت فعلی بازار: {_fa_digits(f'{price:,.0f}'.replace(',', '٬'))} تومان"
+        source_line = "📍 منبع: آخرین نمونه معتبر از پایش فروشندگان"
+    elif price_reference:
+        price_line = f"💰 آخرین قیمت ثبت‌شده: {_fa_digits(f'{price_reference['price']:,.0f}'.replace(',', '٬'))} تومان"
+        source_line = (
+            f"📚 منبع: {price_reference['source']} | تاریخ ثبت: {_fa_digits(price_reference['date'])} "
+            "؛ این قیمت تاریخی است، نه نرخ لحظه‌ای"
+        )
+    else:
+        raise RuntimeError(f"No verified live or historical price for {name}; report withheld.")
+    return [
+        name,
+        price_line,
+        source_line,
+        f"{outlook['symbol']} جهت احتمالی: {outlook['label']} | اطمینان: {outlook['confidence']}",
+        f"{buy_text}",
+    ]
 
 
 def _news_pressure_text(signal):
@@ -600,7 +663,8 @@ def main():
     now = datetime.now(IRAN_TZ)
     names = sorted(WATCHED_MODEL_NAMES)
     report_lines = [
-        f"📱 نتیجه تحلیل قیمت گوشی | {now:%Y-%m-%d %H:%M}",
+        "📱 گزارش یکپارچه پایش و تحلیل قیمت گوشی",
+        f"🕒 زمان گزارش: {_fa_digits(now:%Y-%m-%d %H:%M)}",
         "🔴⬆️ افزایش  |  🟢⬇️ کاهش  |  🟡↔️ متناقض  |  ⚪ نامشخص",
         "",
     ]
@@ -609,39 +673,33 @@ def main():
     news_signal = classify_news_market_pressure(history, now.astimezone(timezone.utc))
     for name in names:
         rows = [row for row in history if row.get("name") == name]
-        if not rows:
-            continue
-        latest = max(rows, key=lambda row: str(row.get("observed_at_utc") or row.get("observed_at") or ""))
         eligible = [
             row for row in rows
             if row.get("status") == "ok"
             and (row.get("quality_audit") or {}).get("status") in {"passed", "warning"}
         ]
-        latest_comparison = (latest.get("source_comparison") or {}).get("status")
-        latest_usable = (
-            latest.get("status") == "ok"
-            and (latest.get("quality_audit") or {}).get("status") in {"passed", "warning"}
-            and (
-                latest.get("forecast_price") is not None
-                or (latest_comparison in {"mobile_ir_only", "unavailable"} and latest.get("market_median") is not None)
-            )
-        )
-        if latest_usable:
-            advice = evaluate_purchase(eligible)
-        else:
-            advice = {"decision": "insufficient_data"}
+        valid_live_rows = [
+            row for row in rows
+            if _comparison_price(row) is not None
+            and _record_time(row) is not None
+            and timedelta(0) <= now - _record_time(row) <= timedelta(hours=2)
+        ]
+        latest_live = max(valid_live_rows, key=_record_time) if valid_live_rows else None
+        advice = evaluate_purchase(eligible) if eligible else {"decision": "insufficient_data"}
         historical = historical_context_for_model(name, external_history)
         outlook = directional_outlook_for_model(rows, historical, news_signal, now, advice)
-        price = advice.get("current_price")
-        if price is None and latest_usable:
-            price = latest.get("forecast_price") or latest.get("market_median")
+        live_price = _comparison_price(latest_live) if latest_live else None
+        external_price = _external_price_reference(name, external_history)
+        if live_price is None and external_price is None:
+            raise RuntimeError(f"No verified price source for {name}; refusing to send an incomplete report.")
         if advice.get("decision") == "buy_now":
             buy_count += 1
-        report_lines.append(_compact_price_line(name, price, outlook, advice))
+        report_lines.extend(_format_model_block(name, live_price, external_price, outlook, advice))
+        report_lines.append("")
 
     report_lines.extend([
         "",
-        "ℹ️ جهت‌ها برآورد احتمالی‌اند؛ ⚪ یعنی شواهد کافی برای پیش‌بینی نیست.",
+        "ℹ️ قیمت تاریخی جایگزین، قیمت لحظه‌ای نیست و با تاریخ و منبع مشخص شده است. جهت‌ها برآورد احتمالی‌اند.",
     ])
 
     deals = collect_actionable_deals(history, now)

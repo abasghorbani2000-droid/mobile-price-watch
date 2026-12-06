@@ -1,6 +1,6 @@
 import unittest
 
-from market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches, _tgju_value
+from datetime import datetime, timezone\n\nfrom market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches, _tgju_value, _parse_nerkhara_quote
 
 
 class EmallsParsingTests(unittest.TestCase):
@@ -48,6 +48,23 @@ class EmallsParsingTests(unittest.TestCase):
     def test_tgju_world_ounce_keeps_decimal_usd_unit(self):
         self.assertEqual(_tgju_value("4,321.25", 500, 20_000, rial_to_toman=False), 4321.25)
         self.assertIsNone(_tgju_value("4,321.25", 10_000, 10_000_000, rial_to_toman=False))
+
+    def test_nerkhara_quote_requires_two_sources_average_and_fresh_timestamp(self):
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        valid = {
+            "price": 297250, "unit": "IRT", "sources": 2,
+            "spread_pct": 0.51, "method": "average", "stale": False,
+            "updated_utc": "2026-12-06T11:51:48",
+        }
+        parsed = _parse_nerkhara_quote(valid, now)
+        self.assertEqual(parsed["value"], 297250)
+        self.assertEqual(parsed["unit"], "IRT")
+        self.assertEqual(parsed["sources"], 2)
+        self.assertIsNone(_parse_nerkhara_quote({**valid, "sources": 1}, now))
+        self.assertIsNone(_parse_nerkhara_quote({**valid, "method": "lead"}, now))
+        self.assertIsNone(_parse_nerkhara_quote({**valid, "spread_pct": 8}, now))
+        self.assertIsNone(_parse_nerkhara_quote({**valid, "stale": True}, now))
+        self.assertIsNone(_parse_nerkhara_quote({**valid, "updated_utc": "2026-12-05T00:00:00"}, now))
 
     def test_shop_prices_in_rial_are_normalized_to_toman(self):
         page = '''

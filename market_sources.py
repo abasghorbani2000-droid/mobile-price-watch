@@ -318,10 +318,18 @@ def fetch_nerkhara_market():
         mapping = {"usd": "usd", "gold18": "gold-18k", "aed": "aed", "ounce": "xau"}
         quotes = {}
         now = datetime.now(timezone.utc)
+        expected = {
+            "usd": ("IRT", 10_000, 10_000_000),
+            "gold18": ("IRT", 100_000, 100_000_000),
+            "aed": ("IRT", 1_000, 2_000_000),
+            "ounce": ("USD", 500, 20_000),
+        }
         for key, symbol in mapping.items():
             parsed = _parse_nerkhara_quote(indexed.get(symbol), now)
             if parsed:
-                quotes[key] = parsed
+                unit, minimum, maximum = expected[key]
+                if parsed["unit"] == unit and minimum <= parsed["value"] <= maximum:
+                    quotes[key] = parsed
         return {
             "provider": "NerkhAra",
             "status": "ok" if quotes else "no_valid_quotes",

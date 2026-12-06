@@ -389,7 +389,12 @@ def main():
         if usd_diff is not None and usd_diff > 5:
             report.append("⚠️ اختلاف دلار TGJU و Bonbast بیش از ۵٪ است؛ نرخ ارز این نوبت برای تحلیل حساسیت‌دار علامت‌گذاری شد.")
     else:
-        report.append("منبع مستقل Bonbast در این نوبت نرخ تازه و معتبر نداد؛ نرخ TGJU بدون تأیید مستقل استفاده می‌شود.")
+        bonbast_error = str(independent_market.get("error") or "").strip()
+        diagnostic = f" | علت فنی: {bonbast_error[:180]}" if bonbast_error else ""
+        report.append(
+            "منبع مستقل Bonbast در این نوبت نرخ تازه و معتبر نداد؛ "
+            "نرخ TGJU بدون تأیید مستقل استفاده می‌شود." + diagnostic
+        )
     secondary_quotes = secondary_market.get("quotes", {})
     secondary_labels = {"usd": "دلار", "gold18": "طلای ۱۸ عیار", "aed": "درهم", "ounce": "اونس جهانی"}
     primary_values = {

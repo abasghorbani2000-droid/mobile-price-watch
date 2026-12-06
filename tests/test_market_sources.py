@@ -10,6 +10,13 @@ class EmallsParsingTests(unittest.TestCase):
         self.assertTrue(_model_title_matches("Xiaomi Redmi Note 15 4G 256GB RAM 8GB", ["redmi", "note", "15", "4g"], []))
         self.assertFalse(_model_title_matches("Xiaomi Redmi 15 4G 256GB RAM 8GB", ["redmi", "note", "15", "4g"], []))
 
+    def test_model_terms_match_complete_tokens_not_substrings(self):
+        self.assertTrue(_model_title_matches("Xiaomi Redmi Note 14S 8/256", ["redmi", "note", "14s"]))
+        self.assertFalse(_model_title_matches("Xiaomi Redmi Note 140S 8/256", ["redmi", "note", "14s"]))
+        self.assertFalse(_model_title_matches("Xiaomi Redmi Note 15 Pro 4G 8/256", ["redmi", "note", "15", "4g"], ["pro"]))
+        self.assertFalse(_model_title_matches("Xiaomi Redmi Note 17 4G China 8/256", ["redmi", "note", "17", "4g", "global"], ["china"]))
+        self.assertTrue(_model_title_matches("Xiaomi Redmi Note 17 4G Global 8/256", ["redmi", "note", "17", "4g", "global"], ["china"]))
+
     def test_capacity_requires_exact_ram_and_storage(self):
         exact = '''
         <div id="DivPartSpec">

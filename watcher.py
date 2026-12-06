@@ -398,6 +398,8 @@ def main():
         previous_records = [
             item for item in history
             if item.get("name") == phone["name"]
+            and isinstance(item.get("listing_freshness"), dict)
+            and item["listing_freshness"].get("fresh", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
         ]
         record = {
             "name": phone["name"],

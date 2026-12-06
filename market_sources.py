@@ -196,29 +196,49 @@ def fetch_emalls_listings(query, model_terms, excluded_model_terms=None):
 
 
 def fetch_usd_toman():
-    """Read TGJU's free-market USD quote; provider publishes Rial, so divide by ten."""
+    """Fetch USD, 18K gold, AED and world-ounce context from TGJU."""
     errors = []
     for host in ("https://call1.tgju.org/ajax.json", "https://call3.tgju.org/ajax.json"):
         try:
             response = requests.get(host, headers=HEADERS, timeout=15)
             response.raise_for_status()
-            payload = response.json()
-            quote_data = payload["current"]["price_dollar_rl"]
-            rial = _number(quote_data.get("p"))
-            toman = int(rial / 10) if rial else None
-            if not toman or not (10_000 <= toman <= 10_000_000):
+            current = response.json()["current"]
+
+            def quote(symbol, minimum, maximum, rial_to_toman=True):
+                item = current.get(symbol) or {}
+                raw = _number(item.get("p"))
+                value = int(raw / 10) if raw and rial_to_toman else raw
+                if not value or not (minimum <= value <= maximum):
+                    return {"value": None, "timestamp": item.get("ts")}
+                return {"value": value, "timestamp": item.get("ts")}
+
+            usd = quote("price_dollar_rl", 10_000, 10_000_000)
+            if usd["value"] is None:
                 raise ValueError("TGJU returned an implausible USD quote")
-            provider_ts = quote_data.get("ts")
+            gold = quote("geram18", 100_000, 100_000_000)
+            aed = quote("price_aed", 1_000, 2_000_000)
+            ounce = quote("ons", 500, 20_000, rial_to_toman=False)
+
             return {
                 "provider": "TGJU",
-                "usd_toman": toman,
-                "provider_timestamp": provider_ts,
-                "provider_time_is_intraday": bool(provider_ts and not provider_ts.endswith("00:00:00")),
+                "usd_toman": usd["value"],
+                "provider_timestamp": usd["timestamp"],
+                "provider_time_is_intraday": bool(usd["timestamp"] and not str(usd["timestamp"]).endswith("00:00:00")),
+                "gold18_toman": gold["value"],
+                "gold18_timestamp": gold["timestamp"],
+                "aed_toman": aed["value"],
+                "aed_timestamp": aed["timestamp"],
+                "gold_ounce_usd": ounce["value"],
+                "gold_ounce_timestamp": ounce["timestamp"],
                 "status": "ok",
                 "error": None,
             }
         except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
             errors.append(str(exc)[:120])
-    return {"provider": "TGJU", "usd_toman": None, "provider_timestamp": None,
-            "provider_time_is_intraday": False, "status": "unavailable",
-            "error": "; ".join(errors)}
+    return {
+        "provider": "TGJU", "usd_toman": None, "provider_timestamp": None,
+        "provider_time_is_intraday": False, "gold18_toman": None,
+        "gold18_timestamp": None, "aed_toman": None, "aed_timestamp": None,
+        "gold_ounce_usd": None, "gold_ounce_timestamp": None,
+        "status": "unavailable", "error": "; ".join(errors),
+    }

@@ -80,6 +80,16 @@ def classify_news_market_pressure(history, now=None):
             break
     if not latest:
         return {"status": "unavailable", "direction": "unknown", "score": 0, "articles_used": 0}
+    fetched_at = latest.get("fetched_at_utc")
+    try:
+        fetched = datetime.fromisoformat(str(fetched_at).replace("Z", "+00:00"))
+        if fetched.tzinfo is None:
+            fetched = fetched.replace(tzinfo=timezone.utc)
+        age_seconds = (now.astimezone(timezone.utc) - fetched.astimezone(timezone.utc)).total_seconds()
+        if age_seconds < -300 or age_seconds > 24 * 3600:
+            return {"status": "stale", "direction": "unknown", "score": 0, "articles_used": 0}
+    except (TypeError, ValueError):
+        return {"status": "unavailable", "direction": "unknown", "score": 0, "articles_used": 0}
 
     upward_terms = (
         "sanction", "war", "conflict", "attack on iran", "strike on iran",

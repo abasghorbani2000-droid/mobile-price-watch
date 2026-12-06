@@ -210,9 +210,10 @@ def collect_actionable_deals(history, now=None):
 
 
 def _format_deal_candidates(candidates):
+    lines = ["🔥 قیمت‌های داغ"]
     if not candidates:
-        return []
-    lines = ["🔎 فرصت‌های خرید قابل بررسی (قیمت غیرعادی پایین)"]
+        return lines + ["⚪ در این نوبت پیشنهاد واجد شرایطی با تخفیف غیرعادی پیدا نشد."]
+    lines.append("🔎 پیشنهادهای دارای قیمت غیرعادی پایین:")
     for item in candidates:
         lines.extend([
             f"⚡ {item['name']}",
@@ -358,8 +359,7 @@ def main():
         ])
 
     deals = collect_actionable_deals(history, now)
-    if deals:
-        report_lines.extend(_format_deal_candidates(deals))
+    report_lines.extend(_format_deal_candidates(deals))
 
     event_name = os.getenv("GITHUB_EVENT_NAME", "")
     if event_name in {"schedule", "workflow_dispatch"}:

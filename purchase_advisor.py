@@ -333,10 +333,12 @@ def _external_price_reference(name, data):
 def _format_model_block(name, price, price_reference, outlook, advice):
     buy_text = "🛒 خرید مناسب" if advice.get("decision") == "buy_now" else "⏳ فعلاً صبر"
     if isinstance(price, (int, float)) and price > 0:
-        price_line = f"💰 قیمت فعلی بازار: {_fa_digits(f'{price:,.0f}'.replace(',', '٬'))} تومان"
+        formatted_price = f"{price:,.0f}".replace(",", "٬")
+        price_line = f"💰 قیمت فعلی بازار: {_fa_digits(formatted_price)} تومان"
         source_line = "📍 منبع: آخرین نمونه معتبر از پایش فروشندگان"
     elif price_reference:
-        price_line = f"💰 آخرین قیمت ثبت‌شده: {_fa_digits(f'{price_reference['price']:,.0f}'.replace(',', '٬'))} تومان"
+        formatted_price = f"{price_reference['price']:,.0f}".replace(",", "٬")
+        price_line = f"💰 آخرین قیمت ثبت‌شده: {_fa_digits(formatted_price)} تومان"
         source_line = (
             f"📚 منبع: {price_reference['source']} | تاریخ ثبت: {_fa_digits(price_reference['date'])} "
             "؛ این قیمت تاریخی است، نه نرخ لحظه‌ای"

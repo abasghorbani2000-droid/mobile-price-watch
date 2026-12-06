@@ -55,11 +55,6 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.CHAT_ID }}
         run: python watcher.py
-      - name: Send readable Persian price summary
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.CHAT_ID }}
-        run: python telegram_report.py
       - name: Purchase timing analysis and actionable alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}

@@ -287,6 +287,24 @@ def send_telegram(message):
     response.raise_for_status()
 
 
+def provider_quote_is_fresh(timestamp, now_iran, max_age_hours=6):
+    if not timestamp:
+        return False
+    parsed = None
+    for candidate in (timestamp, str(timestamp).replace("/", "-")):
+        try:
+            parsed = datetime.fromisoformat(candidate)
+            break
+        except ValueError:
+            continue
+    if parsed is None:
+        return False
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=IRAN_TZ)
+    age_seconds = (now_iran - parsed.astimezone(IRAN_TZ)).total_seconds()
+    return -300 <= age_seconds <= max_age_hours * 3600
+
+
 def main():
     history = load_history()
     now_utc = datetime.now(timezone.utc)
@@ -308,6 +326,12 @@ def main():
     if not fx_fresh:
         fx_quote["status"] = "stale" if fx_quote.get("usd_toman") else fx_quote.get("status", "unavailable")
         fx_quote["usd_toman"] = None
+    gold18_fresh = bool(fx_quote.get("gold18_toman") and provider_quote_is_fresh(fx_quote.get("gold18_timestamp"), now_iran))
+    aed_fresh = bool(fx_quote.get("aed_toman") and provider_quote_is_fresh(fx_quote.get("aed_timestamp"), now_iran))
+    ounce_fresh = bool(fx_quote.get("gold_ounce_usd") and provider_quote_is_fresh(fx_quote.get("gold_ounce_timestamp"), now_iran))
+    if not gold18_fresh: fx_quote["gold18_toman"] = None
+    if not aed_fresh: fx_quote["aed_toman"] = None
+    if not ounce_fresh: fx_quote["gold_ounce_usd"] = None
     report = [
         f"گزارش پایش قیمت گوشی | {now_iran:%Y-%m-%d %H:%M:%S} به وقت ایران",
         "قیمت مرجع فقط از آگهی فروشگاهی محاسبه می‌شود که متن فروشنده ظرفیت 8/256 را صریحاً اعلام کرده باشد.",
@@ -320,6 +344,14 @@ def main():
         )
     else:
         report.append("نرخ دلار آزاد فعلاً در دسترس یا به‌روز نیست؛ در تحلیل این نوبت استفاده نمی‌شود.")
+    if gold18_fresh:
+        report.append(f"طلای ۱۸ عیار: {fx_quote['gold18_toman']:,.0f} تومان/گرم | زمان منبع: {fx_quote['gold18_timestamp']}")
+    else:
+        report.append("قیمت طلای ۱۸ عیار به‌روز و قابل تأیید نیست؛ در تحلیل این نوبت استفاده نمی‌شود.")
+    if aed_fresh:
+        report.append(f"درهم آزاد: {fx_quote['aed_toman']:,.0f} تومان | زمان منبع: {fx_quote['aed_timestamp']}")
+    if ounce_fresh:
+        report.append(f"اونس جهانی طلا: {fx_quote['gold_ounce_usd']:,.2f} دلار | زمان منبع: {fx_quote['gold_ounce_timestamp']}")
 
     for phone in WATCHLIST:
         listings, status, error = [], "ok", None
@@ -418,6 +450,15 @@ def main():
             "usd_toman": fx_quote.get("usd_toman"),
             "fx_provider_timestamp": fx_quote.get("provider_timestamp"),
             "fx_status": fx_quote.get("status"),
+            "gold18_toman": fx_quote.get("gold18_toman"),
+            "gold18_timestamp": fx_quote.get("gold18_timestamp"),
+            "gold18_status": "ok" if gold18_fresh else "stale_or_unavailable",
+            "aed_toman": fx_quote.get("aed_toman"),
+            "aed_timestamp": fx_quote.get("aed_timestamp"),
+            "aed_status": "ok" if aed_fresh else "stale_or_unavailable",
+            "gold_ounce_usd": fx_quote.get("gold_ounce_usd"),
+            "gold_ounce_timestamp": fx_quote.get("gold_ounce_timestamp"),
+            "gold_ounce_status": "ok" if ounce_fresh else "stale_or_unavailable",
             "min_price": min((item["price"] for item in listings), default=None),
             "max_price": max((item["price"] for item in listings), default=None),
             "status": status,

@@ -53,6 +53,10 @@ class EmallsParsingTests(unittest.TestCase):
         }
         parsed = _parse_bonbast_payload(valid, now)
         self.assertEqual(parsed["usd_toman"], 125000)
+        # Bonbast live JSON can use an English month-name timestamp.
+        english_month = {**valid, "last_modified": "December 06, 2026 15:00"}
+        parsed_english = _parse_bonbast_payload(english_month, now)
+        self.assertEqual(parsed_english["usd_toman"], 125000)
         self.assertEqual(parsed["aed_toman"], 34000)
         self.assertEqual(parsed["gold18_toman"], 12500000)
         self.assertEqual(parsed["gold_ounce_usd"], 4210)

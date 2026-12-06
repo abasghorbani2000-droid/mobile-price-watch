@@ -1,9 +1,15 @@
 import unittest
 
-from market_sources import _capacity_is_exact, _parse_emalls_offers
+from market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches
 
 
 class EmallsParsingTests(unittest.TestCase):
+    def test_redmi_15_and_redmi_note_15_are_distinct_models(self):
+        self.assertTrue(_model_title_matches("Xiaomi Redmi 15 4G 256GB RAM 8GB", ["redmi", "15", "4g"], ["note"]))
+        self.assertFalse(_model_title_matches("Xiaomi Redmi Note 15 4G 256GB RAM 8GB", ["redmi", "15", "4g"], ["note"]))
+        self.assertTrue(_model_title_matches("Xiaomi Redmi Note 15 4G 256GB RAM 8GB", ["redmi", "note", "15", "4g"], []))
+        self.assertFalse(_model_title_matches("Xiaomi Redmi 15 4G 256GB RAM 8GB", ["redmi", "note", "15", "4g"], []))
+
     def test_capacity_requires_exact_ram_and_storage(self):
         exact = '''
         <div id="DivPartSpec">

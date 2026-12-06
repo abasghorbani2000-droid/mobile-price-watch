@@ -182,11 +182,24 @@ def _jalali_date_to_gregorian(value):
         return None
 
 
-def directional_outlook_for_model(rows, historical, news_signal, now=None):
+def directional_outlook_for_model(rows, historical, news_signal, now=None, advice=None):
     """Produce a simple directional outlook; never turn weak context into a forecast."""
     now = now or datetime.now(IRAN_TZ)
     score = 0
     evidence = []
+    forecast = ((advice or {}).get("forecasts") or {}).get("forecasts", {}).get("7", {})
+    current = (advice or {}).get("current_price")
+    if (forecast.get("status") == "ok" and forecast.get("confidence") in {"medium", "high"}
+            and isinstance(current, (int, float)) and current > 0):
+        predicted = forecast.get("predicted_price")
+        if isinstance(predicted, (int, float)):
+            forecast_change = (predicted - current) / current * 100
+            if forecast_change >= 1:
+                score += 3
+                evidence.append("forecast")
+            elif forecast_change <= -1:
+                score -= 3
+                evidence.append("forecast")
     live_points = {}
     for row in rows:
         stamp = _record_time(row)
@@ -230,7 +243,9 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None):
         if news_signal.get("direction") in {"upward_pressure", "downward_pressure"}:
             evidence.append("news")
 
-    if live_direction:
+    if "forecast" in evidence:
+        pass
+    elif live_direction:
         pass
     elif score == 0 and "historical" in evidence and "news" in evidence:
         return {
@@ -260,7 +275,7 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None):
     else:
         direction, label, symbol = "mixed", "روند متناقض", "🟡↔️"
 
-    confidence = "متوسط" if "live" in evidence and ("historical" in evidence or "news" in evidence) else "پایین"
+    confidence = "متوسط" if "forecast" in evidence or ("live" in evidence and ("historical" in evidence or "news" in evidence)) else "پایین"
     return {"direction": direction, "label": label, "symbol": symbol, "confidence": confidence}
 
 
@@ -612,7 +627,7 @@ def main():
         else:
             advice = {"decision": "insufficient_data"}
         historical = historical_context_for_model(name, external_history)
-        outlook = directional_outlook_for_model(rows, historical, news_signal, now)
+        outlook = directional_outlook_for_model(rows, historical, news_signal, now, advice)
         price = advice.get("current_price")
         if price is None and latest_usable:
             price = latest.get("forecast_price") or latest.get("market_median")

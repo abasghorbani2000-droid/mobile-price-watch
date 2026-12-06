@@ -5,7 +5,7 @@ The purchase advisor includes a separate Telegram section for offers that deserv
 ## Detection rules
 
 - Only exact 8GB RAM / 256GB storage listings are considered.
-- Offers are grouped by seller within the same source; repeated offers from one seller are reduced to that seller's median.
+- Offers are grouped by seller within the same source; repeated offers from one seller are reduced to the lowest active listed price.
 - Each candidate must be at least 5% below the median price of at least three other independent sellers on that same source.
 - Mobile.ir and Emalls are compared independently; their seller lists are not mixed.
 - Listings marked used, second-hand, stock/used, or unregistered are excluded when those terms appear in the evidence text.

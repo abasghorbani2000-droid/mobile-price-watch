@@ -223,6 +223,13 @@ def main():
                 "forecasts": extended_forecasts(eligible),
             }
         latest["purchase_advice"] = advice
+        if advice["decision"] == "buy_now":
+            buy_count += 1
+            status_text = "🟢"
+        elif advice["decision"] == "wait":
+            status_text = "🟡"
+        else:
+            status_text = "⚪"
         price = advice.get("current_price")
         price_text = f"{price:,.0f} تومان" if isinstance(price, (int, float)) else "قیمت نامشخص"
         report_lines.extend([

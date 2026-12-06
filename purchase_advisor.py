@@ -176,7 +176,7 @@ def find_deal_candidates(record, minimum_discount_pct=DEAL_DISCOUNT_PCT):
                 "name": record.get("name", "مدل نامشخص"),
                 "seller": offer["seller"],
                 "source": source_name,
-                "source_url": source_url,
+                "source_url": offer["source_url"],
                 "price": round(offer["price"]),
                 "peer_median": round(reference),
                 "discount_pct": round(discount, 2),

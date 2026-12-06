@@ -119,5 +119,47 @@ class ListingExtractionTests(unittest.TestCase):
         self.assertEqual(market, 90_000_000)
 
 
+    def test_analyze_does_not_count_repeated_samples_as_distinct_days(self):
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+        from watcher import analyze
+        now = datetime(2026, 12, 6, 15, 0, tzinfo=ZoneInfo("Asia/Tehran"))
+        previous = []
+        for hour in range(1, 13):
+            previous.append({
+                "market_median": 80_000_000 + hour * 100_000,
+                "unique_sellers": 3, "status": "ok",
+                "observed_at_iran": now.replace(hour=hour).isoformat(),
+                "quality_audit": {"status": "passed"},
+                "listing_freshness": {"fresh": 3, "stale": 0, "unknown": 0},
+            })
+        current = {
+            "market_median": 82_000_000, "unique_sellers": 3,
+            "listings": [{"capacity": "8/256"}] * 3,
+        }
+        message = analyze("Test phone", current, previous, now)
+        self.assertIn("فقط ۱ روز مستقل", message)
+        self.assertIn("حداقل ۶ روز مستقل", message)
+
+    def test_analyze_uses_distinct_valid_days_for_trend_baseline(self):
+        from datetime import timedelta
+        from watcher import analyze
+        now = datetime(2026, 12, 6, 15, 0, tzinfo=timezone.utc)
+        previous = []
+        for day in range(1, 7):
+            stamp = now - timedelta(days=day)
+            previous.append({
+                "market_median": 80_000_000, "unique_sellers": 3,
+                "status": "ok", "observed_at_iran": stamp.isoformat(),
+                "quality_audit": {"status": "passed"},
+                "listing_freshness": {"fresh": 3, "stale": 0, "unknown": 0},
+            })
+        current = {
+            "market_median": 82_000_000, "unique_sellers": 3,
+            "listings": [{"capacity": "8/256"}] * 3,
+        }
+        message = analyze("Test phone", current, previous, now)
+        self.assertIn("۶ روز مستقل معتبر", message)
+
 if __name__ == "__main__":
     unittest.main()

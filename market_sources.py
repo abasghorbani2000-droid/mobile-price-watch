@@ -305,6 +305,7 @@ def _parse_nerkhara_quote(item, now_utc=None, max_age_hours=6):
 
 def fetch_nerkhara_market():
     """Fetch multi-publisher corroboration; this overlaps TGJU and is not fully independent."""
+    from datetime import datetime, timezone
     url = "https://nerkhara.com/api/v1/latest.json"
     try:
         response = requests.get(url, headers=HEADERS, timeout=15)

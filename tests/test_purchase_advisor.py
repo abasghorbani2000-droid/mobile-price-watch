@@ -18,6 +18,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
                 "forecast_price": price,
                 "status": "ok",
                 "unique_sellers": 4,
+                "listing_freshness": {"fresh": 4, "stale": 0, "unknown": 0},
                 "source_comparison": {"status": "mobile_ir_only"},
                 "quality_audit": {"status": "passed"},
             })
@@ -70,10 +71,10 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "quality_audit": {"status": "passed"},
             "url": "https://mobile.ir/product",
             "listings": [
-                {"seller": "Cheap Shop", "price": 80_000_000, "capacity": "8/256", "evidence": "8/256 sealed"},
-                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "evidence": "8/256"},
-                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "evidence": "8/256"},
-                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "evidence": "8/256"},
+                {"seller": "Cheap Shop", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "8/256 sealed"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "8/256"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "8/256"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "8/256"},
             ],
             "emalls": {"listings": [], "url": None},
         }
@@ -83,6 +84,25 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertGreaterEqual(deals[0]["discount_pct"], 5)
         self.assertEqual(deals[0]["capacity"], "8/256")
 
+    def test_undated_emalls_offers_cannot_trigger_hot_price_alerts(self):
+        from purchase_advisor import find_deal_candidates
+        record = {
+            "name": "Test phone", "status": "ok",
+            "quality_audit": {"status": "passed"},
+            "url": "https://mobile.ir/product",
+            "listings": [],
+            "emalls": {
+                "url": "https://emalls.ir/product",
+                "listings": [
+                    {"seller": seller, "price": price, "capacity": "8/256",
+                     "freshness_status": "unknown", "evidence": "8/256"}
+                    for seller, price in (("Cheap", 80_000_000), ("A", 90_000_000),
+                                          ("B", 91_000_000), ("C", 92_000_000))
+                ],
+            },
+        }
+        self.assertEqual(find_deal_candidates(record), [])
+
     def test_rejects_other_capacity_and_used_item(self):
         from purchase_advisor import find_deal_candidates
         record = {
@@ -90,9 +110,9 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "quality_audit": {"status": "passed"}, "url": "https://mobile.ir",
             "listings": [
                 {"seller": "Cheap", "price": 70_000_000, "capacity": "6/128", "evidence": "used"},
-                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "evidence": "new"},
-                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "evidence": "new"},
-                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "evidence": "new"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
             ],
             "emalls": {"listings": [], "url": None},
         }
@@ -107,10 +127,10 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "name": "Honor X7d 4G 8/256", "status": "ok",
             "quality_audit": {"status": "passed"}, "url": "https://mobile.ir",
             "listings": [
-                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "evidence": "new"},
-                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "evidence": "new"},
-                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "evidence": "new"},
-                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "evidence": "new"},
+                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
             ],
             "emalls": {"listings": [], "url": None},
         }
@@ -130,11 +150,11 @@ class PurchaseAdvisorTests(unittest.TestCase):
             "name": "Test phone", "status": "ok",
             "quality_audit": {"status": "passed"}, "url": "https://mobile.ir",
             "listings": [
-                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "evidence": "new"},
-                {"seller": "Cheap", "price": 78_000_000, "capacity": "8/256", "evidence": "new"},
-                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "evidence": "new"},
-                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "evidence": "new"},
-                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "evidence": "new"},
+                {"seller": "Cheap", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "Cheap", "price": 78_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "A", "price": 90_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "B", "price": 91_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
+                {"seller": "C", "price": 92_000_000, "capacity": "8/256", "freshness_status": "fresh", "evidence": "new"},
             ],
             "emalls": {"listings": [], "url": None},
         }

@@ -377,11 +377,61 @@
   "excluded_or_pending": [
     {
       "watchlist_name": "Honor X7d 4G 8/256",
-      "reason": "Found current mobile.ir seller offers and a two-week summary, but no independently verifiable dated daily price series in the sources retrieved. Do not invent daily points."
+      "reason": "A seller-specific Technolife summary and one Digikala snapshot have been archived under supplemental_evidence, but no reliable multi-day, market-wide series was found."
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 17 4G Global 8/256",
-      "reason": "Found current mobile.ir seller listings and a single Digikala category snapshot, but not a verified product-specific historical time series. Do not substitute 6/128 prices."
+      "reason": "Two exact-capacity dated marketplace snapshots were archived under supplemental_evidence, but no reliable continuous product-specific series was found."
+    }
+  ],
+  "supplemental_evidence": [
+    {
+      "watchlist_name": "Honor X7d 4G 8/256",
+      "source": "Takhfif Bazaar",
+      "marketplace": "Technolife",
+      "observed_date_jalali": "1405-09-07",
+      "price_toman": 82900000,
+      "claim": "Price shown as unchanged for 70 days; the page says its own seller-specific history found one lower price in the prior 90 days, usually about 19% lower.",
+      "source_url": "https://takhfifbazaar.ir/product/be8256af8aec6e57f9a5",
+      "confidence": "medium_for_seller_history_only",
+      "use_for_forecast": false,
+      "reason": "One seller's tracked price, not market median; page's long stability claim is summarized rather than a complete dated series."
+    },
+    {
+      "watchlist_name": "Honor X7d 4G 8/256",
+      "source": "Takhfif Bazaar",
+      "marketplace": "Digikala",
+      "observed_date_jalali": "1405-08-30",
+      "price_toman": 71999000,
+      "claim": "Page reports one/two observations only and explicitly says history is insufficient.",
+      "source_url": "https://takhfifbazaar.ir/product/190f4c6ac4a22c76f4bd",
+      "confidence": "low",
+      "use_for_forecast": false,
+      "reason": "Too few observations; keep as a single weak historical snapshot."
+    },
+    {
+      "watchlist_name": "Xiaomi Redmi Note 17 4G Global 8/256",
+      "source": "UC Iran",
+      "marketplace": "Digikala",
+      "observed_date": "2026-12-02",
+      "price_toman": 88100000,
+      "claim": "Exact 256GB/8GB product and dated recorded price.",
+      "source_url": "https://uciran.ir/en/devices/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-redmi-note-17-4g-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA/",
+      "confidence": "medium_for_single_snapshot",
+      "use_for_forecast": false,
+      "reason": "One dated Digikala snapshot; no continuous series."
+    },
+    {
+      "watchlist_name": "Xiaomi Redmi Note 17 4G Global 8/256",
+      "source": "UC Iran",
+      "marketplace": "Torob",
+      "observed_date": "2026-11-30",
+      "price_toman": 88900000,
+      "claim": "Exact 256GB/8GB variant with dated recorded Torob price.",
+      "source_url": "https://uciran.ir/fa/devices/%DA%AF%D9%88%D8%B4%DB%8C-%D8%B4%DB%8C%D8%A7%D8%A6%D9%88%D9%85%DB%8C-redmi-note-17-4g-%D8%AD%D8%A7%D9%81%D8%B8%D9%87-256-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA/",
+      "confidence": "medium_for_single_snapshot",
+      "use_for_forecast": false,
+      "reason": "Single marketplace snapshot; not a daily history."
     }
   ]
 }

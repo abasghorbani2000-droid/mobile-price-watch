@@ -163,10 +163,61 @@ def build_benchmark_summary(data, current_prices=None):
             "confidence_note": "Exact 8/256 listing history on one marketplace; not a market-wide median.",
             "currency_adjusted_for_exchange_rate": False,
             "forecast_training": False,
+            "walk_forward_next_observation": walk_forward_observation_backtest(points),
         }
         summaries.append(item)
     return {
         "status": "benchmark_only",
         "policy_note": "Nominal Toman comparison only; exchange-rate adjustment is not applied. External listing history is not merged into market medians or forecasts.",
         "products": summaries,
+    }
+
+
+def walk_forward_observation_backtest(series, min_train=8):
+    """Compare last-observation and linear-trend forecasts for the next observed listing point."""
+    if not isinstance(series, list) or len(series) <= min_train:
+        return {
+            "status": "insufficient_history", "samples": 0,
+            "method": None, "last_observation": None, "linear_trend": None,
+            "note": "At least one holdout point after the minimum training window is required.",
+        }
+
+    errors = {"last_observation": [], "linear_trend": []}
+    absolute_errors = {"last_observation": [], "linear_trend": []}
+    for target_index in range(min_train, len(series)):
+        training = [point[1] for point in series[:target_index]]
+        actual = series[target_index][1]
+        naive = float(training[-1])
+        count = len(training)
+        xs = list(range(count))
+        mean_x = sum(xs) / count
+        mean_y = sum(training) / count
+        variance_x = sum((x - mean_x) ** 2 for x in xs)
+        slope = (
+            sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, training)) / variance_x
+            if variance_x else 0.0
+        )
+        trend = max(1.0, mean_y + slope * (count - mean_x))
+        for key, predicted in (("last_observation", naive), ("linear_trend", trend)):
+            errors[key].append(abs(predicted - actual) / actual * 100)
+            absolute_errors[key].append(abs(predicted - actual))
+
+    metrics = {}
+    for key in errors:
+        metrics[key] = {
+            "mape_pct": round(sum(errors[key]) / len(errors[key]), 3),
+            "mae_toman": round(sum(absolute_errors[key]) / len(absolute_errors[key])),
+            "samples": len(errors[key]),
+        }
+    trend_wins = (
+        metrics["linear_trend"]["mape_pct"] < metrics["last_observation"]["mape_pct"]
+        and metrics["linear_trend"]["mae_toman"] < metrics["last_observation"]["mae_toman"]
+    )
+    return {
+        "status": "ok",
+        "samples": len(errors["last_observation"]),
+        "method": "linear_trend" if trend_wins else "last_observation",
+        "last_observation": metrics["last_observation"],
+        "linear_trend": metrics["linear_trend"],
+        "note": "Next observed listing point, not a fixed number of calendar days; one marketplace only; benchmark-only, not forecast training.",
     }

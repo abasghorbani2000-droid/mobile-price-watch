@@ -83,6 +83,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertEqual(deals[0]["seller"], "Cheap Shop")
         self.assertGreaterEqual(deals[0]["discount_pct"], 5)
         self.assertEqual(deals[0]["capacity"], "8/256")
+        self.assertEqual(deals[0]["source_url"], "https://shop.example/cheap-phone")
 
     def test_undated_emalls_offers_cannot_trigger_hot_price_alerts(self):
         from purchase_advisor import find_deal_candidates
@@ -201,6 +202,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
         deals = find_deal_candidates(record)
         cheap = next(item for item in deals if item["seller"] == "Cheap")
         self.assertEqual(cheap["price"], 78_000_000)
+        self.assertEqual(cheap["source_url"], "https://shop.example/offer")
 
 
     def test_hot_deals_require_verified_stock_new_condition_and_direct_offer_url(self):

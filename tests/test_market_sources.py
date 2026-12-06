@@ -60,6 +60,12 @@ class EmallsParsingTests(unittest.TestCase):
         self.assertIsNone(_parse_bonbast_payload({**valid, "usd1": "0"}, now))
         self.assertIsNone(_parse_bonbast_payload({**valid, "last_modified": None}, now))
 
+    def test_bonbast_diagnostic_distinguishes_missing_timestamp(self):
+        payload = {"usd1": "125000", "usd2": "124000"}
+        stamp = payload.get("last_modified")
+        keys = ",".join(sorted(str(key) for key in payload.keys())[:20])
+        detail = f"missing last_modified; keys={keys}" if not stamp else "unexpected"
+        self.assertEqual(detail, "missing last_modified; keys=usd1,usd2")
     def test_tgju_rial_quotes_convert_to_toman(self):
         self.assertEqual(_tgju_value("25,000,000", 100_000, 100_000_000), 2_500_000)
         self.assertEqual(_tgju_value("۲۵۰۰۰۰۰۰", 100_000, 100_000_000), 2_500_000)

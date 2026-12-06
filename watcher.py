@@ -1,7 +1,7 @@
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
 from zoneinfo import ZoneInfo
@@ -183,10 +183,41 @@ def record_local_datetime(record):
         return None
 
 
+MAX_LISTING_AGE_HOURS = 48
+
+
+def annotate_listing_freshness(listing, observed_at):
+    """Accept only listings with an explicit, recent seller-update age."""
+    evidence = normalize_digits(listing.get("evidence", ""))
+    match = re.search(
+        r"(?:به\s*روز\s*رسانی|بروزرسانی)\s*[:：]?\s*(\d+)\s*(دقیقه|ساعت|روز)\s*پیش",
+        evidence,
+        re.IGNORECASE,
+    )
+    if not match:
+        listing["freshness_status"] = "unknown"
+        listing["age_hours"] = None
+        listing["updated_at_utc"] = None
+        return listing
+
+    amount = int(match.group(1))
+    unit = match.group(2)
+    minutes = amount if "دقیقه" in unit else amount * 60 if "ساعت" in unit else amount * 1440
+    age_hours = minutes / 60
+    listing["age_hours"] = round(age_hours, 2)
+    listing["updated_at_utc"] = (observed_at - timedelta(minutes=minutes)).astimezone(timezone.utc).isoformat()
+    listing["freshness_status"] = "fresh" if age_hours <= MAX_LISTING_AGE_HOURS else "stale"
+    return listing
+
+
 def summarize_prices(listings):
-    """Use one price per seller and a median; flag extreme offers separately."""
+    """Use one price per seller, excluding stale or undated offers from market reference."""
+    eligible = [
+        item for item in listings
+        if item.get("freshness_status", "fresh") == "fresh"
+    ]
     by_seller = {}
-    for item in listings:
+    for item in eligible:
         by_seller.setdefault(item["seller"], []).append(item["price"])
     seller_prices = [int(median(values)) for values in by_seller.values()]
     if not seller_prices:
@@ -296,6 +327,8 @@ def main():
             response = requests.get(phone["url"], headers=HEADERS, timeout=25)
             response.raise_for_status()
             listings = extract_listings(response.text)
+            observed_dt = datetime.fromisoformat(observed_at_iran)
+            listings = [annotate_listing_freshness(item, observed_dt) for item in listings]
             if not listings:
                 status = "no_verified_8_256"
         except Exception as exc:
@@ -305,6 +338,12 @@ def main():
 
         emalls = fetch_emalls_listings(phone.get("emalls_query", phone["name"]), phone.get("emalls_model_terms", []), phone.get("emalls_exclude_terms", []))
         emalls_listings = emalls.get("listings", [])
+        # Emalls currently exposes no reliable per-offer update timestamp in the parsed offer data.
+        # Keep these offers visible, but do not use undated offers in the market median.
+        emalls_listings = [
+            {**item, "freshness_status": "unknown", "age_hours": None, "updated_at_utc": None}
+            for item in emalls_listings
+        ]
         emalls_median, emalls_seller_prices, emalls_unique_sellers = summarize_prices(emalls_listings)
         source_difference_pct = None
         consensus_median = None
@@ -337,8 +376,15 @@ def main():
             "iran_time_period": time_period(now_iran.hour),
             "target_capacity": "8/256",
             "listings": listings,
+            "listing_freshness": {
+                "fresh": sum(x.get("freshness_status") == "fresh" for x in listings),
+                "stale": sum(x.get("freshness_status") == "stale" for x in listings),
+                "unknown": sum(x.get("freshness_status") == "unknown" for x in listings),
+                "max_age_hours": MAX_LISTING_AGE_HOURS,
+            },
             "seller_prices": seller_prices,
             "unique_sellers": unique_sellers,
+            "raw_unique_sellers": len({x.get("seller") for x in listings if x.get("seller")}),
             "market_median": market_median,
             "emalls": {
                 "status": emalls.get("status"),
@@ -347,6 +393,12 @@ def main():
                 "url": emalls.get("url"),
                 "search_titles": emalls.get("search_titles", []),
                 "listings": emalls_listings,
+                "listing_freshness": {
+                    "fresh": sum(x.get("freshness_status") == "fresh" for x in emalls_listings),
+                    "stale": sum(x.get("freshness_status") == "stale" for x in emalls_listings),
+                    "unknown": sum(x.get("freshness_status") == "unknown" for x in emalls_listings),
+                    "note": "Emalls offer update timestamps are not currently exposed by the parser.",
+                },
                 "seller_prices": emalls_seller_prices,
                 "unique_sellers": emalls_unique_sellers,
                 "market_median": emalls_median,

@@ -17,7 +17,7 @@ ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
 HISTORY_FILE = ROOT / "data" / "history.json"
 VERIFIED_QUOTES_FILE = ROOT / "data" / "verified_quotes.json"
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MobilePriceWatch/2.0)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MobilePriceWatch/2.0)", "Cache-Control": "no-cache, no-store, max-age=0", "Pragma": "no-cache"}
 MIN_PRICE = 10_000_000
 MAX_PRICE = 300_000_000
 MIN_SELLERS_FOR_MARKET_PRICE = 3
@@ -503,9 +503,28 @@ def main():
 
     for phone in WATCHLIST:
         listings, status, error = [], "ok", None
+        source_fetch = {"cache_age_seconds": None, "server_date": None, "last_modified": None,
+                        "etag": None, "cache_control": None, "started_at_utc": None,
+                        "completed_at_utc": None}
         try:
+            fetch_started = datetime.now(timezone.utc)
             response = requests.get(phone["url"], headers=HEADERS, timeout=25)
+            fetch_completed = datetime.now(timezone.utc)
             response.raise_for_status()
+            try:
+                cache_age = float(response.headers.get("Age")) if response.headers.get("Age") else None
+            except (TypeError, ValueError):
+                cache_age = None
+            source_fetch = {
+                "cache_age_seconds": cache_age,
+                "server_date": response.headers.get("Date"),
+                "last_modified": response.headers.get("Last-Modified"),
+                "etag": response.headers.get("ETag"),
+                "cache_control": response.headers.get("Cache-Control"),
+                "started_at_utc": fetch_started.isoformat(),
+                "completed_at_utc": fetch_completed.isoformat(),
+                "cache_bypass_requested": True,
+            }
             listings = extract_listings(response.text)
             observed_dt = datetime.fromisoformat(observed_at_iran)
             listings = [annotate_listing_freshness(item, observed_dt) for item in listings]
@@ -556,6 +575,7 @@ def main():
             "observed_at": observed_at_utc,
             "observed_at_utc": observed_at_utc,
             "observed_at_iran": observed_at_iran,
+            "source_fetch": source_fetch,
             "iran_time_period": time_period(now_iran.hour),
             "target_capacity": "8/256",
             "listings": listings,

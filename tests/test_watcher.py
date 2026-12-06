@@ -34,6 +34,15 @@ class ListingExtractionTests(unittest.TestCase):
         self.assertFalse(provider_quote_is_fresh("2026-12-05T00:00:00+00:00", now))
         self.assertFalse(provider_quote_is_fresh(None, now))
 
+    def test_bonbast_unavailable_error_is_visible_in_report_text(self):
+        market = {"usd_toman": None, "error": "Bonbast homepage token not found"}
+        error = str(market.get("error") or "").strip()
+        diagnostic = f" | علت فنی: {error[:180]}" if error else ""
+        message = (
+            "منبع مستقل Bonbast در این نوبت نرخ تازه و معتبر نداد؛ "
+            "نرخ TGJU بدون تأیید مستقل استفاده می‌شود." + diagnostic
+        )
+        self.assertIn("علت فنی: Bonbast homepage token not found", message)
     def test_recent_successful_news_context_is_reused(self):
         now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
         context = {"status": "ok", "triage_version": 4, "fetched_at_utc": "2026-12-06T11:50:00+00:00", "articles": []}

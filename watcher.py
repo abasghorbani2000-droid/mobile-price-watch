@@ -16,6 +16,7 @@ from quality import audit_record
 ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
 HISTORY_FILE = ROOT / "data" / "history.json"
+VERIFIED_QUOTES_FILE = ROOT / "data" / "verified_quotes.json"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MobilePriceWatch/2.0)"}
 MIN_PRICE = 10_000_000
 MAX_PRICE = 300_000_000
@@ -150,6 +151,58 @@ def extract_listings(html):
         key = (item["seller"], item["price"], item["capacity"])
         unique[key] = item
     return list(unique.values())
+
+
+
+def load_verified_reference_quotes(now_utc, path=VERIFIED_QUOTES_FILE, max_age_hours=24):
+    """Load a separately sourced, short-lived price snapshot without training forecasts."""
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        stamp = datetime.fromisoformat(str(payload.get("captured_at_utc", "")).replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        age = (now_utc - stamp.astimezone(timezone.utc)).total_seconds()
+        if age < -300 or age > max_age_hours * 3600:
+            return {}
+        source_url = str(payload.get("source_url") or "")
+        if not source_url.startswith("https://"):
+            return {}
+        result = {}
+        for item in payload.get("quotes", []):
+            name = item.get("name")
+            if not name or item.get("capacity") != "8/256":
+                continue
+            rows = item.get("seller_prices", [])
+            valid_rows = [
+                row for row in rows
+                if row.get("capacity") == "8/256"
+                and row.get("seller")
+                and isinstance(row.get("price"), int)
+                and MIN_PRICE <= row["price"] <= MAX_PRICE
+                and isinstance(row.get("age_hours"), (int, float))
+                and 0 <= row["age_hours"] <= MAX_LISTING_AGE_HOURS
+            ]
+            if len({row["seller"] for row in valid_rows}) < MIN_SELLERS_FOR_MARKET_PRICE:
+                continue
+            prices = [row["price"] for row in valid_rows]
+            center = int(median(prices))
+            if item.get("market_median") != center:
+                continue
+            result[name] = {
+                "capacity": "8/256",
+                "market_median": center,
+                "min_price": min(prices),
+                "max_price": max(prices),
+                "unique_sellers": len({row["seller"] for row in valid_rows}),
+                "seller_prices": valid_rows,
+                "captured_at_utc": stamp.astimezone(timezone.utc).isoformat(),
+                "source": payload.get("source") or "mobile.ir",
+                "source_url": source_url,
+                "use_for_forecast": False,
+            }
+        return result
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return {}
 
 
 def load_history():
@@ -361,6 +414,7 @@ def main():
     secondary_market = fetch_nerkhara_market()
     independent_market = fetch_bonbast_market()
     news_context = get_recent_news_context(history, now_utc) or fetch_gdelt_news()
+    verified_quotes = load_verified_reference_quotes(now_utc)
     fx_ts = fx_quote.get("provider_timestamp")
     fx_fresh = False
     if fx_quote.get("usd_toman") and fx_ts and fx_quote.get("provider_time_is_intraday"):
@@ -477,6 +531,7 @@ def main():
             status, error = "fetch_error", str(exc)[:250]
 
         market_median, seller_prices, unique_sellers = summarize_prices(listings)
+        verified_reference = verified_quotes.get(phone["name"])
 
         emalls = fetch_emalls_listings(phone.get("emalls_query", phone["name"]), phone.get("emalls_model_terms", []), phone.get("emalls_exclude_terms", []))
         emalls_listings = emalls.get("listings", [])
@@ -530,6 +585,7 @@ def main():
             "unique_sellers": unique_sellers,
             "raw_unique_sellers": len({x.get("seller") for x in listings if x.get("seller")}),
             "market_median": market_median,
+            "verified_reference_quote": verified_reference,
             "emalls": {
                 "status": emalls.get("status"),
                 "product_id": emalls.get("product_id"),
@@ -583,6 +639,15 @@ def main():
             "data_quality": "seller_claim_matches_target_capacity" if listings else "no_verified_listing",
             "error": error,
         }
+        if verified_reference:
+            report.append(
+                f"مرجع قیمت مستقلِ ثبت‌شده (صرفاً snapshot، نه ورودی پیش‌بینی): "
+                f"{verified_reference['market_median']:,.0f} تومان؛ "
+                f"بازه {verified_reference['min_price']:,.0f} تا {verified_reference['max_price']:,.0f}؛ "
+                f"{verified_reference['unique_sellers']} فروشنده؛ منبع {verified_reference['source']}؛ "
+                f"ثبت {verified_reference['captured_at_utc']} UTC؛ "
+                f"{verified_reference['source_url']}"
+            )
         record["quality_audit"] = audit_record(record, previous_records)
         qa = record["quality_audit"]
         if listings:

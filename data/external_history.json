@@ -395,7 +395,8 @@
       "source_url": "https://takhfifbazaar.ir/product/be8256af8aec6e57f9a5",
       "confidence": "medium_for_seller_history_only",
       "use_for_forecast": false,
-      "reason": "One seller's tracked price, not market median; page's long stability claim is summarized rather than a complete dated series."
+      "reason": "One seller's tracked price, not market median; page's long stability claim is summarized rather than a complete dated series.",
+      "capacity": "8/256"
     },
     {
       "watchlist_name": "Honor X7d 4G 8/256",
@@ -407,7 +408,8 @@
       "source_url": "https://takhfifbazaar.ir/product/190f4c6ac4a22c76f4bd",
       "confidence": "low",
       "use_for_forecast": false,
-      "reason": "Too few observations; keep as a single weak historical snapshot."
+      "reason": "Too few observations; keep as a single weak historical snapshot.",
+      "capacity": "8/256"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 17 4G Global 8/256",
@@ -419,7 +421,8 @@
       "source_url": "https://uciran.ir/en/devices/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-redmi-note-17-4g-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA/",
       "confidence": "medium_for_single_snapshot",
       "use_for_forecast": false,
-      "reason": "One dated Digikala snapshot; no continuous series."
+      "reason": "One dated Digikala snapshot; no continuous series.",
+      "capacity": "8/256"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 17 4G Global 8/256",
@@ -431,7 +434,8 @@
       "source_url": "https://uciran.ir/fa/devices/%DA%AF%D9%88%D8%B4%DB%8C-%D8%B4%DB%8C%D8%A7%D8%A6%D9%88%D9%85%DB%8C-redmi-note-17-4g-%D8%AD%D8%A7%D9%81%D8%B8%D9%87-256-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA/",
       "confidence": "medium_for_single_snapshot",
       "use_for_forecast": false,
-      "reason": "Single marketplace snapshot; not a daily history."
+      "reason": "Single marketplace snapshot; not a daily history.",
+      "capacity": "8/256"
     }
   ]
 }

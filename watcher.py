@@ -426,6 +426,13 @@ def main():
         }
         record["quality_audit"] = audit_record(record, previous_records)
         qa = record["quality_audit"]
+        if listings:
+            freshness = record["listing_freshness"]
+            report.append(
+                f"تازگی آگهی‌های mobile.ir: {freshness['fresh']} تازه (حداکثر ۴۸ ساعت)، "
+                f"{freshness['stale']} قدیمی و {freshness['unknown']} بدون زمان به‌روزرسانی؛ "
+                "موارد قدیمی و نامشخص در قیمت مرجع محاسبه نمی‌شوند."
+            )
         if qa["status"] == "rejected":
             record["status"] = "quality_rejected"
             record["forecast_price"] = None
@@ -442,6 +449,11 @@ def main():
                 report.append(f"قیمت توافقی دو منبع: {consensus_median:,.0f} تومان (میانه دو منبع مستقل).")
         if emalls_median:
             report.append(f"ایمالز: میانه {emalls_median:,.0f} تومان از {emalls_unique_sellers} فروشنده؛ وضعیت مقایسه: {source_comparison_status}.")
+        elif emalls_listings:
+            report.append(
+                f"ایمالز: {len(emalls_listings)} پیشنهاد فروشنده دریافت شد، اما زمان به‌روزرسانی مستقل و قابل اتکا در دسترس نیست؛ "
+                "برای جلوگیری از استفاده از قیمت قدیمی، این پیشنهادها فقط نمایشی هستند و وارد قیمت مرجع نمی‌شوند."
+            )
         else:
             candidates = "؛ ".join(emalls.get("search_titles", [])[:4])
             report.append(f"ایمالز: داده معتبر دریافت نشد ({emalls.get('status')})." + (f" نتایج جستجو: {candidates}" if candidates else ""))

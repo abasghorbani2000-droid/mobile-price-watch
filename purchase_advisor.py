@@ -733,6 +733,27 @@ def _format_alert(name, advice):
     )
 
 
+def periodic_report_is_due(history, event_name, now):
+    """Send one routine digest per hour, independent of GitHub queue delays."""
+    if event_name != "schedule":
+        return False
+    last_sent = next(
+        (row.get("periodic_report_sent_at_iran") for row in reversed(history)
+         if row.get("periodic_report_sent_at_iran")),
+        None,
+    )
+    if not last_sent:
+        return True
+    try:
+        sent_at = datetime.fromisoformat(str(last_sent).replace("Z", "+00:00"))
+        if sent_at.tzinfo is None:
+            sent_at = sent_at.replace(tzinfo=now.tzinfo)
+        sent_at = sent_at.astimezone(now.tzinfo)
+    except (TypeError, ValueError):
+        return True
+    return now - sent_at >= timedelta(minutes=55)
+
+
 def main():
     history = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
     now = datetime.now(IRAN_TZ)
@@ -800,8 +821,8 @@ def main():
         )
     urgent_lines.extend(_format_deal_candidates(deals))
     event_name = os.getenv("GITHUB_EVENT_NAME", "")
-    # GitHub's 5-minute schedule sends the regular digest only on the :02 run each hour.
-    periodic_report_due = event_name == "schedule" and now.minute <= 4
+    # Use a persisted send timestamp rather than the run's minute: GitHub can queue schedules late.
+    periodic_report_due = periodic_report_is_due(history, event_name, now)
     should_send = periodic_report_due or bool(momentum) or bool(deals)
     if should_send:
         token = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -818,6 +839,9 @@ def main():
         if not response.json().get("ok"):
             raise RuntimeError("Telegram did not confirm alert/report delivery.")
         sent_at = now.isoformat()
+        if periodic_report_due and history:
+            # This row was added by the current sampling run, so the history merge keeps the marker.
+            history[-1]["periodic_report_sent_at_iran"] = sent_at
         for item in momentum:
             item["latest_row"]["momentum_alert_sent_key"] = item["key"]
             item["latest_row"]["momentum_alert_sent_at_iran"] = sent_at

@@ -254,7 +254,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
         from purchase_advisor import classify_news_market_pressure
         rows = [{
             "news_context": {
-                "status": "ok",
+                "status": "ok", "fetched_at_utc": "2026-12-06T13:00:00+00:00",
                 "articles": [
                     {"title": "Iran sanctions relief and de-escalation agreement", "risk": "high_attention"},
                 ],

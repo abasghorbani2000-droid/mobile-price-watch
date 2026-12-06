@@ -1,7 +1,7 @@
 import unittest
 from datetime import date, timedelta
 
-from purchase_advisor import evaluate_purchase, extended_forecasts
+from purchase_advisor import evaluate_purchase, extended_forecasts, _format_deal_candidates
 
 
 class PurchaseAdvisorTests(unittest.TestCase):
@@ -22,6 +22,11 @@ class PurchaseAdvisorTests(unittest.TestCase):
                 "quality_audit": {"status": "passed"},
             })
         return rows
+
+    def test_hot_prices_section_is_present_even_without_candidates(self):
+        lines = _format_deal_candidates([])
+        self.assertEqual(lines[0], "🔥 قیمت‌های داغ")
+        self.assertTrue(any("پیشنهاد واجد شرایطی" in line for line in lines))
 
     def test_extended_forecasts_require_exact_horizon_backtests(self):
         result = extended_forecasts(self.make_history(65))

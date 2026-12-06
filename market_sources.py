@@ -524,6 +524,33 @@ def _parse_bonbast_payload(payload, now_utc=None, max_age_hours=6):
     }
 
 
+def _bonbast_failure_detail(payload, now_utc=None):
+    """Explain which Bonbast timestamp or USD quote validation failed."""
+    from datetime import datetime, timezone
+    if not isinstance(payload, dict):
+        return f"unexpected JSON type: {type(payload).__name__}"
+    keys = ",".join(sorted(str(key) for key in payload.keys())[:20])
+    raw_stamp = payload.get("last_modified")
+    raw_usd = payload.get("usd1")
+    if not raw_stamp:
+        return f"missing last_modified; keys={keys}"
+    stamp = _parse_bonbast_timestamp(raw_stamp)
+    if not stamp:
+        return f"unparseable last_modified={str(raw_stamp)[:60]}; keys={keys}"
+    updated = datetime.fromisoformat(stamp)
+    now = now_utc or datetime.now(timezone.utc)
+    age_hours = (now.astimezone(timezone.utc) - updated).total_seconds() / 3600
+    if age_hours < -5 / 60 or age_hours > 6:
+        return f"timestamp_age_out_of_range; age_hours={age_hours:.2f}; last_modified={str(raw_stamp)[:40]}"
+    try:
+        usd_value = float(str(raw_usd).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return f"invalid_usd1_format; usd1={str(raw_usd)[:40]!r}; last_modified={str(raw_stamp)[:40]}"
+    if not 10_000 <= usd_value <= 10_000_000:
+        return f"usd1_out_of_range; usd1={usd_value:g}; accepted=10000..10000000; last_modified={str(raw_stamp)[:40]}"
+    return f"quote_rejected_for_other_reason; usd1={usd_value:g}; age_hours={age_hours:.2f}; keys={keys}"
+
+
 def fetch_bonbast_market():
     """Fetch current free-market rates from Bonbast's public read-only website endpoint."""
     import time
@@ -560,18 +587,7 @@ def fetch_bonbast_market():
                 parsed = _parse_bonbast_payload(payload)
                 if parsed:
                     return parsed
-                if not isinstance(payload, dict):
-                    detail = f"unexpected JSON type: {type(payload).__name__}"
-                else:
-                    keys = ",".join(sorted(str(key) for key in payload.keys())[:20])
-                    stamp = payload.get("last_modified")
-                    usd = payload.get("usd1")
-                    if not stamp:
-                        detail = f"missing last_modified; keys={keys}"
-                    elif usd in (None, ""):
-                        detail = f"missing usd1; keys={keys}"
-                    else:
-                        detail = f"timestamp or quote out of accepted range; last_modified={str(stamp)[:40]}; usd1_present=yes"
+                detail = _bonbast_failure_detail(payload)
                 raise ValueError("Bonbast validation failed: " + detail)
             except (requests.RequestException, ValueError, TypeError) as exc:
                 errors.append(str(exc)[:160])

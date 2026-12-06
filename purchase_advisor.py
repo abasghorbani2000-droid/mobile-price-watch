@@ -102,8 +102,8 @@ def classify_news_market_pressure(history, now=None):
         title = str(article.get("title") or "").lower()
         if not title:
             continue
-        up = any(term in title for term in upward_terms)
         down = any(term in title for term in downward_terms)
+        up = any(term in title for term in upward_terms) and not down
         if up == down:
             continue
         weight = 2 if article.get("risk") == "high_attention" else 1

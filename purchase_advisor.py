@@ -664,7 +664,7 @@ def main():
     names = sorted(WATCHED_MODEL_NAMES)
     report_lines = [
         "📱 گزارش یکپارچه پایش و تحلیل قیمت گوشی",
-        f"🕒 زمان گزارش: {_fa_digits(now:%Y-%m-%d %H:%M)}",
+        f"🕒 زمان گزارش: {_fa_digits(now.strftime('%Y-%m-%d %H:%M'))}",
         "🔴⬆️ افزایش  |  🟢⬇️ کاهش  |  🟡↔️ متناقض  |  ⚪ نامشخص",
         "",
     ]

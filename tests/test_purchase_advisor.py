@@ -347,6 +347,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
         from purchase_advisor import periodic_report_is_due
         now = datetime(2026, 12, 6, 22, 28, tzinfo=ZoneInfo("Asia/Tehran"))
         self.assertTrue(periodic_report_is_due([], "schedule", now))
+        self.assertTrue(periodic_report_is_due([], "push", now))
         self.assertFalse(periodic_report_is_due([], "workflow_dispatch", now))
 
     def test_periodic_report_cooldown_is_one_hour(self):

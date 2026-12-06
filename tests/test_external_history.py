@@ -3,6 +3,7 @@ import unittest
 
 from external_history import (
     build_benchmark_summary,
+    walk_forward_observation_backtest,
     load_external_history,
     validate_external_history,
 )
@@ -17,6 +18,23 @@ class ExternalHistoryTests(unittest.TestCase):
         self.assertEqual(result["supplemental_evidence"], 4)
         self.assertFalse(result["forecast_training"])
         self.assertFalse(result["market_median_merge"])
+
+    def test_walk_forward_benchmark_compares_naive_and_trend_without_training(self):
+        series = [[f"1405-05-{day:02d}", 50_000_000 + (index * 1_000_000)]
+                  for index, day in enumerate(range(1, 13))]
+        result = walk_forward_observation_backtest(series, min_train=4)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["samples"], 8)
+        self.assertEqual(result["method"], "linear_trend")
+        self.assertEqual(result["linear_trend"]["mape_pct"], 0.0)
+        self.assertIn("not a fixed number of calendar days", result["note"])
+
+    def test_walk_forward_benchmark_requires_holdout_points(self):
+        result = walk_forward_observation_backtest(
+            [["1405-05-01", 50_000_000], ["1405-05-02", 51_000_000]],
+            min_train=2,
+        )
+        self.assertEqual(result["status"], "insufficient_history")
 
     def test_duplicate_dates_are_rejected(self):
         data = load_external_history()

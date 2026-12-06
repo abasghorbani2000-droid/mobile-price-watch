@@ -70,10 +70,8 @@ class PurchaseAdvisorTests(unittest.TestCase):
         )
         self.assertEqual(result["direction"], "unknown")
 
-    def test_hot_prices_section_is_present_even_without_candidates(self):
-        lines = _format_deal_candidates([])
-        self.assertEqual(lines[0], "🔥 قیمت‌های داغ")
-        self.assertTrue(any("پیشنهاد واجد شرایطی" in line for line in lines))
+    def test_empty_hot_prices_section_is_omitted(self):
+        self.assertEqual(_format_deal_candidates([]), [])
 
     def test_extended_forecasts_require_exact_horizon_backtests(self):
         result = extended_forecasts(self.make_history(65))

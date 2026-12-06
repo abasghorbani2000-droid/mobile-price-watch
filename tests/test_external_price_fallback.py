@@ -73,6 +73,8 @@ class ExternalPriceFallbackTests(unittest.TestCase):
         self.assertEqual(len(alerts), 1)
         self.assertEqual(alerts[0]["direction"], "افزایش سریع")
         self.assertGreaterEqual(alerts[0]["change_pct"], 1.0)
+        history[-1]["momentum_alert_sent_at_iran"] = now.isoformat()
+        self.assertEqual(collect_short_term_momentum(history, now), [])
 
     def test_short_term_momentum_ignores_old_seller_updates(self):
         now = datetime.now(ZoneInfo("Asia/Tehran"))

@@ -619,6 +619,59 @@ def _comparison_price(row):
     return price if price > 0 else None
 
 
+def collect_short_term_momentum(history, now=None):
+    """Detect persistent short-term moves using recent seller updates and cache-aware samples."""
+    now = now or datetime.now(IRAN_TZ)
+    alerts = []
+    window = timedelta(minutes=30)
+    for name in WATCHED_MODEL_NAMES:
+        candidates = []
+        for row in history:
+            if row.get("name") != name or row.get("status") != "ok":
+                continue
+            if (row.get("quality_audit") or {}).get("status") not in {"passed", "warning"}:
+                continue
+            stamp = _record_time(row)
+            price = _comparison_price(row)
+            if stamp is None or price is None or not timedelta(0) <= now - stamp <= window:
+                continue
+            recent_sellers = {
+                item.get("seller") for item in row.get("listings", [])
+                if item.get("seller")
+                and item.get("freshness_status") == "fresh"
+                and isinstance(item.get("age_hours"), (int, float))
+                and 0 <= item["age_hours"] <= 0.5
+            }
+            if len(recent_sellers) < 3:
+                continue
+            cache_age = (row.get("source_fetch") or {}).get("cache_age_seconds")
+            if isinstance(cache_age, (int, float)) and cache_age > 120:
+                continue
+            candidates.append((stamp, price, row))
+        candidates.sort(key=lambda item: item[0])
+        if len(candidates) < 3 or (candidates[-1][0] - candidates[0][0]) < timedelta(minutes=8):
+            continue
+        prices = [item[1] for item in candidates]
+        changes = [(b - a) / a * 100 for a, b in zip(prices, prices[1:]) if a > 0]
+        if len(changes) < 2:
+            continue
+        net_change = (prices[-1] - prices[0]) / prices[0] * 100
+        same_direction = sum(change > 0 for change in changes) if net_change > 0 else sum(change < 0 for change in changes)
+        if abs(net_change) < 1.0 or same_direction < 2:
+            continue
+        latest_row = candidates[-1][2]
+        direction = "افزایش سریع" if net_change > 0 else "افت سریع"
+        key = f"{name}|{candidates[0][0].isoformat()}|{candidates[-1][0].isoformat()}|{round(net_change, 2)}"
+        if latest_row.get("momentum_alert_sent_key") == key:
+            continue
+        alerts.append({
+            "name": name, "direction": direction, "change_pct": round(net_change, 2),
+            "from_price": round(prices[0]), "to_price": round(prices[-1]),
+            "sample_count": len(candidates), "latest_row": latest_row, "key": key,
+        })
+    return alerts
+
+
 def _price_change_text(rows, latest):
     """Compare the latest valid quote with the immediately preceding valid quote."""
     current_price = _comparison_price(latest)
@@ -722,22 +775,37 @@ def main():
 
     deals = collect_actionable_deals(history, now)
     report_lines.extend(_format_deal_candidates(deals))
-
+    momentum = collect_short_term_momentum(history, now)
+    urgent_lines = ["⚠️ هشدار تغییر کوتاه‌مدت قیمت گوشی"]
+    for item in momentum:
+        arrow = "🔺" if item["change_pct"] > 0 else "🔻"
+        urgent_lines.append(
+            f"{arrow} {item['name']}: {item['direction']} {abs(item['change_pct']):.2f}٪ "
+            f"در {item['sample_count']} نمونه؛ از {item['from_price']:,} به {item['to_price']:,} تومان."
+        )
+    urgent_lines.extend(_format_deal_candidates(deals))
     event_name = os.getenv("GITHUB_EVENT_NAME", "")
-    if event_name in {"schedule", "workflow_dispatch"}:
+    # GitHub's 5-minute schedule sends the regular digest only on the :02 run each hour.
+    periodic_report_due = event_name == "schedule" and now.minute <= 4
+    should_send = periodic_report_due or bool(momentum) or bool(deals)
+    if should_send:
         token = os.getenv("TELEGRAM_BOT_TOKEN")
         chat_id = os.getenv("TELEGRAM_CHAT_ID")
         if not token or not chat_id:
-            raise RuntimeError("Scheduled Telegram report requested, but Telegram secrets are unavailable.")
+            raise RuntimeError("Telegram alert/report requested, but Telegram secrets are unavailable.")
+        message = "\n".join(report_lines) if periodic_report_due else "\n".join(urgent_lines)
         response = requests.post(
             f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat_id, "text": "\n".join(report_lines)},
+            json={"chat_id": chat_id, "text": message},
             timeout=20,
         )
         response.raise_for_status()
         if not response.json().get("ok"):
-            raise RuntimeError("Telegram did not confirm the periodic price report.")
+            raise RuntimeError("Telegram did not confirm alert/report delivery.")
         sent_at = now.isoformat()
+        for item in momentum:
+            item["latest_row"]["momentum_alert_sent_key"] = item["key"]
+            item["latest_row"]["momentum_alert_sent_at_iran"] = sent_at
         for candidate in deals:
             for row in reversed(history):
                 if row.get("name") == candidate["name"] and row.get("status") == "ok":
@@ -748,9 +816,9 @@ def main():
                             "price": candidate["price"], "sent_at_iran": sent_at,
                         })
                         break
-        print(f"Sent periodic Telegram report for {len(names)} phone model(s); buy-now signals: {buy_count}.")
+        print(f"Sent {'periodic report' if periodic_report_due else 'actionable alert'}; momentum={len(momentum)}, deals={len(deals)}.")
     else:
-        print(f"Periodic Telegram report skipped for event: {event_name or 'unknown'}.")
+        print(f"No actionable alert; periodic report not due. Event: {event_name or 'unknown'}.")
 
     HISTORY_FILE.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

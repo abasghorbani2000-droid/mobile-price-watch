@@ -60,6 +60,14 @@ class EmallsParsingTests(unittest.TestCase):
         self.assertIsNone(_parse_bonbast_payload({**valid, "usd1": "0"}, now))
         self.assertIsNone(_parse_bonbast_payload({**valid, "last_modified": None}, now))
 
+    def test_bonbast_diagnostic_reports_usd_quote_out_of_range(self):
+        from market_sources import _bonbast_failure_detail
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        payload = {"last_modified": "2026-12-06 15:30:00", "usd1": "125000000"}
+        detail = _bonbast_failure_detail(payload, now)
+        self.assertIn("usd1_out_of_range", detail)
+        self.assertIn("125000000", detail)
+
     def test_bonbast_diagnostic_distinguishes_missing_timestamp(self):
         payload = {"usd1": "125000", "usd2": "124000"}
         stamp = payload.get("last_modified")

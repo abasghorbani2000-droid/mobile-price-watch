@@ -122,7 +122,7 @@ def _parse_emalls_offers(page, product_id):
     return list(unique.values())
 
 
-def fetch_emalls_listings(query, model_terms):
+def fetch_emalls_listings(query, model_terms, excluded_model_terms=None):
     """Find one exact-model Emalls product and return its verified 8/256 shop offers."""
     path = "/" + quote("لیست-قیمت", safe="~-_.%") + "~skey~" + quote(query, safe="~-_.%")
     try:
@@ -149,13 +149,14 @@ def fetch_emalls_listings(query, model_terms):
         rows = data.get("lstsearchresualt", []) if isinstance(data, dict) else []
         search_titles = [_text(row.get("title", "")) for row in rows[:8]]
         terms = [term.lower() for term in model_terms]
+        excluded = [term.lower() for term in (excluded_model_terms or [])]
         candidates = []
         for row in rows:
             product_id = row.get("id")
             title = _digits(row.get("title", "")).lower()
             if not product_id:
                 continue
-            if not all(term in title for term in terms):
+            if not all(term in title for term in terms) or any(term in title for term in excluded):
                 continue
             candidates.append((int(product_id), title))
         for product_id, title in candidates[:3]:
@@ -164,6 +165,10 @@ def fetch_emalls_listings(query, model_terms):
             page_response.raise_for_status()
             page = page_response.text
             if not _capacity_is_exact(page):
+                continue
+            h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S | re.I)
+            page_title = _digits(_text(h1.group(1)) if h1 else "").lower()
+            if not all(term in page_title for term in terms) or any(term in page_title for term in excluded):
                 continue
             offers = _parse_emalls_offers(page, product_id)
             if offers:

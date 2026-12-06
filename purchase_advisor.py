@@ -151,6 +151,120 @@ def _historical_context_text(context):
     return "📚 سابقه قیمت بیرونی معتبر برای این مدل در دسترس نیست."
 
 
+def _jalali_date_to_gregorian(value):
+    """Convert YYYY-MM-DD Jalali date to Gregorian date for freshness checks."""
+    try:
+        jy, jm, jd = (int(part) for part in str(value).split("-"))
+        jy += 1595
+        days = -355668 + 365 * jy + (jy // 33) * 8 + ((jy % 33 + 3) // 4) + jd
+        days += (jm - 1) * 31 if jm < 7 else (jm - 7) * 30 + 186
+        gy = 400 * (days // 146097)
+        days %= 146097
+        if days > 36524:
+            gy += 100 * ((days - 1) // 36524)
+            days = (days - 1) % 36524
+        if days >= 365:
+            gy += 4 * (days // 1461)
+            days %= 1461
+        if days > 365:
+            gy += (days - 1) // 365
+            days = (days - 1) % 365
+        gd = days + 1
+        leap = gy % 4 == 0 and (gy % 100 != 0 or gy % 400 == 0)
+        month_days = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        gm = 1
+        while gm <= 12 and gd > month_days[gm - 1]:
+            gd -= month_days[gm - 1]
+            gm += 1
+        from datetime import date
+        return date(gy, gm, gd)
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+def directional_outlook_for_model(rows, historical, news_signal, now=None):
+    """Produce a simple directional outlook; never turn weak context into a forecast."""
+    now = now or datetime.now(IRAN_TZ)
+    score = 0
+    evidence = []
+    live_points = {}
+    for row in rows:
+        stamp = _record_time(row)
+        price = _comparison_price(row)
+        if stamp is not None and price is not None:
+            live_points[stamp.date()] = price
+    ordered = sorted(live_points.items())
+    live_direction = None
+    if len(ordered) >= 3 and (ordered[-1][0] - ordered[0][0]).days >= 2:
+        first = median(price for _, price in ordered[:min(3, len(ordered))])
+        last = median(price for _, price in ordered[-min(3, len(ordered)):])
+        change = (last - first) / first * 100 if first else 0
+        if change >= 1.5:
+            score += 2
+            live_direction = "up"
+            evidence.append("live")
+        elif change <= -1.5:
+            score -= 2
+            live_direction = "down"
+            evidence.append("live")
+
+    historical_direction = None
+    if historical.get("status") == "benchmark_only" and historical.get("observations", 0) >= 8:
+        end_date = _jalali_date_to_gregorian(historical.get("to_date"))
+        change = historical.get("change_pct", 0)
+        if end_date and 0 <= (now.date() - end_date).days <= 14:
+            if change >= 2:
+                score += 1
+                historical_direction = "up"
+                evidence.append("historical")
+            elif change <= -2:
+                score -= 1
+                historical_direction = "down"
+                evidence.append("historical")
+
+    if news_signal.get("status") == "heuristic_context":
+        if news_signal.get("direction") == "upward_pressure":
+            score += 1
+        elif news_signal.get("direction") == "downward_pressure":
+            score -= 1
+        if news_signal.get("direction") in {"upward_pressure", "downward_pressure"}:
+            evidence.append("news")
+
+    if live_direction:
+        pass
+    elif abs(score) >= 2 and ("historical" in evidence):
+        pass
+    elif abs(score) == 1 and ("historical" in evidence):
+        pass
+    elif abs(score) == 1 and ("live" in evidence):
+        pass
+    else:
+        return {
+            "direction": "unknown", "label": "جهت نامشخص",
+            "symbol": "⚪", "confidence": "پایین",
+        }
+
+    if score >= 2:
+        direction, label, symbol = "up", "احتمال افزایش", "🔴⬆️"
+    elif score <= -2:
+        direction, label, symbol = "down", "احتمال کاهش", "🟢⬇️"
+    elif score > 0:
+        direction, label, symbol = "up", "تمایل به افزایش", "🟠↗️"
+    elif score < 0:
+        direction, label, symbol = "down", "تمایل به کاهش", "🔵↘️"
+    else:
+        direction, label, symbol = "mixed", "روند متناقض", "🟡↔️"
+
+    confidence = "متوسط" if "live" in evidence and ("historical" in evidence or "news" in evidence) else "پایین"
+    return {"direction": direction, "label": label, "symbol": symbol, "confidence": confidence}
+
+
+def _compact_price_line(name, price, outlook, advice):
+    price_text = f"{price:,.0f} تومان" if isinstance(price, (int, float)) else "قیمت مرجع نامشخص"
+    buy_text = "🛒 خرید مناسب" if advice.get("decision") == "buy_now" else "⏳ فعلاً صبر"
+    return f"{outlook['symbol']} {name} | {price_text} | {outlook['label']} | {buy_text}"
+
+
 def _news_pressure_text(signal):
     labels = {
         "upward_pressure": "افزایشی",
@@ -466,21 +580,23 @@ def main():
     now = datetime.now(IRAN_TZ)
     names = sorted(WATCHED_MODEL_NAMES)
     report_lines = [
-        f"📱 پایش قیمت گوشی | {now:%Y-%m-%d %H:%M}",
-        "🟢 خرید مناسب  |  🟡 صبر  |  ⚪ داده ناکافی",
+        f"📱 نتیجه تحلیل قیمت گوشی | {now:%Y-%m-%d %H:%M}",
+        "🔴⬆️ افزایش  |  🟢⬇️ کاهش  |  🟡↔️ متناقض  |  ⚪ نامشخص",
         "",
     ]
     buy_count = 0
+    external_history = load_historical_context()
+    news_signal = classify_news_market_pressure(history, now.astimezone(timezone.utc))
     for name in names:
         rows = [row for row in history if row.get("name") == name]
+        if not rows:
+            continue
+        latest = max(rows, key=lambda row: str(row.get("observed_at_utc") or row.get("observed_at") or ""))
         eligible = [
             row for row in rows
             if row.get("status") == "ok"
             and (row.get("quality_audit") or {}).get("status") in {"passed", "warning"}
         ]
-        if not rows:
-            continue
-        latest = max(rows, key=lambda row: str(row.get("observed_at_utc") or row.get("observed_at") or ""))
         latest_comparison = (latest.get("source_comparison") or {}).get("status")
         latest_usable = (
             latest.get("status") == "ok"
@@ -493,44 +609,20 @@ def main():
         if latest_usable:
             advice = evaluate_purchase(eligible)
         else:
-            advice = {
-                "decision": "insufficient_data",
-                "reason": "آخرین نمونه قیمت معتبر نیست؛ برای جلوگیری از تحلیل قیمت قدیمی، فعلاً تصمیم خرید صادر نمی‌شود.",
-                "forecasts": extended_forecasts(eligible),
-            }
-        latest["purchase_advice"] = advice
-        if advice["decision"] == "buy_now":
-            buy_count += 1
-            status_text = "🟢"
-        elif advice["decision"] == "wait":
-            status_text = "🟡"
-        else:
-            status_text = "⚪"
-        price = advice.get("current_price")
-        price_text = f"{price:,.0f} تومان" if isinstance(price, (int, float)) else "قیمت نامشخص"
-        report_lines.extend([
-            f"{status_text} | {name}",
-            f"💰 {price_text}",
-            _price_change_text(rows, latest),
-            "",
-        ])
-
-    # Headlines remain private analysis inputs; only a high-level pressure label is reportable.
-    external_history = load_historical_context()
-    news_signal = classify_news_market_pressure(history, now.astimezone(timezone.utc))
-    for name in names:
-        rows = [row for row in history if row.get("name") == name]
-        if not rows:
-            continue
-        latest = max(rows, key=lambda row: str(row.get("observed_at_utc") or row.get("observed_at") or ""))
-        advice = latest.get("purchase_advice") or {}
+            advice = {"decision": "insufficient_data"}
         historical = historical_context_for_model(name, external_history)
-        advice["historical_benchmark"] = historical
-        advice["external_market_pressure"] = news_signal
-        latest["purchase_advice"] = advice
-        report_lines.append(f"{name}:")
-        report_lines.append(_historical_context_text(historical))
-        report_lines.append(_news_pressure_text(news_signal))
+        outlook = directional_outlook_for_model(rows, historical, news_signal, now)
+        price = advice.get("current_price")
+        if price is None and latest_usable:
+            price = latest.get("forecast_price") or latest.get("market_median")
+        if advice.get("decision") == "buy_now":
+            buy_count += 1
+        report_lines.append(_compact_price_line(name, price, outlook, advice))
+
+    report_lines.extend([
+        "",
+        "ℹ️ جهت‌ها برآورد احتمالی‌اند؛ ⚪ یعنی شواهد کافی برای پیش‌بینی نیست.",
+    ])
 
     deals = collect_actionable_deals(history, now)
     report_lines.extend(_format_deal_candidates(deals))

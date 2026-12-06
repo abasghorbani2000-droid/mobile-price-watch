@@ -475,7 +475,7 @@ def _parse_bonbast_timestamp(raw):
             return parsed.astimezone(timezone.utc).isoformat()
         except ValueError:
             pass
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%m/%d/%Y %H:%M:%S"):
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%m/%d/%Y %H:%M:%S", "%B %d, %Y %H:%M", "%b %d, %Y %H:%M"):
         try:
             from datetime import timedelta
             parsed = datetime.strptime(value, fmt).replace(tzinfo=timezone(timedelta(hours=3, minutes=30)))

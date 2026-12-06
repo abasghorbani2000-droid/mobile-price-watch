@@ -310,7 +310,7 @@ def get_recent_news_context(history, now_utc, max_age_minutes=15):
     """Reuse a successful GDELT snapshot to avoid duplicate calls and rate limiting."""
     for row in reversed(history):
         context = row.get("news_context")
-        if not isinstance(context, dict) or context.get("triage_version") != 3:
+        if not isinstance(context, dict) or context.get("triage_version") != 4:
             continue
         status = context.get("status")
         if status == "unavailable":

@@ -493,7 +493,7 @@ def main():
             "secondary_market_status": secondary_market.get("status"),
             "secondary_market_quotes": secondary_quotes,
             "secondary_market_comparison_pct": secondary_comparison,
-            "news_context": news_context,
+            "news_context": news_context if phone["name"] == WATCHLIST[0]["name"] else None,
             "usd_toman": fx_quote.get("usd_toman"),
             "fx_provider_timestamp": fx_quote.get("provider_timestamp"),
             "fx_status": fx_quote.get("status"),

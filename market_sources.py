@@ -254,3 +254,173 @@ def fetch_usd_toman():
         "gold_ounce_usd": None, "gold_ounce_timestamp": None,
         "status": "unavailable", "error": "; ".join(errors),
     }
+
+
+def _parse_nerkhara_quote(item, now_utc=None, max_age_hours=6):
+    """Validate NerkhAra's multi-publisher average; preserve provenance and timestamps."""
+    from datetime import datetime, timedelta, timezone
+
+    if not isinstance(item, dict):
+        return None
+    try:
+        value = float(item.get("price"))
+        sources = int(item.get("sources") or 0)
+        spread = float(item.get("spread_pct"))
+    except (TypeError, ValueError):
+        return None
+    unit = str(item.get("unit") or "").upper()
+    if unit not in {"IRT", "USD"} or value <= 0 or sources < 2:
+        return None
+    if item.get("method") != "average" or item.get("stale") is not False:
+        return None
+    if not 0 <= spread <= 5:
+        return None
+    timestamp = item.get("updated_utc")
+    if not timestamp:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        now = now_utc or datetime.now(timezone.utc)
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=timezone.utc)
+        age = (now - parsed.astimezone(timezone.utc)).total_seconds()
+        if age < -300 or age > max_age_hours * 3600:
+            return None
+    except (TypeError, ValueError):
+        return None
+    if unit == "IRT":
+        value /= 1  # IRT is already Toman in NerkhAra's API.
+    return {
+        "value": round(value, 4) if unit == "USD" else int(round(value)),
+        "unit": unit,
+        "timestamp": parsed.astimezone(timezone.utc).isoformat(),
+        "sources": sources,
+        "spread_pct": spread,
+        "method": "average",
+        "stale": False,
+    }
+
+
+def fetch_nerkhara_market():
+    """Fetch multi-publisher corroboration; this overlaps TGJU and is not fully independent."""
+    url = "https://nerkhara.com/api/v1/latest.json"
+    try:
+        response = requests.get(url, headers=HEADERS, timeout=15)
+        response.raise_for_status()
+        payload = response.json()
+        items = payload.get("items", []) if isinstance(payload, dict) else []
+        if not items and isinstance(payload, dict) and isinstance(payload.get("item"), dict):
+            items = [payload["item"]]
+        indexed = {item.get("id"): item for item in items if isinstance(item, dict)}
+        mapping = {"usd": "usd", "gold18": "gold-18k", "aed": "aed", "ounce": "xau"}
+        quotes = {}
+        now = datetime.now(timezone.utc)
+        for key, symbol in mapping.items():
+            parsed = _parse_nerkhara_quote(indexed.get(symbol), now)
+            if parsed:
+                quotes[key] = parsed
+        return {
+            "provider": "NerkhAra",
+            "status": "ok" if quotes else "no_valid_quotes",
+            "generated_utc": payload.get("generated_utc"),
+            "quotes": quotes,
+            "note": "Multi-publisher average includes TGJU and Bonbast; corroboration only, not an independent consensus.",
+            "error": None,
+        }
+    except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+        return {
+            "provider": "NerkhAra", "status": "unavailable", "generated_utc": None,
+            "quotes": {}, "note": "Multi-publisher corroboration unavailable.",
+            "error": str(exc)[:250],
+        }
+
+
+def fetch_gdelt_news():
+    """Fetch recent Iran-related policy/geopolitical coverage; context only, never a price signal."""
+    from datetime import datetime, timezone
+
+    params = {
+        "query": 'Iran (sanctions OR conflict OR war OR attack OR tariff OR customs OR import OR currency OR rial OR "exchange rate" OR "internet shutdown" OR "mobile phone")',
+        "mode": "ArtList",
+        "format": "json",
+        "maxrecords": 50,
+        "timespan": "24h",
+        "sort": "DateDesc",
+    }
+    try:
+        response = requests.get(
+            "https://api.gdeltproject.org/api/v2/doc/doc",
+            params=params,
+            headers=HEADERS,
+            timeout=20,
+        )
+        response.raise_for_status()
+        if "json" not in response.headers.get("Content-Type", "").lower():
+            raise ValueError("GDELT did not return JSON")
+        payload = response.json()
+        rows = payload.get("articles", []) if isinstance(payload, dict) else []
+        high_terms = (
+            "sanction", "war", "military", "attack", "strike", "conflict",
+            "nuclear", "blockade", "internet shutdown", "ban on imports",
+            "تحریم", "جنگ", "حمله", "درگیری", "قطع اینترنت", "ممنوعیت واردات",
+        )
+        medium_terms = (
+            "import", "customs", "tariff", "registration", "mobile phone",
+            "central bank", "rial", "exchange rate", "trade", "regulation",
+            "واردات", "گمرک", "تعرفه", "رجیستری", "موبایل", "بانک مرکزی", "نرخ ارز",
+        )
+        articles, seen = [], set()
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            title = str(row.get("title") or "").strip()
+            url = str(row.get("url") or "").strip()
+            domain = str(row.get("domain") or "").strip().lower()
+            seen_at = str(row.get("seendate") or "").strip()
+            if not title or not url or not domain or not seen_at:
+                continue
+            try:
+                stamp = datetime.strptime(seen_at, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+            age = (datetime.now(timezone.utc) - stamp).total_seconds()
+            if age < -300 or age > 24 * 3600:
+                continue
+            key = (domain, url)
+            if key in seen:
+                continue
+            seen.add(key)
+            text_value = title.lower()
+            if any(term in text_value for term in high_terms):
+                risk = "high_attention"
+            elif any(term in text_value for term in medium_terms):
+                risk = "medium_attention"
+            else:
+                risk = "context"
+            articles.append({
+                "title": title[:240], "url": url, "domain": domain,
+                "seen_at_utc": stamp.isoformat(), "risk": risk,
+                "language": row.get("language"),
+            })
+        articles.sort(key=lambda item: item["seen_at_utc"], reverse=True)
+        return {
+            "provider": "GDELT", "status": "ok",
+            "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
+            "window_hours": 24, "article_count": len(articles),
+            "high_attention_count": sum(x["risk"] == "high_attention" for x in articles),
+            "medium_attention_count": sum(x["risk"] == "medium_attention" for x in articles),
+            "articles": articles[:8],
+            "note": "Headline keyword triage only; not verified facts, sentiment, or a price forecast.",
+            "error": None,
+        }
+    except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+        return {
+            "provider": "GDELT", "status": "unavailable",
+            "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
+            "window_hours": 24, "article_count": 0,
+            "high_attention_count": 0, "medium_attention_count": 0,
+            "articles": [], "note": "News context unavailable; no price impact inferred.",
+            "error": str(exc)[:250],
+        }

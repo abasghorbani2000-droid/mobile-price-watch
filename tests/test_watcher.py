@@ -2,7 +2,7 @@ import unittest
 
 from datetime import datetime, timezone
 
-from watcher import annotate_listing_freshness, extract_listings, summarize_prices
+from watcher import annotate_listing_freshness, extract_listings, summarize_prices, provider_quote_is_fresh
 
 
 class ListingExtractionTests(unittest.TestCase):
@@ -27,6 +27,12 @@ class ListingExtractionTests(unittest.TestCase):
             ("فروشگاه الزهرا (تهران)", 91_480_000),
             ("موبایل جوان (اصفهان)", 89_000_000),
         ])
+
+    def test_macro_quote_timestamp_must_be_recent(self):
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        self.assertTrue(provider_quote_is_fresh("2026-12-06T10:00:00+00:00", now))
+        self.assertFalse(provider_quote_is_fresh("2026-12-05T00:00:00+00:00", now))
+        self.assertFalse(provider_quote_is_fresh(None, now))
 
     def test_recent_explicit_update_is_fresh(self):
         observed = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)

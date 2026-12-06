@@ -51,5 +51,9 @@ def audit_latest_batch(history, expected_names):
     missing = sorted(set(expected_names)-set(latest))
     failed = {n:(r.get("quality_audit") or {}).get("status","missing_audit") for n,r in latest.items()
               if (r.get("quality_audit") or {}).get("status") not in {"passed","warning"}}
+    warning_models = sorted(
+        n for n, r in latest.items()
+        if (r.get("quality_audit") or {}).get("status") == "warning"
+    )
     return {"status":"failed" if missing or failed else "passed","missing_models":missing,
-            "failed_models":failed,"audited_models":sorted(latest)}
+            "failed_models":failed,"warning_models":warning_models,"audited_models":sorted(latest)}

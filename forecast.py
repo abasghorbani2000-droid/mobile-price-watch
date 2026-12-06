@@ -46,21 +46,33 @@ def build_daily_series(records):
         day = _day(item)
         if day is None:
             continue
-        try:
-            fx = float(item["usd_toman"]) if item.get("usd_toman") else None
-        except (TypeError, ValueError):
-            fx = None
-        grouped.setdefault(day, []).append((price, fx))
+        def optional_number(key):
+            try:
+                value = float(item[key]) if item.get(key) else None
+                return value if value and value > 0 else None
+            except (TypeError, ValueError):
+                return None
+
+        grouped.setdefault(day, []).append((
+            price, optional_number("usd_toman"), optional_number("gold18_toman"),
+            optional_number("aed_toman"), optional_number("gold_ounce_usd")
+        ))
 
     series = []
     for day, rows in sorted(grouped.items()):
         prices = [row[0] for row in rows]
-        fx_values = [row[1] for row in rows if row[1] and row[1] > 0]
+        def daily_factor(index):
+            values = [row[index] for row in rows if row[index] and row[index] > 0]
+            return float(median(values)) if values else None
+
         series.append({
             "date": day.isoformat(),
             "day": day,
             "price": float(median(prices)),
-            "usd_toman": float(median(fx_values)) if fx_values else None,
+            "usd_toman": daily_factor(1),
+            "gold18_toman": daily_factor(2),
+            "aed_toman": daily_factor(3),
+            "gold_ounce_usd": daily_factor(4),
         })
     return series
 
@@ -221,3 +233,25 @@ def fx_return_correlation(records):
     vy = sum((y - my) ** 2 for y in ys)
     corr = sum((x - mx) * (y - my) for x, y in pairs) / sqrt(vx * vy) if vx and vy else 0.0
     return {"status": "ok", "samples": len(pairs), "correlation": round(corr, 3)}
+
+
+
+def market_factor_correlations(records):
+    """Correlate daily phone returns with gold and AED returns; require 10 paired changes."""
+    series = build_daily_series(records)
+    results = {}
+    for key in ("gold18_toman", "aed_toman", "gold_ounce_usd"):
+        pairs = []
+        for previous, current in zip(series, series[1:]):
+            old, new = previous.get(key), current.get(key)
+            if old and new and previous["price"] > 0 and current["price"] > 0:
+                pairs.append((current["price"] / previous["price"] - 1, new / old - 1))
+        if len(pairs) < 10:
+            results[key] = {"status": "insufficient_history", "samples": len(pairs), "correlation": None}
+            continue
+        xs, ys = [p[0] for p in pairs], [p[1] for p in pairs]
+        mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+        vx, vy = sum((x - mx) ** 2 for x in xs), sum((y - my) ** 2 for y in ys)
+        corr = sum((x - mx) * (y - my) for x, y in pairs) / sqrt(vx * vy) if vx and vy else 0.0
+        results[key] = {"status": "ok", "samples": len(pairs), "correlation": round(corr, 3)}
+    return results

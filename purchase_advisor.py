@@ -572,8 +572,8 @@ def _format_deal_candidates(candidates):
     lines = ["", "🔥 فرصت قیمت:"]
     for item in candidates:
         lines.append(
-            f"⚡ {item['name']} | {item['price']:,} تومان | "
-            f"{item['discount_pct']:.1f}٪ ارزان‌تر | {item['seller']} | {item['source_url']}"
+            f"⚡ {item['name']} | {_fa_digits(f\"{item['price']:,}\".replace(',', '٬'))} تومان | "
+            f"{_fa_digits(f\"{item['discount_pct']:.1f}\")}٪ ارزان‌تر | {item['seller']} | {item['source_url']}"
         )
     lines.append("⚠️ پیش از خرید، موجودی و شرایط کالا را با فروشنده تأیید کن.")
     return lines

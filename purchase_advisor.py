@@ -110,6 +110,7 @@ def evaluate_purchase(records):
 
 DEAL_DISCOUNT_PCT = 5.0
 DEAL_ALERT_COOLDOWN = timedelta(hours=24)
+MAX_DEAL_SAMPLE_AGE = timedelta(minutes=20)
 
 
 def _seller_offer_rows(listings, source, source_url):
@@ -197,7 +198,7 @@ def collect_actionable_deals(history, now=None):
     for row in history:
         name = row.get("name")
         stamp = _record_time(row)
-        if not name or stamp is None:
+        if not name or stamp is None or not timedelta(0) <= now - stamp <= MAX_DEAL_SAMPLE_AGE:
             continue
         if name not in latest or stamp > _record_time(latest[name]):
             latest[name] = row

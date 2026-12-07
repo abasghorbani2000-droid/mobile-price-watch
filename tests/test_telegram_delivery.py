@@ -1,4 +1,5 @@
 import unittest
+from io import BytesIO
 from unittest.mock import Mock, patch
 
 import requests
@@ -34,6 +35,23 @@ class TelegramDeliveryTests(unittest.TestCase):
 
         self.assertIs(telegram_post("https://api.telegram.org/test"), ok)
         sleep.assert_called_once_with(3.0)
+
+    @patch("telegram_delivery.time.sleep")
+    @patch("telegram_delivery.requests.post")
+    def test_rewinds_chart_stream_before_retry(self, post, sleep):
+        stream = BytesIO(b"chart-bytes")
+        ok = Mock()
+        ok.status_code = 200
+        ok.json.return_value = {"ok": True}
+        post.side_effect = [requests.ConnectionError("reset"), ok]
+
+        telegram_post(
+            "https://api.telegram.org/test",
+            files={"photo": ("chart.png", stream, "image/png")},
+        )
+
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(stream.tell(), len(b"chart-bytes"))
 
     @patch("telegram_delivery.time.sleep")
     @patch("telegram_delivery.requests.post")

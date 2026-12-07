@@ -11,7 +11,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from forecast import forecast_horizons, fx_return_correlation, market_factor_correlations
-from market_sources import fetch_emalls_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news, fetch_bonbast_market
+from market_sources import fetch_emalls_listings, fetch_torob_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news, fetch_bonbast_market
 from quality import audit_record
 
 ROOT = Path(__file__).parent
@@ -572,6 +572,12 @@ def main():
 
         emalls = fetch_emalls_listings(phone.get("emalls_query", phone["name"]), phone.get("emalls_model_terms", []), phone.get("emalls_exclude_terms", []))
         emalls_listings = emalls.get("listings", [])
+        torob = fetch_torob_listings(
+            phone.get("torob_query", phone.get("emalls_query", phone["name"])),
+            phone.get("emalls_model_terms", []),
+            phone.get("emalls_exclude_terms", []),
+        )
+        torob_listings = torob.get("listings", [])
         # Emalls currently exposes no reliable per-offer update timestamp in the parsed offer data.
         # Keep these offers visible, but do not use undated offers in the market median.
         emalls_listings = [
@@ -623,13 +629,25 @@ def main():
             "unique_sellers": unique_sellers,
             "raw_unique_sellers": len({x.get("seller") for x in listings if x.get("seller")}),
             "market_median": market_median,
-            "best_fresh_offer": best_fresh_mobile_offer(listings, phone["url"]),
+            "best_fresh_offer": best_fresh_mobile_offer(listings + torob_listings, phone["url"]),
             "fresh_min_price": min((item["price"] for item in listings
                                     if item.get("freshness_status") == "fresh"
                                     and item.get("capacity") == "8/256"
                                     and isinstance(item.get("age_hours"), (int, float))
                                     and 0 <= item["age_hours"] <= MAX_LISTING_AGE_HOURS), default=None),
             "verified_reference_quote": verified_reference,
+            "torob": {
+                "status": torob.get("status"),
+                "product_id": torob.get("product_id"),
+                "product_title": torob.get("product_title"),
+                "product_url": torob.get("product_url"),
+                "search_titles": torob.get("search_titles", []),
+                "listings": torob_listings,
+                "fresh_count": sum(x.get("freshness_status") == "fresh" for x in torob_listings),
+                "stale_count": sum(x.get("freshness_status") == "stale" for x in torob_listings),
+                "unknown_count": sum(x.get("freshness_status") == "unknown" for x in torob_listings),
+                "error": torob.get("error"),
+            },
             "emalls": {
                 "status": emalls.get("status"),
                 "product_id": emalls.get("product_id"),
@@ -715,6 +733,18 @@ def main():
             report.append(analyze(phone["name"], record, previous_records, now_iran))
             if consensus_median is not None:
                 report.append(f"قیمت توافقی دو منبع: {consensus_median:,.0f} تومان (میانه دو منبع مستقل).")
+        if torob_listings:
+            torob_fresh = sum(x.get("freshness_status") == "fresh" for x in torob_listings)
+            torob_unknown = sum(x.get("freshness_status") == "unknown" for x in torob_listings)
+            torob_lowest = min(torob_listings, key=lambda x: x["price"])
+            report.append(
+                f"ترب: {len(torob_listings)} پیشنهاد از {len({x['seller'] for x in torob_listings})} فروشنده؛ "
+                f"کمترین {torob_lowest['price']:,.0f} تومان؛ تازه: {torob_fresh}، زمان نامشخص: {torob_unknown}. "
+                f"محصول: {torob.get('product_url') or 'لینک در دسترس نیست'}"
+            )
+        else:
+            report.append(f"ترب: پیشنهاد تأییدشده‌ای دریافت نشد ({torob.get('status')})." +
+                          (f" علت: {torob.get('error')}" if torob.get("error") else ""))
         if emalls_median:
             report.append(f"ایمالز: میانه {emalls_median:,.0f} تومان از {emalls_unique_sellers} فروشنده؛ وضعیت مقایسه: {source_comparison_status}.")
         elif emalls_listings:

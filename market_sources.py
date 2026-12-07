@@ -562,10 +562,12 @@ def _digikala_mcp_offers(seller_doc, details_doc, card=None, now_utc=None):
     def add_offer(seller_name, raw_price, in_stock=None, warranty=None, grade=None,
                   trusted=None, official=None):
         price = _number(raw_price)
+        if isinstance(seller_name, dict):
+            seller_name = seller_name.get("name") or seller_name.get("title") or seller_name.get("title_fa")
         seller = _text(seller_name or "فروشنده ثبت‌شده در دیجی‌کالا")
         if not price or not MIN_PRICE <= price <= MAX_PRICE:
             return
-        if in_stock is False or in_stock == 0:
+        if in_stock is False or in_stock == 0 or str(in_stock).strip().lower() in {"false", "0", "ناموجود", "out of stock"}:
             return
         offers.append({
             "seller": seller, "price": price, "source": "digikala",
@@ -584,11 +586,11 @@ def _digikala_mcp_offers(seller_doc, details_doc, card=None, now_utc=None):
             continue
         seller_info = seller_row.get("seller") or {}
         if isinstance(seller_info, dict):
-            seller_name = seller_row.get("name") or seller_info.get("name") or seller_info.get("title")
+            seller_name = seller_row.get("name") or seller_row.get("seller_name") or seller_info.get("name") or seller_info.get("title")
         else:
-            seller_name = seller_row.get("name") or seller_info
+            seller_name = seller_row.get("name") or seller_row.get("seller_name") or seller_info
         in_stock_count = seller_row.get("in_stock_offers")
-        if in_stock_count == 0:
+        if in_stock_count is not None and _number(in_stock_count) == 0:
             continue
         seller_offers = seller_row.get("offers")
         if isinstance(seller_offers, list) and seller_offers:
@@ -627,7 +629,7 @@ def _digikala_mcp_offers(seller_doc, details_doc, card=None, now_utc=None):
     if isinstance(cheaper, dict):
         add_offer(cheaper.get("seller"), cheaper.get("price_toman"), True, cheaper.get("warranty"))
 
-    if not offers:
+    if not offers and not rows:
         seller_info = details_doc.get("seller") or {}
         if isinstance(seller_info, dict):
             seller_name = seller_info.get("name") or seller_info.get("title")

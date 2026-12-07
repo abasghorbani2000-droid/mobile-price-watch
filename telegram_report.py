@@ -28,13 +28,62 @@ def record_time(record):
         return None
 
 
+def source_comparison_status(record):
+    comparison = record.get("source_comparison") or {}
+    status = comparison.get("status") if isinstance(comparison, dict) else None
+    return status or record.get("source_comparison_status")
+
+
 def valid_price(record):
+    if record.get("status") not in {"ok", None, "quality_rejected"}:
+        return None
     if record.get("status") == "quality_rejected":
         return None
     if (record.get("quality_audit") or {}).get("status") == "rejected":
         return None
-    value = record.get("consensus_median") or record.get("market_median")
-    return value if isinstance(value, (int, float)) and value > 0 else None
+
+    comparison_status = source_comparison_status(record)
+    if comparison_status in {"divergence", "model_mismatch_quarantined", "unavailable"}:
+        return None
+    if comparison_status == "agree":
+        value = record.get("consensus_median")
+    elif comparison_status == "mobile_ir_only":
+        value = record.get("market_median")
+    elif comparison_status == "emalls_only":
+        value = record.get("emalls_median")
+    elif comparison_status is None:
+        # Legacy records are usable only when they explicitly contain a consensus.
+        value = record.get("consensus_median")
+    else:
+        return None
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        return None
+    return value
+
+
+def price_source_note(record):
+    comparison_status = source_comparison_status(record)
+    if comparison_status == "agree":
+        return "🟢 اعتبار قیمت: توافق دو منبع"
+    if comparison_status == "mobile_ir_only":
+        return "⚠️ قیمت تک‌منبعی از mobile.ir؛ پیش از خرید موجودی و قیمت نهایی را بررسی کن"
+    if comparison_status == "emalls_only":
+        return "⚠️ قیمت تک‌منبعی از ایمالز؛ پیش از خرید موجودی و قیمت نهایی را بررسی کن"
+    return "🟢 اعتبار قیمت: توافق ثبت‌شده در سابقه"
+
+
+def price_unavailable_note(record):
+    comparison_status = source_comparison_status(record)
+    if comparison_status == "divergence":
+        return "⚠️ اختلاف منابع بیش از ۸٪ است؛ قیمت مرجع عمداً اعلام نمی‌شود"
+    if comparison_status == "model_mismatch_quarantined":
+        return "⚠️ احتمال مغایرت مدل یا ظرفیت؛ این قیمت از تحلیل کنار گذاشته شد"
+    if comparison_status == "unavailable":
+        return "⚪ در این نوبت منبع معتبر قابل استفاده نبود"
+    if (record.get("quality_audit") or {}).get("status") == "rejected":
+        return "⚠️ نمونه در کنترل کیفیت رد شده است"
+    return "⚪ قیمت معتبر و قابل اتکا در دسترس نیست"
 
 
 def daily_baseline(records, current_time):
@@ -92,11 +141,13 @@ def build_message(history):
         lines.append(name)  # Keep model names in their original English form.
         price = valid_price(row)
         if price is None:
-            lines.append("💰 قیمت معتبر: در دسترس نیست")
+            lines.append("💰 قیمت مرجع: اعلام نشد")
+            lines.append(price_unavailable_note(row))
             lines.append("📊 روند: ⚪ نامشخص")
-            lines.append("🛒 تصمیم: فعلاً اطلاعات کافی نیست")
+            lines.append("🛒 تصمیم: تا روشن‌شدن اعتبار قیمت، تصمیم خرید صادر نمی‌شود")
         else:
             lines.append(f"💰 قیمت فعلی: {fa_number(f'{price:,.0f}').replace(',', '٬')} تومان")
+            lines.append(price_source_note(row))
             previous = [item for item in history if item.get("name") == name]
             baseline, days = daily_baseline(previous, record_time(row))
             label, detail = direction(price, baseline)

@@ -108,14 +108,44 @@ Sep 2026
             "HONOR X7d 5G Smartphone, 8GB RAM 256GB ROM Amazon Price AED 999"
         ))
 
-    def test_iran_series_uses_daily_market_median_in_usd(self):
+    def test_iran_series_uses_quality_screened_consensus_and_daily_median(self):
         rows = [
-            {"observed_at_iran": "2026-12-01T10:00:00+03:30", "market_median": 90_000_000, "usd_toman": 900_000},
-            {"observed_at_iran": "2026-12-01T12:00:00+03:30", "market_median": 92_000_000, "usd_toman": 920_000},
+            {"observed_at_iran": "2026-12-01T10:00:00+03:30", "market_median": 90_000_000,
+             "emalls_median": 110_000_000, "consensus_median": 100_000_000, "usd_toman": 1_000_000,
+             "status": "ok", "source_comparison": {"status": "agree"}},
+            {"observed_at_iran": "2026-12-01T12:00:00+03:30", "market_median": 92_000_000,
+             "usd_toman": 920_000, "status": "ok", "source_comparison": {"status": "mobile_ir_only"}},
+            {"observed_at_iran": "2026-12-01T13:00:00+03:30", "market_median": 10_000_000,
+             "usd_toman": 100_000, "status": "ok", "source_comparison": {"status": "divergence"}},
+            {"observed_at_iran": "2026-12-01T14:00:00+03:30", "market_median": 10_000_000,
+             "usd_toman": 100_000, "status": "quality_rejected"},
+            {"observed_at_iran": "2026-12-01T15:00:00+03:30", "market_median": 10_000_000,
+             "usd_toman": 100_000, "status": "insufficient_sellers"},
         ]
         series = build_iran_usd_series(rows)
         self.assertEqual(len(series), 1)
         self.assertEqual(series[0]["price_usd"], 100)
+
+    def test_insufficient_pairing_reports_observation_and_lag_counts(self):
+        start = date(2026, 1, 1)
+        iran = [
+            {"date": (start + timedelta(days=index)).isoformat(), "price_usd": 100 + index}
+            for index in range(8)
+        ]
+        global_prices = [
+            {"date": (start + timedelta(days=index * 7)).isoformat(), "price_usd": 200 + index * 2}
+            for index in range(8)
+        ]
+        result = correlate_international_prices(
+            iran, global_prices, min_samples=6
+        )
+        self.assertEqual(result["status"], "insufficient_history")
+        self.assertEqual(result["iran_points"], 8)
+        self.assertEqual(result["international_points"], 8)
+        self.assertEqual(result["required_train_samples"], 6)
+        self.assertEqual(result["required_holdout_samples"], 4)
+        self.assertTrue(result["paired_samples_by_lag"])
+        self.assertGreater(result["samples"], 0)
 
 
     def test_stale_international_history_cannot_influence_decision(self):

@@ -9,6 +9,7 @@ import json
 import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from statistics import median
 
 import requests
 from bs4 import BeautifulSoup
@@ -80,9 +81,29 @@ def _nearest(values, target, tolerance_days=1):
 
 
 def build_iran_usd_series(records):
-    """Build one daily Iranian market-median observation in USD per model."""
+    """Build one daily quality-screened Iranian market observation in USD per model."""
     daily = {}
     for row in records or []:
+        if row.get("status") not in {"ok", None}:
+            continue
+        if (row.get("quality_audit") or {}).get("status") == "rejected":
+            continue
+        comparison = row.get("source_comparison") or {}
+        comparison_status = comparison.get("status") or row.get("source_comparison_status")
+        if comparison_status in {"divergence", "model_mismatch_quarantined", "unavailable"}:
+            continue
+
+        if comparison_status == "agree":
+            price = row.get("consensus_median")
+        elif comparison_status == "emalls_only":
+            price = row.get("emalls_median")
+        elif comparison_status == "mobile_ir_only":
+            price = row.get("market_median")
+        else:
+            # Older records without source-comparison metadata are retained only
+            # when they are otherwise successful and contain a market median.
+            price = row.get("market_median")
+
         stamp = row.get("observed_at_iran") or row.get("observed_at_utc") or row.get("observed_at")
         try:
             parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
@@ -91,52 +112,78 @@ def build_iran_usd_series(records):
             day = parsed.date()
         except (TypeError, ValueError):
             continue
-        price, fx = row.get("market_median"), row.get("usd_toman")
-        if not isinstance(price, (int, float)) or price <= 0 or not isinstance(fx, (int, float)) or fx <= 0:
+        fx = row.get("usd_toman")
+        if (isinstance(price, bool) or not isinstance(price, (int, float)) or price <= 0
+                or isinstance(fx, bool) or not isinstance(fx, (int, float)) or fx <= 0):
             continue
         daily.setdefault(day, []).append(float(price) / float(fx))
-    return [{"date": day.isoformat(), "price_usd": sum(values) / len(values)}
+    return [{"date": day.isoformat(), "price_usd": median(values)}
             for day, values in sorted(daily.items())]
 
 
 def correlate_international_prices(iran_series, international_series, max_lag_days=14, min_samples=8, as_of=None):
-    """Choose a lag on the first 70% of returns and validate it on the final 30%.
+    """Select a lag on training returns and validate it on a chronological holdout.
 
-    For monthly external data, use 15-day endpoint tolerance and 30-day lag steps.
-    For daily data, use one-day tolerance and test each lag day. Missing values are
-    never interpolated or forward-filled.
+    Weekly series test 0/7/14-day lags; monthly series test 0/30/60-day lags.
+    Missing observations are never interpolated or forward-filled. Insufficient
+    results include point and pairing counts so a short history is diagnosable.
     """
     iran = {}
     for item in iran_series or []:
         day = _parse_day(item.get("date"))
         price = item.get("price_usd")
-        if day and isinstance(price, (int, float)) and price > 0:
+        if day and isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
             iran[day] = float(price)
-    global_points = []
+    global_by_day = {}
     for item in international_series or []:
         day = _parse_day(item.get("date"))
         price = item.get("price_usd")
-        if day and isinstance(price, (int, float)) and price > 0:
-            global_points.append((day, float(price)))
-    global_points.sort()
-    if as_of is not None and iran and global_points:
+        if day and isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
+            global_by_day[day] = float(price)
+    global_points = sorted(global_by_day.items())
+
+    required_train = max(6, min_samples)
+    required_holdout = 4
+
+    def insufficient(status, note, pair_counts=None):
+        pair_counts = pair_counts or {}
+        counts = {str(lag): count for lag, count in pair_counts.items()}
+        return {
+            "status": status,
+            "samples": max(pair_counts.values(), default=0),
+            "best_lag_days": None,
+            "correlation": None,
+            "validated_for_decision": False,
+            "iran_points": len(iran),
+            "international_points": len(global_points),
+            "paired_samples_by_lag": counts,
+            "required_train_samples": required_train,
+            "required_holdout_samples": required_holdout,
+            "note": note,
+        }
+
+    if as_of is not None and iran and len(global_points) >= 2:
         reference_day = as_of if isinstance(as_of, date) else _parse_day(as_of)
         if reference_day:
-            intervals_for_freshness = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
+            intervals_for_freshness = [
+                (b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])
+            ]
             median_interval = sorted(intervals_for_freshness)[len(intervals_for_freshness) // 2] if intervals_for_freshness else 0
             monthly_for_freshness = median_interval >= 20
             weekly_for_freshness = 5 <= median_interval < 20
             global_max_age = 60 if monthly_for_freshness else (14 if weekly_for_freshness else 10)
             if (reference_day - global_points[-1][0]).days > global_max_age:
-                return {"status": "stale_international_history", "samples": 0,
-                        "best_lag_days": None, "correlation": None, "validated_for_decision": False}
+                return insufficient("stale_international_history", "International history is older than its freshness limit.")
             iran_max_age = 14 if (monthly_for_freshness or weekly_for_freshness) else 3
             if (reference_day - max(iran)).days > iran_max_age:
-                return {"status": "stale_iran_history", "samples": 0,
-                        "best_lag_days": None, "correlation": None, "validated_for_decision": False}
+                return insufficient("stale_iran_history", "Iranian history is older than its freshness limit.")
+
     if len(iran) < 2 or len(global_points) < min_samples + 1:
-        return {"status": "insufficient_history", "samples": 0, "best_lag_days": None,
-                "correlation": None, "validated_for_decision": False}
+        return insufficient(
+            "insufficient_history",
+            "Not enough dated observations before lag pairing and holdout validation.",
+        )
+
     intervals = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
     median_interval = sorted(intervals)[len(intervals) // 2] if intervals else 0
     monthly = median_interval >= 20
@@ -144,6 +191,7 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
     tolerance = 15 if monthly else (4 if weekly else 1)
     lag_values = [0, 30, 60] if monthly else ([0, 7, 14] if weekly else list(range(max_lag_days + 1)))
     candidates = []
+    pair_counts = {}
     for lag in lag_values:
         pairs = []
         for (old_day, old_global), (new_day, new_global) in zip(global_points, global_points[1:]):
@@ -154,9 +202,10 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
             if old_local is None or new_local is None or old_local <= 0:
                 continue
             pairs.append((new_day, new_global / old_global - 1, new_local / old_local - 1))
+        pair_counts[lag] = len(pairs)
         train_count = int(len(pairs) * 0.7)
         train, test = pairs[:train_count], pairs[train_count:]
-        if len(train) < max(6, min_samples) or len(test) < 4:
+        if len(train) < required_train or len(test) < required_holdout:
             continue
         train_corr = _pearson([(x, y) for _, x, y in train])
         test_corr = _pearson([(x, y) for _, x, y in test])
@@ -171,9 +220,12 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
             "pass_through_beta": round(beta, 3) if beta is not None else None,
         })
     if not candidates:
-        return {"status": "insufficient_history", "samples": 0, "best_lag_days": None,
-                "correlation": None, "validated_for_decision": False,
-                "note": "Not enough paired observations for chronological holdout validation."}
+        return insufficient(
+            "insufficient_history",
+            "Not enough paired observations for the required chronological holdout.",
+            pair_counts,
+        )
+
     best = max(candidates, key=lambda item: (item["correlation"], item["samples"], -item["lag_days"]))
     holdout = best["holdout_correlation"]
     validated = bool(
@@ -190,6 +242,9 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         "validated_for_decision": validated, "international_trend_pct": round(trend, 2) if trend is not None else None,
         "relationship": "validated_positive" if validated else "not_validated",
         "lags_tested": candidates, "monthly_source": monthly,
+        "iran_points": len(iran), "international_points": len(global_points),
+        "paired_samples_by_lag": {str(lag): count for lag, count in pair_counts.items()},
+        "required_train_samples": required_train, "required_holdout_samples": required_holdout,
         "note": "Correlation is not causation. Decision use requires positive chronological holdout validation.",
     }
 

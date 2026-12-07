@@ -61,5 +61,17 @@ class BenchmarkReportTests(unittest.TestCase):
         self.assertEqual(item["international_benchmark_decision_note"].startswith("Single-marketplace"), True)
 
 
+    def test_latest_divergence_does_not_fall_back_to_an_older_quote(self):
+        history = [
+            {"name": "A", "status": "ok", "quality_audit": {"status": "passed"},
+             "market_median": 80_000_000, "source_comparison": {"status": "mobile_ir_only"},
+             "observed_at_utc": "2026-12-01T10:00:00Z"},
+            {"name": "A", "status": "ok", "quality_audit": {"status": "warning"},
+             "market_median": 60_000_000, "forecast_price": 60_000_000,
+             "source_comparison": {"status": "divergence"},
+             "observed_at_utc": "2026-12-02T10:00:00Z"},
+        ]
+        self.assertEqual(latest_market_prices(history), {})
+
 if __name__ == "__main__":
     unittest.main()

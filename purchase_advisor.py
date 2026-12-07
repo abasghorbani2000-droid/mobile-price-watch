@@ -1021,7 +1021,22 @@ def main():
                 if offer_age_now < -0.1 or offer_age_now > 48:
                     best_offer = None
                 else:
-                    best_offer = {**best_offer, "age_hours": round(max(0, offer_age_now), 1)}
+                    refreshed_others = []
+                    for other in best_offer.get("other_offers", []):
+                        try:
+                            other_stamp = datetime.fromisoformat(str(other.get("updated_at_utc")).replace("Z", "+00:00"))
+                            if other_stamp.tzinfo is None:
+                                other_stamp = other_stamp.replace(tzinfo=timezone.utc)
+                            other_age = (now.astimezone(timezone.utc) - other_stamp.astimezone(timezone.utc)).total_seconds() / 3600
+                            if 0 <= other_age <= 48:
+                                refreshed_others.append({**other, "age_hours": round(other_age, 1)})
+                        except (TypeError, ValueError):
+                            continue
+                    best_offer = {
+                        **best_offer,
+                        "age_hours": round(max(0, offer_age_now), 1),
+                        "other_offers": refreshed_others,
+                    }
             except (TypeError, ValueError):
                 best_offer = None
         advice = evaluate_purchase(eligible) if eligible else {"decision": "insufficient_data"}
@@ -1034,12 +1049,13 @@ def main():
         live_source_urls = []
         if latest_live:
             comparison_status = (latest_live.get("source_comparison") or {}).get("status")
+            torob_product_url = (latest_live.get("torob") or {}).get("product_url")
             if comparison_status == "agree":
-                live_source_urls = [latest_live.get("url"), (latest_live.get("emalls") or {}).get("url")]
+                live_source_urls = [latest_live.get("url"), (latest_live.get("emalls") or {}).get("url"), torob_product_url]
             elif comparison_status == "emalls_only":
-                live_source_urls = [(latest_live.get("emalls") or {}).get("url")]
+                live_source_urls = [(latest_live.get("emalls") or {}).get("url"), torob_product_url]
             else:
-                live_source_urls = [latest_live.get("url")]
+                live_source_urls = [latest_live.get("url"), torob_product_url]
         model_sections.append((name, _format_model_block(
             name, live_price, external_price, outlook, advice, live_source_urls, best_offer
         )))

@@ -1,6 +1,7 @@
 """Conservative purchase-timing advisor and actionable Telegram alerts."""
 import json
 import os
+from io import BytesIO
 from html import escape
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -9,6 +10,10 @@ from zoneinfo import ZoneInfo
 from urllib.parse import urlparse
 
 import requests
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.dates as mdates
+import matplotlib.pyplot as plt
 from forecast import build_daily_series, _walk_forward, _fit, _predict, _mape, _mae, _percentile
 from external_history import load_external_history
 
@@ -741,6 +746,69 @@ def _format_alert(name, advice):
     )
 
 
+def build_price_trend_chart(history, model_name):
+    """Render a daily-median price trend from verified observations only."""
+    daily_prices = {}
+    for row in history:
+        if row.get("name") != model_name or row.get("status") != "ok":
+            continue
+        if (row.get("quality_audit") or {}).get("status") not in {"passed", "warning"}:
+            continue
+        stamp = _record_time(row)
+        price = _comparison_price(row)
+        if stamp is None or price is None:
+            continue
+        daily_prices.setdefault(stamp.date(), []).append(price)
+
+    if not daily_prices:
+        return None
+
+    dates = sorted(daily_prices)
+    prices_millions = [median(daily_prices[day]) / 1_000_000 for day in dates]
+    fig, ax = plt.subplots(figsize=(9, 4.5), dpi=160)
+    ax.plot(dates, prices_millions, color="#1769aa", linewidth=2.4,
+            marker="o", markersize=5)
+    ax.set_title(model_name, fontsize=13, pad=14)
+    ax.set_xlabel("Date (YYYY-MM-DD)", fontsize=10)
+    ax.set_ylabel("Daily median price (million Toman)", fontsize=10)
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=3, maxticks=8))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
+    ax.grid(True, linestyle="--", alpha=0.35)
+    ax.margins(x=0.04, y=0.12)
+    fig.autofmt_xdate(rotation=30, ha="right")
+    fig.tight_layout()
+    output = BytesIO()
+    fig.savefig(output, format="png", bbox_inches="tight")
+    plt.close(fig)
+    output.seek(0)
+    return output
+
+
+def _send_telegram_message(token, chat_id, message):
+    response = requests.post(
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        json={"chat_id": chat_id, "text": message, "parse_mode": "HTML",
+              "disable_web_page_preview": True},
+        timeout=20,
+    )
+    response.raise_for_status()
+    if not response.json().get("ok"):
+        raise RuntimeError("Telegram did not confirm message delivery.")
+
+
+def _send_telegram_chart(token, chat_id, model_name, chart):
+    response = requests.post(
+        f"https://api.telegram.org/bot{token}/sendPhoto",
+        data={"chat_id": chat_id,
+              "caption": f"نمودار تغییرات قیمت {model_name}؛ میانه روزانه، میلیون تومان"},
+        files={"photo": ("price-trend.png", chart, "image/png")},
+        timeout=40,
+    )
+    response.raise_for_status()
+    if not response.json().get("ok"):
+        raise RuntimeError(f"Telegram did not confirm chart delivery for {model_name}.")
+
+
 def periodic_report_is_due(history, event_name, now):
     """Send one routine digest per hour, independent of GitHub queue delays."""
     if event_name not in {"schedule", "push", "workflow_dispatch"}:
@@ -776,7 +844,7 @@ def main():
         "🔴⬆️ افزایش  |  🟢⬇️ کاهش  |  🟡↔️ متناقض  |  ⚪ نامشخص",
         "",
     ]
-    buy_count = 0
+    model_sections = []
     external_history = load_historical_context()
     news_signal = classify_news_market_pressure(history, now.astimezone(timezone.utc))
     for name in names:
@@ -800,8 +868,6 @@ def main():
         external_price = _external_price_reference(name, external_history)
         if live_price is None and external_price is None:
             raise RuntimeError(f"No verified price source for {name}; refusing to send an incomplete report.")
-        if advice.get("decision") == "buy_now":
-            buy_count += 1
         live_source_urls = []
         if latest_live:
             comparison_status = (latest_live.get("source_comparison") or {}).get("status")
@@ -811,10 +877,9 @@ def main():
                 live_source_urls = [(latest_live.get("emalls") or {}).get("url")]
             else:
                 live_source_urls = [latest_live.get("url")]
-        report_lines.extend(_format_model_block(
+        model_sections.append((name, _format_model_block(
             name, live_price, external_price, outlook, advice, live_source_urls
-        ))
-        report_lines.extend(["", ""])
+        )))
 
     report_lines.extend([
         "",
@@ -841,15 +906,28 @@ def main():
         chat_id = os.getenv("TELEGRAM_CHAT_ID")
         if not token or not chat_id:
             raise RuntimeError("Telegram alert/report requested, but Telegram secrets are unavailable.")
-        message = "\n".join(report_lines) if periodic_report_due else "\n".join(urgent_lines)
-        response = requests.post(
-            f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat_id, "text": message, "parse_mode": "HTML", "disable_web_page_preview": True},
-            timeout=20,
-        )
-        response.raise_for_status()
-        if not response.json().get("ok"):
-            raise RuntimeError("Telegram did not confirm alert/report delivery.")
+        if periodic_report_due:
+            # Send each model's text immediately followed by its own chart.
+            _send_telegram_message(token, chat_id, "\\n".join(report_lines[:4]))
+            for model_name, model_lines in model_sections:
+                _send_telegram_message(token, chat_id, "\\n".join(model_lines))
+                chart = build_price_trend_chart(history, model_name)
+                if chart is None:
+                    _send_telegram_message(
+                        token, chat_id,
+                        f"📉 نمودار {model_name}: هنوز سابقه قیمت معتبر برای رسم وجود ندارد."
+                    )
+                else:
+                    _send_telegram_chart(token, chat_id, model_name, chart)
+            footer = [
+                "ℹ️ نمودار بر پایه میانه روزانه قیمت‌های معتبر 8/256 رسم شده است؛ "
+                "روزهای فاقد قیمت معتبر در نمودار وارد نشده‌اند.",
+                "قیمت تاریخی جایگزین قیمت لحظه‌ای نیست و جهت‌ها برآورد احتمالی‌اند.",
+            ]
+            footer.extend(_format_deal_candidates(deals))
+            _send_telegram_message(token, chat_id, "\\n".join(footer))
+        else:
+            _send_telegram_message(token, chat_id, "\\n".join(urgent_lines))
         sent_at = now.isoformat()
         if periodic_report_due and history:
             # This row was added by the current sampling run, so the history merge keeps the marker.

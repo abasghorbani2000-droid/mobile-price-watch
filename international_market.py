@@ -21,6 +21,14 @@ SOURCES = {
         "url": "https://prices.nedostavka.net/en/product/6932554429034",
         "kind": "monthly_chf",
         "currency": "CHF",
+        "bootstrap_series": [
+            ["2025-11-30", 255.49], ["2025-12-31", 255.49],
+            ["2026-01-31", 255.49], ["2026-02-28", 255.49],
+            ["2026-03-31", 255.49], ["2026-04-30", 255.49],
+            ["2026-05-31", 255.49], ["2026-06-30", 255.49],
+            ["2026-07-31", 255.49], ["2026-08-31", 248.19],
+            ["2026-09-30", 248.19], ["2026-10-31", 248.19],
+        ],
     },
     "Xiaomi Redmi Note 15 4G 8/256": {
         "source_id": "hoteudeals_eu",
@@ -35,10 +43,10 @@ SOURCES = {
         "currency": "EUR",
     },
     "Honor X7d 4G 8/256": {
-        "source_id": "brandat_amazon_ae",
-        "url": "https://www.brandatoutlet.com/product/B0FQJ5ZXYN",
-        "kind": "brandat_aed",
-        "currency": "AED",
+        "source_id": "rakhys_sa",
+        "url": "https://rakhys.com/en/products/honor-x7d-4g-256gb-8gb-ram-meteor-silver-01KF9KMZBQXBMD43SPTMM8DAGW",
+        "kind": "rakhys_sar",
+        "currency": "SAR",
     },
 }
 MONTHS = {name.lower(): number for number, name in enumerate(calendar.month_abbr) if name}
@@ -240,6 +248,111 @@ def parse_hoteudeals_exact_offer(text):
             if 50 <= price <= 1500:
                 prices.append(price)
     return min(prices) if prices else None
+
+
+def parse_rakhys_history(text):
+    """Parse dated low/current price snapshots for exact Honor X7d 4G 8/256 in SAR."""
+    value = str(text)
+    if not re.search(r"Honor X7d - 4G - 256GB - 8GB RAM", value, re.I):
+        return []
+    rows = []
+    patterns = [
+        (r"Lowest Price \(Last 6 months\)\s+([\d,.]+)\s+Extra\s*-\s*(20\d{2}/\d{2}/\d{2})", "six_month_low"),
+        (r"Lowest Price Now\s+([\d,.]+)\s+Jarir\s*-\s*(20\d{2}/\d{2}/\d{2})", "latest_listed_low"),
+    ]
+    for pattern, metric in patterns:
+        match = re.search(pattern, value, re.I | re.S)
+        if not match:
+            continue
+        price, day_text = match.groups()
+        try:
+            day = date.fromisoformat(day_text.replace("/", "-"))
+            amount = float(price.replace(",", ""))
+        except (ValueError, TypeError):
+            continue
+        if 100 <= amount <= 3000:
+            rows.append({"date": day.isoformat(), "price_source": amount,
+                         "currency": "SAR", "metric": metric})
+    return rows
+
+
+def jalali_to_gregorian(value):
+    """Convert YYYY-MM-DD Jalali dates used in local price archives to Gregorian."""
+    try:
+        jy, jm, jd = [int(part) for part in str(value).replace("/", "-").split("-")]
+        if not (1 <= jm <= 12 and 1 <= jd <= 31):
+            return None
+        jy += 1595
+        days = -355668 + 365 * jy + (jy // 33) * 8 + ((jy % 33 + 3) // 4) + jd
+        days += (jm - 1) * 31 if jm <= 6 else (jm - 7) * 30 + 186
+        gy = 400 * (days // 146097)
+        days %= 146097
+        if days > 36524:
+            gy += 100 * ((days - 1) // 36524)
+            days = (days - 1) % 36524
+            if days >= 365:
+                days += 1
+        gy += 4 * (days // 1461)
+        days %= 1461
+        if days > 365:
+            gy += (days - 1) // 365
+            days = (days - 1) % 365
+        gd = days + 1
+        leap = (gy % 4 == 0 and gy % 100 != 0) or gy % 400 == 0
+        month_days = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        gm = 1
+        while gm <= 12 and gd > month_days[gm - 1]:
+            gd -= month_days[gm - 1]
+            gm += 1
+        return date(gy, gm, gd) if gm <= 12 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def build_iran_benchmark_usd_series(external_history, fx_series, name):
+    """Convert verified historical Iran product snapshots to USD using same-day free-market FX.
+
+    This is an explicitly single-marketplace benchmark, not a market-wide median.
+    FX matching is limited to the same date or one adjacent calendar day.
+    """
+    product = next((item for item in (external_history or {}).get("products", [])
+                    if item.get("watchlist_name") == name and item.get("capacity") == "8/256"), None)
+    if not product:
+        return []
+    fx = {}
+    for item in fx_series or []:
+        day = _parse_day(item.get("date"))
+        rate = item.get("price_toman")
+        if day and isinstance(rate, (int, float)) and rate > 0:
+            fx[day] = float(rate)
+    output = []
+    for date_text, price_toman in product.get("series", []):
+        day = jalali_to_gregorian(date_text)
+        if not day or not isinstance(price_toman, (int, float)) or price_toman <= 0:
+            continue
+        rate = _nearest(fx, day, tolerance_days=1)
+        if rate:
+            output.append({"date": day.isoformat(), "price_usd": round(float(price_toman) / rate, 4),
+                           "iran_source_id": product.get("source_id") or product.get("marketplace"),
+                           "iran_source_url": product.get("source_url"),
+                           "iran_series_scope": "single_marketplace_benchmark"})
+    return sorted(output, key=lambda item: item["date"])
+
+
+def fetch_iran_usd_toman_series():
+    """Fetch daily free-market USD/Toman closes from the public TGJU-derived JSON archive."""
+    url = "https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/history/USD_IRR_FREE.json"
+    response = requests.get(url, headers=HEADERS, timeout=25)
+    response.raise_for_status()
+    payload = response.json()
+    rows = []
+    for item in payload.get("data", []):
+        day = _parse_day(item.get("t_tehran") or item.get("t"))
+        close = item.get("close")
+        if day and isinstance(close, (int, float)) and close > 0:
+            rows.append({"date": day.isoformat(), "price_toman": float(close),
+                         "source_id": "iran_market_tgju_daily"})
+    return rows[-240:]
 
 
 def parse_brandat_exact_offer(text):

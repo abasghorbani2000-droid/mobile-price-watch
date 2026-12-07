@@ -346,6 +346,11 @@ class ListingExtractionTests(unittest.TestCase):
 
 
 class ProviderMarketSummaryTests(unittest.TestCase):
+    def test_seller_key_normalizes_only_spacing_and_persian_char_variants(self):
+        from watcher import seller_key
+        self.assertEqual(seller_key("  فروشگاه كالا  "), seller_key("فروشگاه کالا"))
+        self.assertEqual(seller_key(" Shop   A "), seller_key("shop a"))
+
     def test_provider_median_counts_each_fresh_shop_once(self):
         from watcher import summarize_provider_prices
         rows = [

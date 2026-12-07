@@ -136,7 +136,21 @@ def build_message(history):
         "",
         "━━━━━━━━━━━━━━━━━━",
     ]
-    for name, row in latest_by_name.items():
+    target_rows = {
+        name: row for name, row in latest_by_name.items()
+        if not row.get("alternative_candidate")
+    }
+    candidate_rows = {
+        name: row for name, row in latest_by_name.items()
+        if row.get("alternative_candidate")
+    }
+    target_prices = {
+        name: valid_price(row) for name, row in target_rows.items()
+        if valid_price(row) is not None
+        and (row.get("listing_freshness") or {}).get("fresh", 0) >= 3
+    }
+
+    for name, row in target_rows.items():
         lines.append("")
         lines.append(name)  # Keep model names in their original English form.
         price = valid_price(row)
@@ -163,9 +177,41 @@ def build_message(history):
                 lines.append("🛒 تصمیم: فعلاً صبر و پایش")
         lines.append("")
         lines.append("━━━━━━━━━━━━━━━━━━")
+    # Surface only alternative models whose verified current price is near at least
+    # one of the four core models. Candidate RAM/storage is explicit in the catalog.
+    recommendations = []
+    for name, row in candidate_rows.items():
+        price = valid_price(row)
+        freshness = row.get("listing_freshness") or {}
+        if price is None or freshness.get("fresh", 0) < 3:
+            continue
+        tolerance = row.get("alternative_price_tolerance_pct", 25)
+        nearest = min(
+            ((abs(price - target_price) / target_price * 100, target_name, target_price)
+             for target_name, target_price in target_prices.items()),
+            default=None,
+        )
+        if nearest and nearest[0] <= tolerance:
+            recommendations.append((nearest[0], name, price, nearest[1], nearest[2], row))
+
+    lines.extend(["", "🔎 مدل‌های جایگزین نزدیک به بودجه (فقط RAM حداقل 8 و حافظه حداقل 256):"])
+    if recommendations:
+        for difference, name, price, target_name, target_price, row in sorted(recommendations):
+            lines.append(
+                f"• {name} | {fa_number(f'{price:,.0f}').replace(',', '٬')} تومان "
+                f"| اختلاف {fa_number(f'{difference:.1f}')}٪ با {target_name} "
+                f"({fa_number(f'{target_price:,.0f}').replace(',', '٬')} تومان)"
+            )
+            lines.append(price_source_note(row))
+    else:
+        lines.append(
+            "در این نوبت گزینه‌ای با قیمت معتبر، حداقل ۳ فروشنده تازه و فاصله حداکثر ۲۵٪ "
+            "از یکی از چهار مدل اصلی پیدا نشد. مدل‌های فاقد قیمت معتبر یا ظرفیت تأییدشده پیشنهاد نمی‌شوند."
+        )
+
     lines.extend([
         "",
-        "ℹ️ جهت قیمت بر پایه مقایسه با سابقه معتبر همان مدل است؛ پیش‌بینی قطعی نیست.",
+        "ℹ️ پیشنهاد جایگزین فقط بر اساس نزدیکی قیمت و تأیید ظرفیت است؛ قبل از خرید مشخصات، گارانتی و موجودی نهایی را بررسی کن.",
     ])
     return "\n".join(lines)
 

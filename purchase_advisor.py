@@ -377,13 +377,21 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         age = best_offer.get("age_hours")
         if best_offer.get("source") == "digikala":
             age_text = "؛ قیمت مستقیماً در همین نوبت از دیجی‌کالا خوانده شد"
+        elif best_offer.get("source") == "technolife":
+            age_text = "؛ قیمت مستقیماً در همین نوبت از تکنولایف خوانده شد"
         else:
             age_text = f"؛ به‌روزرسانی آگهی حدود {_fa_digits(f'{age:g}')} ساعت پیش" if isinstance(age, (int, float)) else ""
         offer_url = best_offer.get("seller_url") or best_offer.get("source_url")
-        source_label = {"torob": "ترب", "digikala": "دیجی‌کالا", "mobile.ir": "Mobile.ir"}.get(best_offer.get("source"), "بازار")
+        source_label = {"torob": "ترب", "digikala": "دیجی‌کالا", "technolife": "تکنولایف", "mobile.ir": "Mobile.ir"}.get(best_offer.get("source"), "بازار")
         trust_text = "؛ فروشنده رسمی" if best_offer.get("official") else "؛ فروشنده مورداعتماد" if best_offer.get("trusted") else ""
+        if best_offer.get("sold_by_technolife"):
+            trust_text += "؛ فروشنده خود تکنولایف"
         if best_offer.get("shop_score"):
-            trust_text += f"؛ رتبه {escape(str(best_offer['shop_score']))}"
+            trust_text += f"؛ امتیاز {escape(str(best_offer['shop_score']))}/5"
+        if best_offer.get("seller_on_time_pct"):
+            trust_text += f"؛ ارسال به‌موقع {escape(str(best_offer['seller_on_time_pct']))}%"
+        if best_offer.get("warranty"):
+            trust_text += f"؛ {escape(str(best_offer['warranty']))}"
         offer_lines.append(
             f"🏷️ <b>کمترین پیشنهاد تازه: {offer_price} تومان</b> — {seller} ({source_label}){age_text}{trust_text} "
             f"| {_telegram_link(offer_url, 'مشاهده پیشنهاد')}"
@@ -1059,12 +1067,13 @@ def main():
             comparison_status = (latest_live.get("source_comparison") or {}).get("status")
             torob_product_url = (latest_live.get("torob") or {}).get("product_url")
             digikala_product_url = (latest_live.get("digikala") or {}).get("product_url")
+            technolife_product_url = (latest_live.get("technolife") or {}).get("product_url")
             if comparison_status == "agree":
-                live_source_urls = [latest_live.get("url"), (latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url]
+                live_source_urls = [latest_live.get("url"), (latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url, technolife_product_url]
             elif comparison_status == "emalls_only":
-                live_source_urls = [(latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url]
+                live_source_urls = [(latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url, technolife_product_url]
             else:
-                live_source_urls = [latest_live.get("url"), torob_product_url, digikala_product_url]
+                live_source_urls = [latest_live.get("url"), torob_product_url, digikala_product_url, technolife_product_url]
         model_sections.append((name, _format_model_block(
             name, live_price, external_price, outlook, advice, live_source_urls, best_offer
         )))

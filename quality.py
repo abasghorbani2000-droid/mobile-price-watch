@@ -61,7 +61,23 @@ def audit_record(record, previous_records=None):
         warnings.append("undated_torob_listings_excluded_from_fresh_minimum")
     if any(x.get("freshness_status") == "stale" for x in tlist):
         warnings.append("stale_torob_listings_excluded_from_fresh_minimum")
+    provider_summaries = record.get("provider_market_summaries") or {}
+    for source, summary in provider_summaries.items():
+        if not isinstance(summary, dict):
+            errors.append(f"invalid_provider_summary:{source}")
+            continue
+        source_median = summary.get("market_median")
+        source_sellers = summary.get("unique_sellers", 0)
+        if source_median is not None:
+            if not isinstance(source_median, (int, float)) or isinstance(source_median, bool) or not MIN_PRICE <= source_median <= MAX_PRICE:
+                errors.append(f"provider_median_out_of_bounds:{source}")
+            if not isinstance(source_sellers, int) or source_sellers < MIN_SELLERS:
+                errors.append(f"provider_median_without_minimum_sellers:{source}")
     comparison = (record.get("source_comparison") or {}).get("status")
+    if comparison == "agree":
+        sources = (record.get("source_comparison") or {}).get("sources") or {}
+        if len(sources) < 2:
+            errors.append("consensus_without_two_independent_sources")
     if comparison == "divergence":
         if record.get("consensus_median") is not None or record.get("forecast_price") is not None: errors.append("divergent_sources_used_as_consensus")
         warnings.append("source_divergence")

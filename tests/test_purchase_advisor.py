@@ -492,5 +492,32 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertTrue(periodic_report_is_due(history, "schedule", now))
 
 
+    def test_only_holdout_validated_international_trend_changes_outlook(self):
+        rows = [{
+            "international_price_correlation": {
+                "validated_for_decision": True,
+                "international_trend_pct": 4.5,
+                "pass_through_beta": 0.7,
+                "best_lag_days": 7,
+            }
+        }]
+        outlook = directional_outlook_for_model(rows, {}, {"status": "unavailable"})
+        self.assertEqual(outlook["direction"], "up")
+        self.assertIn("آزمون خارج از نمونه تأیید شده", outlook["international_note"])
+
+    def test_unvalidated_international_trend_does_not_change_outlook(self):
+        rows = [{
+            "international_price_correlation": {
+                "validated_for_decision": False,
+                "international_trend_pct": 9.0,
+                "pass_through_beta": 0.8,
+                "best_lag_days": 7,
+            }
+        }]
+        outlook = directional_outlook_for_model(rows, {}, {"status": "unavailable"})
+        self.assertEqual(outlook["direction"], "unknown")
+        self.assertIsNone(outlook["international_note"])
+
+
 if __name__ == "__main__":
     unittest.main()

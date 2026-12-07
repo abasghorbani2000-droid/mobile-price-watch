@@ -328,15 +328,18 @@ def _torob_search_queries(query, model_terms):
     terms = {str(term).lower() for term in model_terms}
     if "honor" in terms:
         model = next((term.upper() for term in ("x7d",) if term in terms), "X7d")
-        localized = f"گوشی موبایل آنر {model} ظرفیت 256 رم 8"
+        localized = f"آنر {model}"
+        english = f"Honor {model}"
     elif "xiaomi" in terms:
         number = next((term.upper() for term in ("14s", "15", "17") if term in terms), "")
         network = " 4G" if "4g" in terms else ""
         region = " گلوبال" if "global" in terms else ""
-        localized = f"گوشی موبایل شیائومی ردمی نوت {number}{network}{region} ظرفیت 256 رم 8"
+        localized = f"ردمی نوت {number}{network}{region}"
+        english = f"Redmi Note {number}{network}{' Global' if 'global' in terms else ''}"
     else:
-        localized = query
-    return list(dict.fromkeys([str(query), localized]))
+        localized = str(query)
+        english = str(query)
+    return list(dict.fromkeys([localized, english]))
 
 
 def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_hours=48):
@@ -541,15 +544,18 @@ def _digikala_query_variants(query, model_terms):
     terms = {str(term).lower() for term in model_terms}
     if "honor" in terms:
         model = next((term.upper() for term in ("x7d",) if term in terms), "X7d")
-        localized = f"گوشی موبایل آنر {model} ظرفیت 256 رم 8"
+        localized = f"آنر {model}"
+        english = f"Honor {model}"
     elif "xiaomi" in terms:
         number = next((term.upper() for term in ("14s", "15", "17") if term in terms), "")
         network = " 4G" if "4g" in terms else ""
         region = " گلوبال" if "global" in terms else ""
-        localized = f"گوشی موبایل شیائومی ردمی نوت {number}{network}{region} حافظه 256 رم 8"
+        localized = f"ردمی نوت {number}{network}{region}"
+        english = f"Redmi Note {number}{network}{' Global' if 'global' in terms else ''}"
     else:
         localized = str(query)
-    return list(dict.fromkeys([localized, str(query)]))
+        english = str(query)
+    return list(dict.fromkeys([localized, english]))
 
 
 def _digikala_mcp_offers(seller_doc, details_doc, card=None, now_utc=None):

@@ -726,6 +726,11 @@ def main():
             "source_fetch": source_fetch,
             "iran_time_period": time_period(now_iran.hour),
             "target_capacity": "8/256",
+            "alternative_candidate": bool(phone.get("alternative_candidate")),
+            "alternative_group": phone.get("alternative_group"),
+            "alternative_min_ram_gb": phone.get("min_ram_gb", 8),
+            "alternative_min_storage_gb": phone.get("min_storage_gb", 256),
+            "alternative_price_tolerance_pct": phone.get("price_match_tolerance_pct", 25),
             "listings": listings,
             "listing_freshness": {
                 "fresh": sum(x.get("freshness_status") == "fresh" for x in listings),

@@ -11,7 +11,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from forecast import forecast_horizons, fx_return_correlation, market_factor_correlations
-from market_sources import fetch_emalls_listings, fetch_torob_listings, fetch_digikala_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news, fetch_bonbast_market
+from market_sources import fetch_emalls_listings, fetch_torob_listings, fetch_digikala_listings, fetch_technolife_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news, fetch_bonbast_market
 from quality import audit_record
 
 ROOT = Path(__file__).parent
@@ -332,6 +332,29 @@ def get_recent_digikala_context(history, model_name, now_utc, success_minutes=15
     return None
 
 
+def get_recent_technolife_context(history, model_name, now_utc, success_minutes=15, failure_minutes=5):
+    """Reuse recent Technolife seller data without repeatedly querying its marketplace."""
+    for row in reversed(history or []):
+        if row.get("name") != model_name:
+            continue
+        context = row.get("technolife")
+        if not isinstance(context, dict) or context.get("provider") != "technolife_mcp_v1":
+            continue
+        stamp = row.get("observed_at_utc") or row.get("observed_at")
+        try:
+            parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            age_minutes = (now_utc - parsed.astimezone(timezone.utc)).total_seconds() / 60
+        except (TypeError, ValueError):
+            continue
+        is_success = context.get("status") in {"ok", "no_exact_8_256_product", "no_seller_offers"}
+        limit = success_minutes if is_success else failure_minutes
+        if 0 <= age_minutes <= limit:
+            return {**context, "cache_reused": True, "cache_age_minutes": round(age_minutes, 1)}
+    return None
+
+
 def best_fresh_mobile_offer(listings, source_url=None):
     """Return the lowest recent exact-capacity offer plus two runner-up seller prices."""
     by_seller = {}
@@ -638,6 +661,12 @@ def main():
             phone.get("emalls_exclude_terms", []),
         )
         digikala_listings = digikala.get("listings", [])
+        technolife = get_recent_technolife_context(history, phone["name"], now_utc) or fetch_technolife_listings(
+            phone.get("technolife_query", phone.get("emalls_query", phone["name"])),
+            phone.get("emalls_model_terms", []),
+            phone.get("emalls_exclude_terms", []),
+        )
+        technolife_listings = technolife.get("listings", [])
         # Emalls currently exposes no reliable per-offer update timestamp in the parsed offer data.
         # Keep these offers visible, but do not use undated offers in the market median.
         emalls_listings = [
@@ -689,13 +718,24 @@ def main():
             "unique_sellers": unique_sellers,
             "raw_unique_sellers": len({x.get("seller") for x in listings if x.get("seller")}),
             "market_median": market_median,
-            "best_fresh_offer": best_fresh_mobile_offer(listings + torob_listings + digikala_listings, phone["url"]),
+            "best_fresh_offer": best_fresh_mobile_offer(listings + torob_listings + digikala_listings + technolife_listings, phone["url"]),
             "fresh_min_price": min((item["price"] for item in listings
                                     if item.get("freshness_status") == "fresh"
                                     and item.get("capacity") == "8/256"
                                     and isinstance(item.get("age_hours"), (int, float))
                                     and 0 <= item["age_hours"] <= MAX_LISTING_AGE_HOURS), default=None),
             "verified_reference_quote": verified_reference,
+            "technolife": {
+                "provider": technolife.get("provider"),
+                "status": technolife.get("status"),
+                "product_id": technolife.get("product_id"),
+                "product_title": technolife.get("product_title"),
+                "product_url": technolife.get("product_url"),
+                "search_titles": technolife.get("search_titles", []),
+                "listings": technolife_listings,
+                "fresh_count": sum(x.get("freshness_status") == "fresh" for x in technolife_listings),
+                "error": technolife.get("error"),
+            },
             "digikala": {
                 "provider": digikala.get("provider"),
                 "status": digikala.get("status"),
@@ -805,6 +845,16 @@ def main():
             report.append(analyze(phone["name"], record, previous_records, now_iran))
             if consensus_median is not None:
                 report.append(f"قیمت توافقی دو منبع: {consensus_median:,.0f} تومان (میانه دو منبع مستقل).")
+        if technolife_listings:
+            technolife_lowest = min(technolife_listings, key=lambda x: x["price"])
+            report.append(
+                f"تکنولایف: {len(technolife_listings)} پیشنهاد دقیق 8/256؛ "
+                f"کمترین قیمت {technolife_lowest['price']:,.0f} تومان از {technolife_lowest['seller']}؛ "
+                f"محصول: {technolife.get('product_url') or 'لینک در دسترس نیست'}"
+            )
+        else:
+            report.append(f"تکنولایف: پیشنهاد دقیق دریافت نشد ({technolife.get('status')})." +
+                          (f" علت: {technolife.get('error')}" if technolife.get("error") else ""))
         if digikala_listings:
             digikala_lowest = min(digikala_listings, key=lambda x: x["price"])
             report.append(

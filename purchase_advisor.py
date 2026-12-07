@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from urllib.parse import urlparse
 
 import requests
+from telegram_delivery import telegram_post
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.dates as mdates
@@ -937,15 +938,12 @@ def build_price_trend_chart(history, model_name, external_data=None):
     return output
 
 def _send_telegram_message(token, chat_id, message):
-    response = requests.post(
+    telegram_post(
         f"https://api.telegram.org/bot{token}/sendMessage",
         json={"chat_id": chat_id, "text": message, "parse_mode": "HTML",
               "disable_web_page_preview": True},
         timeout=20,
     )
-    response.raise_for_status()
-    if not response.json().get("ok"):
-        raise RuntimeError("Telegram did not confirm message delivery.")
 
 
 def _send_telegram_chart(token, chat_id, model_name, chart, caption_lines):
@@ -958,15 +956,12 @@ def _send_telegram_chart(token, chat_id, model_name, chart, caption_lines):
     # so Telegram clients display the image before its corresponding analysis.
     if len(chart_note) > 1024:
         raise RuntimeError(f"Telegram photo caption exceeds 1024 characters for {model_name}.")
-    response = requests.post(
+    telegram_post(
         f"https://api.telegram.org/bot{token}/sendPhoto",
         data={"chat_id": chat_id, "caption": chart_note, "parse_mode": "HTML"},
         files={"photo": ("price-trend.png", chart, "image/png")},
         timeout=40,
     )
-    response.raise_for_status()
-    if not response.json().get("ok"):
-        raise RuntimeError(f"Telegram did not confirm chart delivery for {model_name}.")
 
     details = "\n".join(caption_lines)
     if len(details) > 3900:

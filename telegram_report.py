@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 from zoneinfo import ZoneInfo
 
-import requests
+from telegram_delivery import telegram_post
 
 ROOT = Path(__file__).parent
 IRAN_TZ = ZoneInfo("Asia/Tehran")
@@ -128,14 +128,11 @@ def main():
     if not token or not chat_id:
         print("Telegram secrets are not configured; report was printed only.")
         return
-    response = requests.post(
+    telegram_post(
         f"https://api.telegram.org/bot{token}/sendMessage",
         json={"chat_id": chat_id, "text": message},
         timeout=20,
     )
-    response.raise_for_status()
-    if not response.json().get("ok"):
-        raise RuntimeError("Telegram did not confirm report delivery.")
 
 
 if __name__ == "__main__":

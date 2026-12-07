@@ -21,7 +21,7 @@ from external_history import load_external_history
 ROOT = Path(__file__).parent
 HISTORY_FILE = ROOT / "data" / "history.json"
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
-WATCHED_MODEL_NAMES = {item["name"] for item in WATCHLIST}
+WATCHED_MODEL_NAMES = {item["name"] for item in WATCHLIST if not item.get("alternative_candidate")}
 IRAN_TZ = ZoneInfo("Asia/Tehran")
 HORIZONS = (7, 14, 21)
 MIN_BACKTEST_SAMPLES = 5

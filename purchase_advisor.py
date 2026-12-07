@@ -953,13 +953,30 @@ def build_price_trend_chart(history, model_name, external_data=None):
         dates = sorted(daily_prices)
         prices_millions = [median(daily_prices[day]) / 1_000_000 for day in dates]
         all_prices.extend(prices_millions)
-        # Layered strokes create a subtle glow without changing the data line.
-        ax.plot(dates, prices_millions, color="#27d7ff", linewidth=8, alpha=0.09,
-                solid_capstyle="round", zorder=3)
-        ax.plot(dates, prices_millions, color="#35d8f2", linewidth=3.2,
-                marker="o", markersize=6.5, markerfacecolor="#08111f",
-                markeredgecolor="#8cf3ff", markeredgewidth=1.8,
-                solid_capstyle="round", label="LIVE MARKET · verified", zorder=5)
+        # Split the live line at gaps longer than two calendar days; never imply daily observations.
+        segments = []
+        segment = []
+        for day, price in zip(dates, prices_millions):
+            if segment and (day - segment[-1][0]).days > 2:
+                segments.append(segment)
+                segment = []
+            segment.append((day, price))
+        if segment:
+            segments.append(segment)
+        for index, points in enumerate(segments):
+            seg_dates, seg_prices = zip(*points)
+            if len(points) >= 2:
+                ax.plot(seg_dates, seg_prices, color="#27d7ff", linewidth=8, alpha=0.09,
+                        solid_capstyle="round", zorder=3)
+                ax.plot(seg_dates, seg_prices, color="#35d8f2", linewidth=3.2,
+                        marker="o", markersize=6.5, markerfacecolor="#08111f",
+                        markeredgecolor="#8cf3ff", markeredgewidth=1.8,
+                        solid_capstyle="round",
+                        label="LIVE MARKET · qualified" if index == 0 else None, zorder=5)
+            else:
+                ax.scatter(seg_dates, seg_prices, color="#35d8f2", marker="o", s=58,
+                           edgecolors="#8cf3ff", linewidths=1.4,
+                           label="LIVE MARKET · single observation" if index == 0 else None, zorder=5)
         ax.scatter([dates[-1]], [prices_millions[-1]], s=150, color="#35d8f2",
                    edgecolors="#d8fbff", linewidths=1.5, zorder=7)
         ax.annotate(f"{prices_millions[-1]:,.1f}M",
@@ -990,9 +1007,12 @@ def build_price_trend_chart(history, model_name, external_data=None):
              fontsize=21, fontweight="bold")
     fig.text(0.085, 0.825, "8/256 GB     •     PRICE HISTORY",
              color="#9bb1c9", fontsize=10, fontweight="medium")
-    fig.text(0.965, 0.91, "LIVE  •  VERIFIED",
-             color="#72f0d0", fontsize=9, fontweight="bold", ha="right",
-             bbox=dict(boxstyle="round,pad=0.55", fc="#123b3a", ec="#246b63", lw=0.8))
+    live_badge = "LIVE  •  QUALIFIED" if daily_prices else "HISTORICAL  •  BENCHMARK ONLY"
+    live_color = "#72f0d0" if daily_prices else "#ffbd69"
+    live_fill = "#123b3a" if daily_prices else "#49351f"
+    fig.text(0.965, 0.91, live_badge,
+             color=live_color, fontsize=9, fontweight="bold", ha="right",
+             bbox=dict(boxstyle="round,pad=0.55", fc=live_fill, ec=live_color, lw=0.8))
     fig.add_artist(plt.Line2D([0.085, 0.965], [0.795, 0.795],
                               transform=fig.transFigure, color="#29415b", linewidth=1.0))
     fig.add_artist(plt.Line2D([0.085, 0.22], [0.795, 0.795],

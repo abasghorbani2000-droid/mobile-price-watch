@@ -14,7 +14,8 @@ from forecast import forecast_horizons, fx_return_correlation, market_factor_cor
 from market_sources import fetch_emalls_listings, fetch_torob_listings, fetch_digikala_listings, fetch_technolife_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news, fetch_bonbast_market
 from quality import audit_record
 from public_telegram_sources import fetch_public_telegram_quotes, recent_public_telegram_context
-from international_market import build_iran_usd_series, collect_international_history, correlate_international_prices
+from international_market import (build_iran_usd_series, build_iran_benchmark_usd_series,
+    collect_international_history, correlate_international_prices)
 
 ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
@@ -525,6 +526,11 @@ def get_recent_news_context(history, now_utc, max_age_minutes=15):
 def main():
     history = load_history()
     international_history = collect_international_history(ROOT / "data" / "international_history.json")
+    try:
+        external_product_history = json.loads((ROOT / "data" / "external_history.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        external_product_history = {"products": []}
+    iran_fx_history = international_history.get("iran_usd_toman_series", [])
     now_utc = datetime.now(timezone.utc)
     now_iran = now_utc.astimezone(IRAN_TZ)
     observed_at_utc = now_utc.isoformat()
@@ -951,6 +957,28 @@ def main():
         international_corr["source_id"] = international_product.get("source_id") if international_product else None
         international_corr["source_url"] = international_product.get("source_url") if international_product else None
         record["international_price_correlation"] = international_corr
+        iran_benchmark_series = build_iran_benchmark_usd_series(
+            external_product_history, iran_fx_history, phone["name"]
+        )
+        benchmark_corr = correlate_international_prices(
+            iran_benchmark_series, international_series, max_lag_days=14, min_samples=6,
+            as_of=now_utc.date(),
+        )
+        benchmark_corr["iran_series_scope"] = "single_marketplace_benchmark"
+        benchmark_corr["iran_series_observations"] = len(iran_benchmark_series)
+        record["international_benchmark_correlation"] = benchmark_corr
+        if benchmark_corr.get("status") == "ok":
+            report.append(
+                f"آرشیو تاریخی ایران (تک‌فروشگاهی) در برابر قیمت جهانی: "
+                f"همبستگی {benchmark_corr['correlation']}، تأخیر {benchmark_corr['best_lag_days']} روز، "
+                f"آزمون خارج از نمونه {benchmark_corr.get('holdout_correlation')}؛ "
+                "این نتیجه فقط شاخص تاریخی است و مستقیماً توصیه خرید را تغییر نمی‌دهد."
+            )
+        elif iran_benchmark_series:
+            report.append(
+                f"آرشیو تاریخی تک‌فروشگاهی ایران موجود است ({len(iran_benchmark_series)} نقطه)، "
+                f"اما مقایسه جهانی هنوز کافی/تازه نیست ({benchmark_corr.get('status')})."
+            )
         if international_corr.get("status") == "ok":
             report.append(
                 f"رابطه قیمت جهانی و ایران: همبستگی {international_corr['correlation']}، "

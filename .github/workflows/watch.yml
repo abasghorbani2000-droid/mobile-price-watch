@@ -89,6 +89,21 @@ jobs:
           international_current["schema_version"] = 1
           international_current["updated_at_utc"] = international_local.get("updated_at_utc")
           international_current["products"] = sorted(products.values(), key=lambda item: item.get("watchlist_name", ""))
+
+          fx_by_date = {
+              point.get("date"): point
+              for point in international_current.get("iran_usd_toman_series", [])
+              if point.get("date")
+          }
+          for point in international_local.get("iran_usd_toman_series", []):
+              if point.get("date"):
+                  fx_by_date[point["date"]] = point
+          international_current["iran_usd_toman_series"] = [
+              fx_by_date[key] for key in sorted(fx_by_date)
+          ]
+          for key in ("iran_fx_last_fetch_status", "iran_fx_last_fetch_error", "iran_fx_last_fetch_at_utc"):
+              if key in international_local:
+                  international_current[key] = international_local[key]
           international_path.parent.mkdir(parents=True, exist_ok=True)
           international_path.write_text(json.dumps(international_current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

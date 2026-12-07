@@ -141,7 +141,7 @@ def fetch_public_telegram_quotes(watchlist, now=None):
         for lead in result[name]:
             key = (lead["channel"], lead["source_url"], lead["price"])
             unique[key] = lead
-        result[name] = sorted(unique.values(), key=lambda item: item["posted_at_utc"], reverse=True)[:10]
+        result[name] = sorted(sorted(unique.values(), key=lambda item: item["posted_at_utc"], reverse=True), key=lambda item: item["price"])[:10]
     return {
         "status": "ok" if any(item["status"] == "ok" for item in diagnostics) else "unavailable",
         "fetched_at_utc": now.astimezone(timezone.utc).isoformat(),

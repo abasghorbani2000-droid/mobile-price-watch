@@ -133,7 +133,8 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
             if (reference_day - global_points[-1][0]).days > global_max_age:
                 return {"status": "stale_international_history", "samples": 0,
                         "best_lag_days": None, "correlation": None, "validated_for_decision": False}
-            if (reference_day - max(iran)).days > 3:
+            iran_max_age = 14 if monthly_for_freshness else 3
+            if (reference_day - max(iran)).days > iran_max_age:
                 return {"status": "stale_iran_history", "samples": 0,
                         "best_lag_days": None, "correlation": None, "validated_for_decision": False}
     if len(iran) < 2 or len(global_points) < min_samples + 1:

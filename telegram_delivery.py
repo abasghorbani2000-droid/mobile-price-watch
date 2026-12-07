@@ -4,10 +4,19 @@ import time
 import requests
 
 
+def _rewind_uploads(files):
+    for value in (files or {}).values():
+        if isinstance(value, tuple) and len(value) >= 2:
+            stream = value[1]
+            if hasattr(stream, "seek"):
+                stream.seek(0)
+
+
 def telegram_post(url, *, data=None, json=None, files=None, timeout=30, attempts=3):
     """Retry transient transport failures, HTTP 429 and 5xx; never retry permanent 4xx."""
     for attempt in range(attempts):
         try:
+            _rewind_uploads(files)
             response = requests.post(
                 url, data=data, json=json, files=files, timeout=timeout
             )

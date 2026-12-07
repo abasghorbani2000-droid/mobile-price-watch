@@ -106,6 +106,22 @@ class InternationalMarketCorrelationTests(unittest.TestCase):
             + components["domestic_residual_log_pct"], places=2
         )
 
+    def test_price_driver_decomposition_marks_stale_fx_as_historical_only(self):
+        start = date(2026, 1, 1)
+        local, fx, global_prices = [], [], []
+        for index in range(6):
+            day = start + timedelta(days=index * 7)
+            local.append({"date": day.isoformat(), "price_toman": 20_000_000 + index * 100_000})
+            global_prices.append({"date": day.isoformat(), "price_usd": 200 + index})
+        for index in range(6):
+            day = start + timedelta(days=index * 7)
+            fx.append({"date": day.isoformat(), "price_toman": 100_000 + index * 100})
+        result = decompose_iran_phone_price_changes(
+            local, fx, global_prices, as_of=start + timedelta(days=70)
+        )
+        self.assertEqual(result["status"], "stale_history")
+        self.assertFalse(result["decision_eligible"])
+
     def test_price_driver_decomposition_rejects_reused_local_points_and_stale_data(self):
         start = date(2026, 1, 1)
         local = [{"date": start.isoformat(), "price_toman": 20_000_000}]

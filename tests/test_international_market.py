@@ -3,8 +3,11 @@ from datetime import date, timedelta
 
 from international_market import (
     build_iran_usd_series,
+    build_iran_benchmark_usd_series,
     correlate_international_prices,
+    jalali_to_gregorian,
     parse_brandat_exact_offer,
+    parse_rakhys_history,
     parse_hoteudeals_exact_offer,
     parse_nedostavka_monthly,
 )
@@ -99,6 +102,42 @@ Sep 2026
         )
         self.assertEqual(result["status"], "stale_international_history")
         self.assertFalse(result["validated_for_decision"])
+
+
+    def test_jalali_history_date_conversion(self):
+        self.assertEqual(jalali_to_gregorian("1405-09-08"), date(2026, 11, 29))
+
+    def test_rakhys_extracts_only_dated_honor_4g_8_256_points(self):
+        text = """
+        Honor X7d - 4G - 256GB - 8GB RAM - Meteor Silver
+        Lowest Price (Last 6 months)
+        549.00
+        Extra - 2026/11/02
+        Lowest Price Now
+        769.00
+        Jarir - 2026/11/15
+        """
+        rows = parse_rakhys_history(text)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["price_source"], 549.0)
+        self.assertEqual(rows[1]["date"], "2026-11-15")
+        self.assertEqual(parse_rakhys_history("Honor X7d - 5G - 128GB - 6GB RAM"), [])
+
+    def test_local_historical_benchmark_is_converted_with_same_day_fx(self):
+        external = {"products": [{
+            "watchlist_name": "Xiaomi Redmi Note 14S 8/256",
+            "capacity": "8/256",
+            "source_id": "tindex_digikala",
+            "source_url": "https://example.test/tindex",
+            "series": [["1405-09-08", 87_000_000]],
+        }]}
+        fx = [{"date": "2026-11-29", "price_toman": 290_000}]
+        rows = build_iran_benchmark_usd_series(
+            external, fx, "Xiaomi Redmi Note 14S 8/256"
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertAlmostEqual(rows[0]["price_usd"], 300)
+        self.assertEqual(rows[0]["iran_series_scope"], "single_marketplace_benchmark")
 
 
 if __name__ == "__main__":

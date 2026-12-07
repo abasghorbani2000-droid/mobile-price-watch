@@ -16,23 +16,41 @@ INTERNATIONAL_FILE = ROOT / "data" / "international_history.json"
 
 
 def latest_market_prices(history):
-    latest = {}
+    latest_rows = {}
     for row in history:
+        stamp = str(row.get("observed_at_utc") or row.get("observed_at") or "")
+        name = row.get("name")
+        if name and (name not in latest_rows or stamp > latest_rows[name][0]):
+            latest_rows[name] = (stamp, row)
+
+    latest = {}
+    for name, (_, row) in latest_rows.items():
         if row.get("status") != "ok":
             continue
         if (row.get("quality_audit") or {}).get("status") not in {"passed", "warning"}:
             continue
-        comparison = (row.get("source_comparison") or {}).get("status")
+        comparison_data = row.get("source_comparison") or {}
+        comparison = (
+            comparison_data.get("status")
+            if isinstance(comparison_data, dict) else None
+        ) or row.get("source_comparison_status")
+        if comparison in {"divergence", "model_mismatch_quarantined", "unavailable"}:
+            continue
+
         price = row.get("forecast_price")
-        if price is None and comparison in {None, "mobile_ir_only", "unavailable"}:
-            price = row.get("market_median")
+        if price is None:
+            if comparison == "agree":
+                price = row.get("consensus_median")
+            elif comparison == "mobile_ir_only":
+                price = row.get("market_median")
+            elif comparison == "emalls_only":
+                price = row.get("emalls_median")
+            elif comparison is None:
+                price = row.get("consensus_median")
         if isinstance(price, bool) or not isinstance(price, (int, float)) or price <= 0:
             continue
-        stamp = str(row.get("observed_at_utc") or row.get("observed_at") or "")
-        name = row.get("name")
-        if name and (name not in latest or stamp > latest[name][0]):
-            latest[name] = (stamp, price)
-    return {name: value for name, (_, value) in latest.items()}
+        latest[name] = price
+    return latest
 
 
 def build_international_relationships(history, external_data, international_data, as_of=None):

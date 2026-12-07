@@ -6,6 +6,7 @@ holdout confirms the relationship.
 """
 import calendar
 import json
+import math
 import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -503,7 +504,7 @@ def decompose_iran_phone_price_changes(local_toman_series, fx_series, internatio
     components = []
     for previous, current in zip(paired, paired[1:]):
         def log_change(old, new):
-            return 100 * __import__("math").log(new / old)
+            return 100 * math.log(new / old)
         local_change = log_change(previous["local_price_toman"], current["local_price_toman"])
         fx_change = log_change(previous["fx_toman_per_usd"], current["fx_toman_per_usd"])
         global_change = log_change(previous["global_price_usd"], current["global_price_usd"])
@@ -525,7 +526,7 @@ def decompose_iran_phone_price_changes(local_toman_series, fx_series, internatio
         "intervals": len(components),
         "matched_date_range": [paired[0]["date"], paired[-1]["date"]],
         "components_log_pct": {key: round(value, 3) for key, value in totals.items()},
-        "observed_local_price_change_pct": round((__import__("math").exp(totals["local_price_log_pct"] / 100) - 1) * 100, 2),
+        "observed_local_price_change_pct": round((math.exp(totals["local_price_log_pct"] / 100) - 1) * 100, 2),
         "fx_contribution_pct_points": round(totals["fx_log_pct"], 2),
         "global_phone_contribution_pct_points": round(totals["global_phone_log_pct"], 2),
         "domestic_residual_pct_points": round(totals["domestic_residual_log_pct"], 2),
@@ -539,10 +540,15 @@ def decompose_iran_phone_price_changes(local_toman_series, fx_series, internatio
             global_age = (reference_day - global_points[-1][0]).days if global_points else None
             local_latest = max(item["date"] for item in local_toman_series if item.get("date"))
             local_age = (reference_day - _parse_day(local_latest)).days
+            fx_latest = max(fx) if fx else None
+            fx_age = (reference_day - fx_latest).days if fx_latest else None
             max_age = 60 if monthly else 14 if weekly else 3
             result["global_age_days"] = global_age
             result["local_age_days"] = local_age
-            if global_age is None or local_age is None or global_age < 0 or local_age < 0 or global_age > max_age or local_age > max_age:
+            result["fx_age_days"] = fx_age
+            if (global_age is None or local_age is None or fx_age is None
+                    or global_age < 0 or local_age < 0 or fx_age < 0
+                    or global_age > max_age or local_age > max_age or fx_age > 3):
                 result["status"] = "stale_history"
                 result["note"] = "Historical decomposition only: at least one price series is stale for current-market interpretation."
     return result

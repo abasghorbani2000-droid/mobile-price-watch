@@ -83,6 +83,11 @@ def build_international_relationships(history, external_data, international_data
         benchmark_corr = correlate_international_prices(
             iran_benchmark, global_series, min_samples=6, as_of=as_of
         )
+        market_toman = build_iran_toman_market_series(model_rows)
+        decomposition_scope = market_toman if len(market_toman) >= 5 else build_iran_toman_benchmark_series(external_data, name)
+        driver_decomposition = decompose_iran_phone_price_changes(
+            decomposition_scope, fx_series, global_series, as_of=as_of
+        )
 
         def date_range(series):
             dates = [str(item.get("date")) for item in series if item.get("date")]
@@ -124,6 +129,7 @@ def build_international_relationships(history, external_data, international_data
             "international_benchmark_correlation": benchmark_corr.get("correlation"),
             "international_benchmark_holdout_correlation": benchmark_corr.get("holdout_correlation"),
             "international_benchmark_best_lag_days": benchmark_corr.get("best_lag_days"),
+            "price_driver_decomposition": driver_decomposition,
             "international_benchmark_validated_for_decision": False,
             "international_benchmark_decision_note": (
                 "Single-marketplace historical prices are exploratory only and cannot trigger a buy recommendation."

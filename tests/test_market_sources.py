@@ -190,8 +190,6 @@ class DigikalaFallbackTests(unittest.TestCase):
             raise AssertionError(name)
 
         with patch("market_sources._digikala_mcp_initialize"), patch("market_sources._digikala_mcp_tool", side_effect=tool):
-            "market_sources._digikala_mcp_tool", side_effect=tool
-        ):
             result = fetch_digikala_listings(
                 "Xiaomi Redmi Note 14S 8 256",
                 ["xiaomi", "redmi", "note", "14s"],

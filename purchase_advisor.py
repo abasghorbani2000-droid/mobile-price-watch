@@ -379,7 +379,7 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
     provider_summaries = provider_summaries or {}
     if isinstance(price, (int, float)) and price > 0:
         formatted_price = f"{price:,.0f}".replace(",", "٬")
-        price_label = "قیمت مرجع توافقی منابع مستقل" if source_comparison.get("status") == "agree" else "قیمت مرجع بازار"
+        price_label = "قیمت مرجع توافقی منابع مستقل" if source_comparison.get("status") == "agree" else "قیمت مرجع بازار (میانه فروشندگان)"
         price_line = f"💰 {price_label}: {_fa_digits(formatted_price)} تومان"
         urls = [url for url in (live_source_urls or []) if isinstance(url, str) and url.startswith(("https://", "http://"))]
         links = "  |  ".join(_telegram_link(url, "لینک منبع قیمت") for url in urls)

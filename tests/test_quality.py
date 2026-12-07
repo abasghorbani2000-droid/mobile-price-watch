@@ -64,6 +64,23 @@ class QualityAuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["failed_models"], {"Test": "rejected"})
 
+
+    def test_consensus_requires_two_provider_medians(self):
+        record = self.base()
+        record["source_comparison"] = {"status": "agree", "sources": {"mobile.ir": 81_000_000}}
+        record["provider_market_summaries"] = {
+            "mobile.ir": {"market_median": 81_000_000, "unique_sellers": 3}
+        }
+        self.assertIn("consensus_without_two_independent_sources", audit_record(record)["errors"])
+
+    def test_provider_median_requires_three_sellers(self):
+        record = self.base()
+        record["provider_market_summaries"] = {
+            "technolife": {"market_median": 80_000_000, "unique_sellers": 2}
+        }
+        self.assertIn("provider_median_without_minimum_sellers:technolife", audit_record(record)["errors"])
+
+
     def test_warning_level_audit_is_accepted_but_visible(self):
         record = self.base()
         record["quality_audit"] = {"status": "warning"}

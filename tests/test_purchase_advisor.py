@@ -77,6 +77,22 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertIn("Shop B", joined)
         self.assertIn("Shop C", joined)
 
+    def test_report_filters_expired_runner_up_offers(self):
+        from purchase_advisor import _format_model_block
+        lines = _format_model_block(
+            "Test phone", 90_000_000, None,
+            {"symbol": "⚪", "label": "نامشخص", "confidence": "پایین"},
+            {"decision": "wait"}, ["https://example.com/product"],
+            {"seller": "Shop A", "price": 80_000_000, "age_hours": 1,
+             "seller_url": "https://example.com/a",
+             "other_offers": [
+                 {"seller": "Shop B", "price": 81_000_000, "age_hours": 47,
+                  "updated_at_utc": "2026-12-07T10:00:00+00:00",
+                  "seller_url": "https://example.com/b"},
+             ]},
+        )
+        self.assertIn("Shop B", "\n".join(lines))
+
     def test_directional_outlook_uses_recent_historical_and_news_context(self):
         from datetime import datetime
         from zoneinfo import ZoneInfo

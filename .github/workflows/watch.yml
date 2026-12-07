@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths-ignore:
       - "data/history.json"
+      - "data/international_history.json"
   schedule:
     - cron: "2-59/5 * * * *"
     - cron: "4 * * * *"
@@ -44,6 +45,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp data/history.json /tmp/history.local.json
+          cp data/international_history.json /tmp/international_history.local.json
           git fetch origin main
           git reset --hard origin/main
           python - <<'PY'
@@ -64,8 +66,33 @@ jobs:
                   seen.add(key)
           path.parent.mkdir(parents=True, exist_ok=True)
           path.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          international_path = Path("data/international_history.json")
+          if international_path.exists():
+              international_current = json.loads(international_path.read_text(encoding="utf-8"))
+          else:
+              international_current = {"schema_version": 1, "products": []}
+          international_local = json.loads(Path("/tmp/international_history.local.json").read_text(encoding="utf-8"))
+          products = {item.get("watchlist_name"): item for item in international_current.get("products", [])}
+          for item in international_local.get("products", []):
+              name = item.get("watchlist_name")
+              if not name:
+                  continue
+              existing = products.get(name, {**item, "series": []})
+              by_date = {point.get("date"): point for point in existing.get("series", []) if point.get("date")}
+              for point in item.get("series", []):
+                  if point.get("date"):
+                      by_date[point["date"]] = point
+              existing.update({key: value for key, value in item.items() if key != "series"})
+              existing["series"] = sorted(by_date.values(), key=lambda point: point["date"])
+              products[name] = existing
+          international_current["schema_version"] = 1
+          international_current["updated_at_utc"] = international_local.get("updated_at_utc")
+          international_current["products"] = sorted(products.values(), key=lambda item: item.get("watchlist_name", ""))
+          international_path.parent.mkdir(parents=True, exist_ok=True)
+          international_path.write_text(json.dumps(international_current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
-          git add data/history.json
+          git add data/history.json data/international_history.json
           git diff --cached --quiet || git commit -m "Update price history"
           git push
       - name: Send hourly Telegram summary

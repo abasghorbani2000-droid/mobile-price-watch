@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 from forecast import forecast_horizons, fx_return_correlation, market_factor_correlations
 from market_sources import fetch_emalls_listings, fetch_torob_listings, fetch_digikala_listings, fetch_technolife_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news, fetch_bonbast_market
 from quality import audit_record
+from public_telegram_sources import fetch_public_telegram_quotes, recent_public_telegram_context
 
 ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
@@ -530,6 +531,7 @@ def main():
     independent_market = fetch_bonbast_market()
     news_context = get_recent_news_context(history, now_utc) or fetch_gdelt_news()
     verified_quotes = load_verified_reference_quotes(now_utc)
+    public_telegram_context = recent_public_telegram_context(history, WATCHLIST, now_utc) or fetch_public_telegram_quotes(WATCHLIST, now_utc)
     fx_ts = fx_quote.get("provider_timestamp")
     fx_fresh = False
     if fx_quote.get("usd_toman") and fx_ts and fx_quote.get("provider_time_is_intraday"):
@@ -729,6 +731,8 @@ def main():
                                     and isinstance(item.get("age_hours"), (int, float))
                                     and 0 <= item["age_hours"] <= MAX_LISTING_AGE_HOURS), default=None),
             "verified_reference_quote": verified_reference,
+            "public_telegram_quotes": public_telegram_context.get("quotes_by_model", {}).get(phone["name"], []),
+            "public_telegram_context": public_telegram_context,
             "technolife": {
                 "provider": technolife.get("provider"),
                 "status": technolife.get("status"),
@@ -826,6 +830,23 @@ def main():
                 f"ثبت {verified_reference['captured_at_utc']} UTC؛ "
                 f"{verified_reference['source_url']}"
             )
+        partner_quotes = public_telegram_context.get("quotes_by_model", {}).get(phone["name"], [])
+        if partner_quotes:
+            report.append(
+                f"سرنخ‌های کانال‌های عمومی تلگرام: {len(partner_quotes)} قیمت دقیق 8/256 در ۴۸ ساعت اخیر؛ "
+                "این قیمت‌ها تأیید موجودی/شرایط معامله نشده‌اند و وارد میانه بازار یا هشدار خرید نمی‌شوند."
+            )
+            for lead in partner_quotes[:3]:
+                report.append(
+                    f"  • {lead['price']:,.0f} تومان | {lead['seller']} | "
+                    f"انتشار: {lead['posted_at_utc']} | {lead['source_url']}"
+                )
+        else:
+            report.append(
+                "کانال‌های عمومی تلگرام: در این نوبت قیمت قابل‌استخراجِ دقیق 8/256 برای این مدل پیدا نشد؛ "
+                "قیمت مبهم یا فاقد تاریخ کنار گذاشته شد."
+            )
+
         record["quality_audit"] = audit_record(record, previous_records)
         qa = record["quality_audit"]
         if listings:

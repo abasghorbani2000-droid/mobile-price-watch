@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from international_market import (
     build_iran_usd_series,
-    build_iran_benchmark_usd_series,
+    build_iran_benchmark_usd_series,\n    build_iran_toman_market_series,\n    build_iran_toman_benchmark_series,\n    decompose_iran_phone_price_changes,
     correlate_international_prices,
     compare_iran_global_price_levels,
     jalali_to_gregorian,
@@ -74,6 +74,66 @@ class InternationalMarketCorrelationTests(unittest.TestCase):
         self.assertEqual(result["status"], "insufficient_history")
         self.assertEqual(result["paired_points"], 0)
         self.assertFalse(result["decision_eligible"])
+
+    def test_price_driver_decomposition_separates_fx_global_and_local_residual(self):
+        start = date(2026, 1, 1)
+        local, fx, global_prices = [], [], []
+        for index in range(7):
+            day = start + timedelta(days=index * 7)
+            fx_rate = 100000 + index * 1000
+            global_price = 200 + index * 5
+            local_price = fx_rate * global_price * (1 + index * 0.01)
+            local.append({"date": day.isoformat(), "price_toman": local_price,
+                          "source_scope": "single_marketplace_benchmark"})
+            fx.append({"date": day.isoformat(), "price_toman": fx_rate})
+            global_prices.append({"date": day.isoformat(), "price_usd": global_price})
+        result = decompose_iran_phone_price_changes(
+            local, fx, global_prices, as_of=start + timedelta(days=42)
+        )
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["paired_points"], 7)
+        self.assertGreater(result["fx_contribution_pct_points"], 0)
+        self.assertGreater(result["global_phone_contribution_pct_points"], 0)
+        self.assertGreater(result["domestic_residual_pct_points"], 0)
+        self.assertFalse(result["decision_eligible"])
+        components = result["components_log_pct"]
+        self.assertAlmostEqual(
+            components["local_price_log_pct"],
+            components["fx_log_pct"] + components["global_phone_log_pct"]
+            + components["domestic_residual_log_pct"], places=2
+        )
+
+    def test_price_driver_decomposition_rejects_reused_local_points_and_stale_data(self):
+        start = date(2026, 1, 1)
+        local = [{"date": start.isoformat(), "price_toman": 20_000_000}]
+        fx = [{"date": start.isoformat(), "price_toman": 100_000}]
+        global_prices = [
+            {"date": (start + timedelta(days=index * 7)).isoformat(), "price_usd": 200 + index}
+            for index in range(6)
+        ]
+        result = decompose_iran_phone_price_changes(local, fx, global_prices)
+        self.assertEqual(result["status"], "insufficient_history")
+        self.assertEqual(result["paired_points"], 1)
+        self.assertFalse(result["decision_eligible"])
+
+    def test_toman_series_builders_keep_market_and_single_source_scope_separate(self):
+        rows = build_iran_toman_market_series([
+            {"name": "X", "observed_at_utc": "2026-01-01T10:00:00+00:00",
+             "market_median": 100, "status": "ok", "source_comparison": {"status": "mobile_ir_only"}},
+            {"name": "X", "observed_at_utc": "2026-01-01T11:00:00+00:00",
+             "market_median": 120, "status": "ok", "source_comparison": {"status": "mobile_ir_only"}},
+            {"name": "X", "observed_at_utc": "2026-01-01T12:00:00+00:00",
+             "market_median": 1000, "status": "ok", "source_comparison": {"status": "divergence"}},
+        ])
+        self.assertEqual(rows[0]["price_toman"], 110)
+        self.assertEqual(rows[0]["source_scope"], "multi_seller_market_median")
+        external = {"products": [{
+            "watchlist_name": "X", "capacity": "8/256", "source_id": "tindex",
+            "source_url": "https://example.test/x", "series": [["1405-09-08", 87_000_000]]
+        }]}
+        benchmark = build_iran_toman_benchmark_series(external, "X")
+        self.assertEqual(benchmark[0]["source_scope"], "single_marketplace_benchmark")
+        self.assertEqual(benchmark[0]["price_toman"], 87_000_000)
 
     def test_relative_price_level_marks_old_series_historical_only(self):
         start = date(2026, 1, 1)

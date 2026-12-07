@@ -317,8 +317,9 @@ def compare_iran_global_price_levels(iran_series, international_series, as_of=No
         result["note"] = "At least four date-matched observations are required; no interpolation was used."
         return result
 
-    first_window = matches[:min(3, len(matches))]
-    last_window = matches[-min(3, len(matches)):]
+    window_size = min(3, len(matches) // 2)
+    first_window = matches[:window_size]
+    last_window = matches[-window_size:]
     first_ratio = median(item["relative_price_ratio"] for item in first_window)
     last_ratio = median(item["relative_price_ratio"] for item in last_window)
     first_iran = median(item["iran_price_usd"] for item in first_window)

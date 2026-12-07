@@ -1,4 +1,5 @@
 """Post-sampling quality gates. Detects data inconsistencies; never mutates code."""
+import re
 from statistics import median
 MIN_PRICE, MAX_PRICE, MIN_SELLERS = 10_000_000, 300_000_000, 3
 
@@ -6,14 +7,14 @@ def audit_record(record, previous_records=None):
     previous_records = previous_records or []
     errors, warnings = [], []
     listings = record.get("listings") or []
-    sellers = [str(x.get("seller", "")).strip() for x in listings]
+    sellers = [re.sub(r"\s+", " ", str(x.get("seller", "")).strip().casefold().replace("ي", "ی").replace("ك", "ک")) for x in listings]
     prices = [x.get("price") for x in listings]
     if record.get("status") == "fetch_error": warnings.append("mobile_ir_fetch_failed")
     if listings and any(not seller for seller in sellers): errors.append("listing_missing_seller")
     if any(not isinstance(p, (int,float)) or isinstance(p,bool) or not MIN_PRICE <= p <= MAX_PRICE for p in prices): errors.append("listing_price_out_of_bounds")
     if any(x.get("capacity") != "8/256" for x in listings): errors.append("listing_capacity_not_verified")
     fresh_listings = [x for x in listings if x.get("freshness_status", "fresh") == "fresh"]
-    distinct = len({str(x.get("seller", "")).strip() for x in fresh_listings})
+    distinct = len({re.sub(r"\s+", " ", str(x.get("seller", "")).strip().casefold().replace("ي", "ی").replace("ك", "ک")) for x in fresh_listings})
     if record.get("unique_sellers") != distinct: errors.append("seller_count_mismatch")
     if record.get("market_median") is not None and distinct < MIN_SELLERS: errors.append("market_median_without_minimum_sellers")
     stale_count = sum(x.get("freshness_status") == "stale" for x in listings)
@@ -78,6 +79,14 @@ def audit_record(record, previous_records=None):
         sources = (record.get("source_comparison") or {}).get("sources") or {}
         if len(sources) < 2:
             errors.append("consensus_without_two_independent_sources")
+        else:
+            values = [value for value in sources.values() if isinstance(value, (int, float)) and not isinstance(value, bool)]
+            if len(values) != len(sources):
+                errors.append("invalid_source_comparison_values")
+            elif median(values) != record.get("consensus_median"):
+                errors.append("consensus_value_does_not_match_source_medians")
+            elif median(values) and (max(values) - min(values)) / median(values) * 100 > 8:
+                errors.append("consensus_sources_exceed_agreement_tolerance")
     if comparison == "divergence":
         if record.get("consensus_median") is not None or record.get("forecast_price") is not None: errors.append("divergent_sources_used_as_consensus")
         warnings.append("source_divergence")

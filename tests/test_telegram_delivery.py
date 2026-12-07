@@ -51,7 +51,14 @@ class TelegramDeliveryTests(unittest.TestCase):
             self.assertEqual(kwargs["files"]["photo"][1].read(), b"chart-bytes")
             return ok
 
-        post.side_effect = [consume_then_reset, verify_rewound]
+        calls = {"count": 0}
+        def dispatch(*args, **kwargs):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return consume_then_reset(*args, **kwargs)
+            return verify_rewound(*args, **kwargs)
+
+        post.side_effect = dispatch
 
         telegram_post(
             "https://api.telegram.org/test",

@@ -325,6 +325,38 @@ def summarize_provider_prices(listings, min_sellers=MIN_SELLERS_FOR_MARKET_PRICE
     }
 
 
+def compare_provider_market_summaries(summaries, tolerance_pct=8.0):
+    """Compare independent source medians; never average a divergent set."""
+    eligible = {
+        source: int(summary["market_median"])
+        for source, summary in (summaries or {}).items()
+        if isinstance(summary, dict) and isinstance(summary.get("market_median"), (int, float))
+        and not isinstance(summary.get("market_median"), bool)
+        and MIN_PRICE <= summary["market_median"] <= MAX_PRICE
+        and summary.get("unique_sellers", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
+    }
+    values = list(eligible.values())
+    if len(values) >= 2:
+        center = median(values)
+        spread = (max(values) - min(values)) / center * 100 if center else None
+        if spread is not None and spread <= tolerance_pct:
+            return {
+                "status": "agree", "consensus_median": int(median(values)),
+                "difference_pct": round(spread, 2), "sources": eligible,
+            }
+        return {
+            "status": "divergence", "consensus_median": None,
+            "difference_pct": round(spread, 2) if spread is not None else None,
+            "sources": eligible,
+        }
+    if len(values) == 1:
+        source = next(iter(eligible))
+        return {
+            "status": "mobile_ir_only" if source == "mobile.ir" else f"{source}_only",
+            "consensus_median": None, "difference_pct": None, "sources": eligible,
+        }
+    return {"status": "unavailable", "consensus_median": None, "difference_pct": None, "sources": {}}
+
 def get_recent_torob_context(history, model_name, now_utc, success_minutes=15, failure_minutes=5):
     """Reuse recent Torob results during the bounded sampling chain to avoid excess upstream traffic."""
     for row in reversed(history or []):
@@ -750,28 +782,11 @@ def main():
         ):
             provider_market_summaries[source_name] = summarize_provider_prices(source_listings)
 
-        eligible_sources = {
-            source: summary["market_median"]
-            for source, summary in provider_market_summaries.items()
-            if summary.get("market_median") is not None
-        }
-        source_values = list(eligible_sources.values())
-        source_difference_pct = None
-        consensus_median = None
-        source_comparison_status = "unavailable"
-        if len(source_values) >= 2:
-            source_difference_pct = (
-                (max(source_values) - min(source_values)) / median(source_values) * 100
-                if median(source_values) else None
-            )
-            if source_difference_pct is not None and source_difference_pct <= 8:
-                consensus_median = int(median(source_values))
-                source_comparison_status = "agree"
-            else:
-                source_comparison_status = "divergence"
-        elif len(source_values) == 1:
-            only_source = next(iter(eligible_sources))
-            source_comparison_status = "mobile_ir_only" if only_source == "mobile.ir" else f"{only_source}_only"
+        comparison_result = compare_provider_market_summaries(provider_market_summaries)
+        source_difference_pct = comparison_result["difference_pct"]
+        consensus_median = comparison_result["consensus_median"]
+        source_comparison_status = comparison_result["status"]
+        eligible_sources = comparison_result["sources"]
 
         if listings and market_median is None:
             status = "insufficient_sellers" if unique_sellers < MIN_SELLERS_FOR_MARKET_PRICE else "market_unreliable_after_outlier_filter"

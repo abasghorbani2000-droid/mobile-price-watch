@@ -377,8 +377,9 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         age = best_offer.get("age_hours")
         age_text = f"؛ به‌روزرسانی آگهی حدود {_fa_digits(f'{age:g}')} ساعت پیش" if isinstance(age, (int, float)) else ""
         offer_url = best_offer.get("seller_url") or best_offer.get("source_url")
+        source_label = {"torob": "ترب", "digikala": "دیجی‌کالا", "mobile.ir": "Mobile.ir"}.get(best_offer.get("source"), "بازار")
         offer_lines.append(
-            f"🏷️ <b>کمترین پیشنهاد تازه: {offer_price} تومان</b> — {seller}{age_text} "
+            f"🏷️ <b>کمترین پیشنهاد تازه: {offer_price} تومان</b> — {seller} ({source_label}){age_text} "
             f"| {_telegram_link(offer_url, 'مشاهده فروشنده')}"
         )
         other_offers = best_offer.get("other_offers") or []
@@ -388,8 +389,9 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
                 other_price = _fa_digits(f"{item['price']:,.0f}".replace(",", "٬"))
                 other_seller = escape(str(item.get("seller") or "فروشگاه"))
                 other_url = item.get("seller_url") or item.get("source_url")
+                other_source = {"torob": "ترب", "digikala": "دیجی‌کالا", "mobile.ir": "Mobile.ir"}.get(item.get("source"), "بازار")
                 other_text.append(
-                    f"{other_seller}: {other_price} تومان ({_telegram_link(other_url, 'لینک')})"
+                    f"{other_seller} ({other_source}): {other_price} تومان ({_telegram_link(other_url, 'لینک')})"
                 )
             offer_lines.append("🔎 سایر پیشنهادهای تازه: " + " | ".join(other_text))
         offer_lines.append("⚠️ این قیمت‌ها پیشنهاد ثبت‌شده فروشندگان‌اند؛ موجودی و نو بودن کالا هنگام خرید باید تأیید شود.")
@@ -1050,12 +1052,13 @@ def main():
         if latest_live:
             comparison_status = (latest_live.get("source_comparison") or {}).get("status")
             torob_product_url = (latest_live.get("torob") or {}).get("product_url")
+            digikala_product_url = (latest_live.get("digikala") or {}).get("product_url")
             if comparison_status == "agree":
-                live_source_urls = [latest_live.get("url"), (latest_live.get("emalls") or {}).get("url"), torob_product_url]
+                live_source_urls = [latest_live.get("url"), (latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url]
             elif comparison_status == "emalls_only":
-                live_source_urls = [(latest_live.get("emalls") or {}).get("url"), torob_product_url]
+                live_source_urls = [(latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url]
             else:
-                live_source_urls = [latest_live.get("url"), torob_product_url]
+                live_source_urls = [latest_live.get("url"), torob_product_url, digikala_product_url]
         model_sections.append((name, _format_model_block(
             name, live_price, external_price, outlook, advice, live_source_urls, best_offer
         )))

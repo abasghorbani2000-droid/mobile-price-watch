@@ -491,12 +491,27 @@ def _digikala_mcp_rpc(method, params=None):
         "method": method,
         "params": params or {},
     }
-    response = DIGIKALA_MCP_SESSION.post(DIGIKALA_MCP_URL, json=body, timeout=30)
-    response.raise_for_status()
-    payload = _digikala_mcp_parse_response(response.text)
-    if payload.get("error"):
-        raise ValueError(str(payload["error"].get("message") or payload["error"])[:220])
-    return payload
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = DIGIKALA_MCP_SESSION.post(DIGIKALA_MCP_URL, json=body, timeout=30)
+            # Retry only transient throttling/server failures. A 403 is an access
+            # denial, not a transient condition, and must not be hammered.
+            if response.status_code == 429 or response.status_code >= 500:
+                response.raise_for_status()
+            response.raise_for_status()
+            payload = _digikala_mcp_parse_response(response.text)
+            if payload.get("error"):
+                raise ValueError(str(payload["error"].get("message") or payload["error"])[:220])
+            return payload
+        except requests.RequestException as exc:
+            last_error = exc
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            transient = status == 429 or (isinstance(status, int) and status >= 500) or status is None
+            if not transient or attempt == 2:
+                raise
+            time.sleep(1 + attempt * 2)
+    raise last_error or RuntimeError("Digikala MCP request failed")
 
 
 def _digikala_mcp_initialize():
@@ -673,12 +688,18 @@ def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
              "product_url": None, "listings": [], "search_titles": [], "error": None}
     try:
         _digikala_mcp_initialize()
-        search_titles, seen_titles = [], set()
+        search_titles, seen_titles, search_errors = [], set(), []
         for search_query in _digikala_query_variants(query, model_terms):
-            search_doc = _digikala_mcp_tool("search_digikala", {
-                "query": search_query, "sort": "cheapest", "limit": 30,
-                "only_marketable": True,
-            })
+            try:
+                search_doc = _digikala_mcp_tool("search_digikala", {
+                    "query": search_query, "sort": "cheapest", "limit": 30,
+                    "only_marketable": True,
+                })
+            except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+                # One blocked/localized query must not prevent trying the alternate
+                # spelling of the same model.
+                search_errors.append(f"{search_query}: {str(exc)[:120]}")
+                continue
             items = search_doc.get("items") or []
             candidates = []
             for card in items:
@@ -695,34 +716,45 @@ def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
             candidates.sort(
                 key=lambda card: 0 if _torob_capacity_is_exact({"title": card.get("title") or ""}) else 1
             )
-            card = candidates[0]
-            product_id = card.get("id")
-            if not product_id:
-                continue
-            details_doc = _digikala_mcp_tool("product_details", {
-                "id": int(product_id), "include_specs": True,
-            })
-            detail_title = details_doc.get("title") or card.get("title") or ""
-            if not _model_title_matches(detail_title, model_terms, excluded_model_terms):
-                continue
-            if not _torob_capacity_is_exact(details_doc):
-                continue
-            try:
-                seller_doc = _digikala_mcp_tool("product_sellers", {"id": int(product_id)})
-            except (requests.RequestException, ValueError, TypeError, KeyError):
-                seller_doc = {}
-            offers = _digikala_mcp_offers(
-                seller_doc, details_doc, card, datetime.now(timezone.utc)
-            )
-            if offers:
-                return {
-                    "provider": "digikala_mcp_v1", "status": "ok", "product_id": product_id,
-                    "product_title": _text(detail_title),
-                    "product_url": offers[0]["product_url"],
-                    "listings": offers, "search_titles": search_titles,
-                    "error": None,
-                }
-        return {**empty, "status": "no_exact_8_256_product", "search_titles": search_titles}
+            # Search results are not always sorted by variant accuracy. Inspect
+            # several exact-model candidates so a wrong-capacity first card does
+            # not hide a valid 8/256 product later in the result set.
+            for card in candidates[:8]:
+                product_id = card.get("id")
+                if not product_id:
+                    continue
+                try:
+                    details_doc = _digikala_mcp_tool("product_details", {
+                        "id": int(product_id), "include_specs": True,
+                    })
+                except (requests.RequestException, ValueError, TypeError, KeyError):
+                    continue
+                detail_title = details_doc.get("title") or card.get("title") or ""
+                if not _model_title_matches(detail_title, model_terms, excluded_model_terms):
+                    continue
+                if not _torob_capacity_is_exact(details_doc):
+                    continue
+                try:
+                    seller_doc = _digikala_mcp_tool("product_sellers", {"id": int(product_id)})
+                except (requests.RequestException, ValueError, TypeError, KeyError):
+                    seller_doc = {}
+                offers = _digikala_mcp_offers(
+                    seller_doc, details_doc, card, datetime.now(timezone.utc)
+                )
+                if offers:
+                    return {
+                        "provider": "digikala_mcp_v1", "status": "ok", "product_id": product_id,
+                        "product_title": _text(detail_title),
+                        "product_url": offers[0]["product_url"],
+                        "listings": offers, "search_titles": search_titles,
+                        "error": None,
+                    }
+        return {
+            **empty,
+            "status": "no_exact_8_256_product" if search_titles else "source_unavailable" if search_errors else "no_exact_8_256_product",
+            "search_titles": search_titles,
+            "error": "; ".join(search_errors)[:250] or None,
+        }
     except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
         return {**empty, "error": str(exc)[:250]}
 
@@ -780,52 +812,57 @@ def fetch_technolife_listings(query, model_terms, excluded_model_terms=None):
                 candidates.sort(
                     key=lambda card: 0 if _torob_capacity_is_exact({"title": card.get("title") or ""}) else 1
                 )
-                card = candidates[0]
-                code = card.get("code")
-                if not code:
-                    continue
-                details = await tl_product(product_code=code, include_specs=True)
-                title = details.get("title") or card.get("title") or ""
-                if not _model_title_matches(title, model_terms, excluded_model_terms):
-                    continue
-                if not _torob_capacity_is_exact({
-                    "title": title, "specifications": details.get("specs") or {},
-                }):
-                    continue
-                product_url = details.get("url") or card.get("url")
-                if not isinstance(product_url, str) or not product_url.startswith("https://"):
-                    product_url = f"https://www.technolife.com/product-{str(code).removeprefix('TLP-')}"
-                now = datetime.now(timezone.utc)
-                offers = []
-                for offer in details.get("offers") or []:
-                    if not offer.get("in_stock"):
+                # Inspect multiple exact-model candidates: the cheapest search card
+                # may be a different RAM/storage variant than the requested 8/256.
+                for card in candidates[:8]:
+                    code = card.get("code")
+                    if not code:
                         continue
-                    price = _number(offer.get("final_price") or offer.get("price"))
-                    if not price or not MIN_PRICE <= price <= MAX_PRICE:
+                    try:
+                        details = await tl_product(product_code=code, include_specs=True)
+                    except Exception:
                         continue
-                    offers.append({
-                        "seller": _text(offer.get("seller") or "فروشنده تکنولایف"),
-                        "price": price, "source": "technolife",
-                        "product_id": code, "product_url": product_url,
-                        "seller_url": product_url, "capacity": "8/256",
-                        "freshness_status": "fresh", "age_hours": 0.0,
-                        "updated_at_utc": now.isoformat(),
-                        "availability": True, "warranty": offer.get("guarantee"),
-                        "shop_score": offer.get("seller_rating"),
-                        "seller_on_time_pct": offer.get("seller_on_time_pct"),
-                        "seller_faultless_pct": offer.get("seller_faultless_pct"),
-                        "sold_by_technolife": offer.get("sold_by_technolife"),
-                        "fast_delivery": offer.get("fast_delivery"),
-                        "seller_code": offer.get("seller_code"),
-                        "evidence": "Technolife product specs confirm exact model and RAM 8 / storage 256",
-                    })
-                if offers:
-                    return {
-                        "provider": "technolife_mcp_v1", "status": "ok",
-                        "product_id": code, "product_title": _text(title),
-                        "product_url": product_url, "listings": offers,
-                        "search_titles": search_titles, "error": None,
-                    }
+                    title = details.get("title") or card.get("title") or ""
+                    if not _model_title_matches(title, model_terms, excluded_model_terms):
+                        continue
+                    if not _torob_capacity_is_exact({
+                        "title": title, "specifications": details.get("specs") or {},
+                    }):
+                        continue
+                    product_url = details.get("url") or card.get("url")
+                    if not isinstance(product_url, str) or not product_url.startswith("https://"):
+                        product_url = f"https://www.technolife.com/product-{str(code).removeprefix('TLP-')}"
+                    now = datetime.now(timezone.utc)
+                    offers = []
+                    for offer in details.get("offers") or []:
+                        if not offer.get("in_stock"):
+                            continue
+                        price = _number(offer.get("final_price") or offer.get("price"))
+                        if not price or not MIN_PRICE <= price <= MAX_PRICE:
+                            continue
+                        offers.append({
+                            "seller": _text(offer.get("seller") or "فروشنده تکنولایف"),
+                            "price": price, "source": "technolife",
+                            "product_id": code, "product_url": product_url,
+                            "seller_url": product_url, "capacity": "8/256",
+                            "freshness_status": "fresh", "age_hours": 0.0,
+                            "updated_at_utc": now.isoformat(),
+                            "availability": True, "warranty": offer.get("guarantee"),
+                            "shop_score": offer.get("seller_rating"),
+                            "seller_on_time_pct": offer.get("seller_on_time_pct"),
+                            "seller_faultless_pct": offer.get("seller_faultless_pct"),
+                            "sold_by_technolife": offer.get("sold_by_technolife"),
+                            "fast_delivery": offer.get("fast_delivery"),
+                            "seller_code": offer.get("seller_code"),
+                            "evidence": "Technolife product specs confirm exact model and RAM 8 / storage 256",
+                        })
+                    if offers:
+                        return {
+                            "provider": "technolife_mcp_v1", "status": "ok",
+                            "product_id": code, "product_title": _text(title),
+                            "product_url": product_url, "listings": offers,
+                            "search_titles": search_titles, "error": None,
+                        }
             return {**empty, "status": "no_exact_8_256_product", "search_titles": search_titles}
         finally:
             # One asyncio.run per model: close the package's shared client before its loop exits.

@@ -110,6 +110,47 @@ class TelegramReportTests(unittest.TestCase):
         }
         self.assertIsNone(valid_price(row))
 
+    def test_near_price_alternative_requires_fresh_verified_8_256_candidate(self):
+        start = datetime(2026, 11, 1, tzinfo=timezone.utc)
+        rows = []
+        for index, name in enumerate(("Core A", "Core B", "Core C", "Core D")):
+            rows.append({
+                "name": name,
+                "observed_at_utc": (start + timedelta(days=index)).isoformat(),
+                "market_median": 88_000_000,
+                "source_comparison": {"status": "mobile_ir_only"},
+                "status": "ok",
+                "listing_freshness": {"fresh": 3},
+            })
+        rows.extend([
+            {
+                "name": "Alternative A",
+                "observed_at_utc": (start + timedelta(days=5)).isoformat(),
+                "market_median": 100_000_000,
+                "source_comparison": {"status": "mobile_ir_only"},
+                "status": "ok",
+                "listing_freshness": {"fresh": 3},
+                "alternative_candidate": True,
+                "alternative_price_tolerance_pct": 25,
+                "alternative_min_ram_gb": 8,
+                "alternative_min_storage_gb": 256,
+            },
+            {
+                "name": "Alternative B",
+                "observed_at_utc": (start + timedelta(days=5)).isoformat(),
+                "market_median": 90_000_000,
+                "source_comparison": {"status": "mobile_ir_only"},
+                "status": "ok",
+                "listing_freshness": {"fresh": 1},
+                "alternative_candidate": True,
+                "alternative_price_tolerance_pct": 25,
+            },
+        ])
+        message = build_message(rows)
+        self.assertIn("Alternative A", message)
+        self.assertNotIn("Alternative B", message)
+        self.assertIn("حداقل 8 و حافظه حداقل 256", message)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@ import unittest
 
 from datetime import datetime, timezone
 
-from watcher import annotate_listing_freshness, extract_listings, summarize_prices, provider_quote_is_fresh, get_recent_news_context
+from watcher import annotate_listing_freshness, extract_listings, summarize_prices, best_fresh_mobile_offer, provider_quote_is_fresh, get_recent_news_context
 
 
 class ListingExtractionTests(unittest.TestCase):
@@ -118,6 +118,27 @@ class ListingExtractionTests(unittest.TestCase):
         self.assertEqual(seller_prices, [81_000_000, 90_000_000, 100_000_000])
         self.assertEqual(market, 90_000_000)
 
+
+    def test_best_fresh_mobile_offer_excludes_old_and_undated_and_deduplicates_seller(self):
+        rows = [
+            {"seller": "Shop A", "price": 84_000_000, "capacity": "8/256",
+             "freshness_status": "fresh", "age_hours": 1, "updated_at_utc": "2026-12-07T10:00:00+00:00"},
+            {"seller": "Shop A", "price": 82_000_000, "capacity": "8/256",
+             "freshness_status": "fresh", "age_hours": 2, "updated_at_utc": "2026-12-07T09:00:00+00:00"},
+            {"seller": "Shop B", "price": 81_000_000, "capacity": "8/256",
+             "freshness_status": "fresh", "age_hours": 3, "updated_at_utc": "2026-12-07T08:00:00+00:00"},
+            {"seller": "Old Shop", "price": 60_000_000, "capacity": "8/256",
+             "freshness_status": "stale", "age_hours": 60},
+            {"seller": "Undated Shop", "price": 50_000_000, "capacity": "8/256",
+             "freshness_status": "unknown", "age_hours": None},
+            {"seller": "Wrong variant", "price": 40_000_000, "capacity": "12/512",
+             "freshness_status": "fresh", "age_hours": 1},
+        ]
+        offer = best_fresh_mobile_offer(rows, "https://www.mobile.ir/product")
+        self.assertEqual(offer["seller"], "Shop B")
+        self.assertEqual(offer["price"], 81_000_000)
+        self.assertFalse(offer["stock_verified"])
+        self.assertFalse(offer["condition_verified"])
 
     def test_analyze_does_not_count_repeated_samples_as_distinct_days(self):
         from datetime import datetime, timedelta

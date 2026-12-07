@@ -598,7 +598,7 @@ def _digikala_mcp_offers(seller_doc, details_doc, card=None, now_utc=None):
         else:
             seller_name = seller_row.get("name") or seller_row.get("seller_name") or seller_info
         in_stock_count = seller_row.get("in_stock_offers")
-        if in_stock_count is not None and _number(in_stock_count) == 0:
+        if in_stock_count == 0 or (in_stock_count is not None and _number(in_stock_count) == 0):
             continue
         seller_offers = seller_row.get("offers")
         if isinstance(seller_offers, list) and seller_offers:
@@ -635,7 +635,7 @@ def _digikala_mcp_offers(seller_doc, details_doc, card=None, now_utc=None):
 
     cheaper = details_doc.get("cheaper_offer")
     if isinstance(cheaper, dict):
-        add_offer(cheaper.get("seller"), cheaper.get("price_toman"), True, cheaper.get("warranty"))
+        add_offer(cheaper.get("seller"), cheaper.get("price_toman"), None, cheaper.get("warranty"))
 
     if not offers and not rows:
         seller_info = details_doc.get("seller") or {}

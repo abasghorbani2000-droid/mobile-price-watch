@@ -1,6 +1,6 @@
 import unittest
 
-from benchmark_report import build_report, latest_market_prices
+from benchmark_report import build_report, build_international_relationships, latest_market_prices
 from external_history import load_external_history
 
 
@@ -24,6 +24,41 @@ class BenchmarkReportTests(unittest.TestCase):
             "not_available_no_verified_historical_fx_series",
         )
         self.assertEqual(report["status"], "benchmark_only")
+
+
+    def test_report_exposes_cross_market_coverage_without_promoting_single_store_data(self):
+        external = {
+            "products": [{
+                "watchlist_name": "A",
+                "capacity": "8/256",
+                "source_id": "tindex",
+                "source_url": "https://example.test/a",
+                "series": [["1405-09-08", 87_000_000]],
+            }],
+            "supplemental_evidence": [],
+        }
+        international = {
+            "products": [{
+                "watchlist_name": "A",
+                "capacity": "8/256",
+                "source_id": "global_source",
+                "series": [{"date": "2026-11-29", "price_usd": 300}],
+            }],
+            "iran_usd_toman_series": [
+                {"date": "2026-11-29", "price_toman": 290_000},
+            ],
+        }
+        report = build_report([], external, international)
+        self.assertEqual(
+            report["exchange_rate_adjustment"],
+            "same_day_historical_usd_toman_fx_used_for_single_marketplace_benchmark",
+        )
+        item = report["international_price_relationships"][0]
+        self.assertEqual(item["iran_single_marketplace_points"], 1)
+        self.assertEqual(item["international_points"], 1)
+        self.assertEqual(item["international_benchmark_relationship_status"], "insufficient_history")
+        self.assertFalse(item["international_benchmark_validated_for_decision"])
+        self.assertEqual(item["international_benchmark_decision_note"].startswith("Single-marketplace"), True)
 
 
 if __name__ == "__main__":

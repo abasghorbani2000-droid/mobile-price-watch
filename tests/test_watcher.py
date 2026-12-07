@@ -63,45 +63,47 @@ class ListingExtractionTests(unittest.TestCase):
         )
         self.assertIsNone(expired)
 
-    def test_digikala_mobile_category_is_resolved_from_autocomplete(self):
-        from market_sources import _digikala_mobile_category_id
-        payload = {
-            "data": {"categories": [
-                {"category": {"id": 11, "title_fa": "کالای دیجیتال"}},
-                {"category": {"id": 77, "title_fa": "گوشی موبایل", "code": "mobile-phone"}},
-            ]}
-        }
-        self.assertEqual(_digikala_mobile_category_id(payload), 77)
+    def test_digikala_mcp_response_parser_handles_streamable_http_sse(self):
+        from market_sources import _digikala_mcp_parse_response
+        raw = 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"ok":true}}\n\n'
+        parsed = _digikala_mcp_parse_response(raw)
+        self.assertTrue(parsed["result"]["ok"])
 
-    def test_digikala_product_parser_requires_exact_variant_and_converts_rial(self):
-        from market_sources import _digikala_product_offers
+    def test_digikala_mcp_seller_parser_uses_exact_variant_and_in_stock_offers(self):
+        from market_sources import _digikala_mcp_offers
         from datetime import datetime, timezone
         now = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
-        product = {
+        details = {
             "id": 123456,
-            "status": "marketable",
-            "title_fa": "گوشی شیائومی Redmi Note 14S",
-            "url": {"uri": "/product/dkp-123456/"},
+            "title": "گوشی شیائومی Redmi Note 14S",
+            "url": "https://www.digikala.com/product/dkp-123456/",
             "specifications": [
                 {"attributes": [
                     {"title": "حافظه داخلی", "values": ["256 گیگابایت"]},
                     {"title": "RAM", "values": ["8 گیگابایت"]},
                 ]}
             ],
-            "variants": [{
-                "status": "marketable",
-                "price": {"selling_price": 879000000},
-                "seller": {"title_fa": "فروشگاه آزمایشی"},
-                "warranty": {"title_fa": "18 ماهه"},
-            }],
         }
-        offers = _digikala_product_offers(product, now)
+        sellers = {"sellers": [
+            {"name": "Shop A", "cheapest_toman": 87_900_000, "in_stock_offers": 2, "grade": "A", "trusted": True},
+            {"name": "Shop B", "cheapest_toman": 86_900_000, "in_stock_offers": 0, "grade": "C"},
+        ]}
+        offers = _digikala_mcp_offers(sellers, details, {}, now)
         self.assertEqual(len(offers), 1)
+        self.assertEqual(offers[0]["seller"], "Shop A")
         self.assertEqual(offers[0]["price"], 87_900_000)
-        self.assertEqual(offers[0]["seller"], "فروشگاه آزمایشی")
+        self.assertEqual(offers[0]["source"], "digikala")
         self.assertEqual(offers[0]["freshness_status"], "fresh")
-        product["specifications"][0]["attributes"][0]["values"] = ["128 گیگابایت"]
-        self.assertEqual(_digikala_product_offers(product, now), [])
+        self.assertTrue(offers[0]["trusted"])
+
+    def test_digikala_search_queries_start_with_persian_exact_variant(self):
+        from market_sources import _digikala_query_variants
+        queries = _digikala_query_variants(
+            "Xiaomi Redmi Note 14S 8 256",
+            ["xiaomi", "redmi", "note", "14s"],
+        )
+        self.assertIn("گوشی موبایل شیائومی ردمی نوت 14S حافظه 256 رم 8", queries[0])
+        self.assertEqual(queries[1], "Xiaomi Redmi Note 14S 8 256")
 
     def test_torob_model_matcher_understands_persian_brand_and_model_terms(self):
         from market_sources import _model_title_matches

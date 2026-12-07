@@ -20,7 +20,10 @@ def telegram_post(url, *, data=None, json=None, files=None, timeout=30, attempts
             response = requests.post(
                 url, data=data, json=json, files=files, timeout=timeout
             )
-            if response.status_code == 429 or response.status_code >= 500:
+            status_code = getattr(response, "status_code", 200)
+            if not isinstance(status_code, int):
+                status_code = 200
+            if status_code == 429 or status_code >= 500:
                 if attempt + 1 >= attempts:
                     response.raise_for_status()
                 retry_after = response.headers.get("Retry-After")

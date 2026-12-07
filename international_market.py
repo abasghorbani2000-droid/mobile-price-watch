@@ -6,6 +6,7 @@ holdout confirms the relationship.
 """
 import calendar
 import json
+import math
 import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -366,6 +367,190 @@ def compare_iran_global_price_levels(iran_series, international_series, as_of=No
         "decision_eligible": False,
         "note": "The ratio compares Iranian market USD prices with the exact global listing; it is not a tax/import-cost estimate and does not affect buy alerts.",
     })
+    return result
+
+
+def build_iran_toman_market_series(records):
+    """Build daily quality-screened multi-seller Iranian market prices in Toman."""
+    daily = {}
+    for row in records or []:
+        if row.get("status") != "ok":
+            continue
+        if (row.get("quality_audit") or {}).get("status") == "rejected":
+            continue
+        comparison = row.get("source_comparison") or {}
+        comparison_status = comparison.get("status") or row.get("source_comparison_status")
+        if comparison_status in {"divergence", "model_mismatch_quarantined", "unavailable"}:
+            continue
+        if comparison_status == "agree":
+            price = row.get("consensus_median")
+        elif comparison_status == "emalls_only":
+            price = row.get("emalls_median")
+        elif comparison_status == "mobile_ir_only":
+            price = row.get("market_median")
+        else:
+            price = row.get("market_median")
+        stamp = row.get("observed_at_iran") or row.get("observed_at_utc") or row.get("observed_at")
+        try:
+            parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+            day = parsed.date()
+        except (TypeError, ValueError):
+            continue
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or price <= 0:
+            continue
+        daily.setdefault(day, []).append(float(price))
+    return [
+        {"date": day.isoformat(), "price_toman": median(values),
+         "source_scope": "multi_seller_market_median"}
+        for day, values in sorted(daily.items())
+    ]
+
+
+def build_iran_toman_benchmark_series(external_history, name):
+    """Return exact-capacity dated Toman snapshots, explicitly scoped to one marketplace."""
+    product = next((item for item in (external_history or {}).get("products", [])
+                    if item.get("watchlist_name") == name and item.get("capacity") == "8/256"), None)
+    if not product:
+        return []
+    output = []
+    for date_text, price_toman in product.get("series", []):
+        day = jalali_to_gregorian(date_text)
+        if day and isinstance(price_toman, (int, float)) and not isinstance(price_toman, bool) and price_toman > 0:
+            output.append({
+                "date": day.isoformat(), "price_toman": float(price_toman),
+                "source_scope": "single_marketplace_benchmark",
+                "source_id": product.get("source_id"),
+                "source_url": product.get("source_url"),
+            })
+    return sorted(output, key=lambda item: item["date"])
+
+
+def decompose_iran_phone_price_changes(local_toman_series, fx_series, international_usd_series, as_of=None):
+    """Exactly decompose local Toman price changes into FX, global-device and local residual.
+
+    Uses log returns so the three components add exactly:
+    Δln(local Toman price) = Δln(USD/Toman FX) + Δln(global USD price) + residual.
+    The residual is not a causal estimate; it includes domestic pricing, taxes,
+    supply/demand, source differences and measurement noise.
+    """
+    local = {}
+    for item in local_toman_series or []:
+        day = _parse_day(item.get("date"))
+        price = item.get("price_toman")
+        if day and isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
+            local[day] = {**item, "price_toman": float(price)}
+    fx = {}
+    for item in fx_series or []:
+        day = _parse_day(item.get("date"))
+        rate = item.get("price_toman")
+        if day and isinstance(rate, (int, float)) and not isinstance(rate, bool) and rate > 0:
+            fx[day] = float(rate)
+    global_prices = {}
+    for item in international_usd_series or []:
+        day = _parse_day(item.get("date"))
+        price = item.get("price_usd")
+        if day and isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
+            global_prices[day] = float(price)
+
+    global_points = sorted(global_prices.items())
+    intervals = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
+    median_interval = sorted(intervals)[len(intervals) // 2] if intervals else 0
+    monthly = median_interval >= 20
+    weekly = 5 <= median_interval < 20
+    tolerance = 15 if monthly else 4 if weekly else 1
+    frequency = "monthly" if monthly else "weekly" if weekly else "daily"
+
+    paired = []
+    used_local_days = set()
+    for global_day, global_price in global_points:
+        candidates = sorted(
+            ((abs((day - global_day).days), day, item)
+             for day, item in local.items()
+             if day not in used_local_days and abs((day - global_day).days) <= tolerance),
+            key=lambda value: (value[0], value[1]),
+        )
+        if not candidates:
+            continue
+        _, local_day, local_item = candidates[0]
+        fx_rate = _nearest(fx, local_day, tolerance_days=1)
+        if fx_rate is None:
+            continue
+        used_local_days.add(local_day)
+        paired.append({
+            "date": global_day.isoformat(),
+            "local_date": local_day.isoformat(),
+            "local_price_toman": local_item["price_toman"],
+            "fx_toman_per_usd": fx_rate,
+            "global_price_usd": global_price,
+        })
+
+    result = {
+        "status": "insufficient_history",
+        "frequency": frequency,
+        "pairing_tolerance_days": tolerance,
+        "local_points": len(local),
+        "fx_points": len(fx),
+        "international_points": len(global_points),
+        "paired_points": len(paired),
+        "intervals": 0,
+        "components_log_pct": None,
+        "decision_eligible": False,
+        "source_scope": next((item.get("source_scope") for item in local_toman_series or [] if item.get("source_scope")), "unspecified"),
+        "note": "At least five unique date-matched observations are required; no interpolation or point reuse is allowed.",
+    }
+    if len(paired) < 5:
+        return result
+
+    components = []
+    for previous, current in zip(paired, paired[1:]):
+        def log_change(old, new):
+            return 100 * math.log(new / old)
+        local_change = log_change(previous["local_price_toman"], current["local_price_toman"])
+        fx_change = log_change(previous["fx_toman_per_usd"], current["fx_toman_per_usd"])
+        global_change = log_change(previous["global_price_usd"], current["global_price_usd"])
+        components.append({
+            "from": previous["date"],
+            "to": current["date"],
+            "local_price_log_pct": local_change,
+            "fx_log_pct": fx_change,
+            "global_phone_log_pct": global_change,
+            "domestic_residual_log_pct": local_change - fx_change - global_change,
+        })
+
+    totals = {
+        key: sum(item[key] for item in components)
+        for key in ("local_price_log_pct", "fx_log_pct", "global_phone_log_pct", "domestic_residual_log_pct")
+    }
+    result.update({
+        "status": "ok",
+        "intervals": len(components),
+        "matched_date_range": [paired[0]["date"], paired[-1]["date"]],
+        "components_log_pct": {key: round(value, 3) for key, value in totals.items()},
+        "observed_local_price_change_pct": round((math.exp(totals["local_price_log_pct"] / 100) - 1) * 100, 2),
+        "fx_contribution_pct_points": round(totals["fx_log_pct"], 2),
+        "global_phone_contribution_pct_points": round(totals["global_phone_log_pct"], 2),
+        "domestic_residual_pct_points": round(totals["domestic_residual_log_pct"], 2),
+        "last_interval": {key: round(value, 3) if isinstance(value, float) else value for key, value in components[-1].items()},
+        "decision_eligible": False,
+        "note": "Exact log-change accounting decomposition, not causal attribution. Domestic residual includes all unmodelled local effects and source noise.",
+    })
+    if as_of is not None:
+        reference_day = as_of if isinstance(as_of, date) else _parse_day(as_of)
+        if reference_day:
+            global_age = (reference_day - global_points[-1][0]).days if global_points else None
+            local_latest = max(item["date"] for item in local_toman_series if item.get("date"))
+            local_age = (reference_day - _parse_day(local_latest)).days
+            fx_latest = max(fx) if fx else None
+            fx_age = (reference_day - fx_latest).days if fx_latest else None
+            max_age = 60 if monthly else 14 if weekly else 3
+            result["global_age_days"] = global_age
+            result["local_age_days"] = local_age
+            result["fx_age_days"] = fx_age
+            if (global_age is None or local_age is None or fx_age is None
+                    or global_age < 0 or local_age < 0 or fx_age < 0
+                    or global_age > max_age or local_age > max_age or fx_age > 3):
+                result["status"] = "stale_history"
+                result["note"] = "Historical decomposition only: at least one price series is stale for current-market interpretation."
     return result
 
 def parse_magicprices_monthly(text):

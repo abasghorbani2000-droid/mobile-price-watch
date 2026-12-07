@@ -407,7 +407,7 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         source_evidence_line = "🧮 مبنای قیمت: توافق " + "؛ ".join(parts)
     elif comparison_status == "divergence":
         spread = source_comparison.get("difference_pct")
-        detail = f"؛ اختلاف حدود {_fa_digits(f'{spread:.1f}')}٪" if isinstance(spread, (int, float)) else ""
+        detail = f"؛ اختلاف حدود {_fa_digits(f'{spread:.1f}'.replace('.', '٫'))}٪" if isinstance(spread, (int, float)) else ""
         source_evidence_line = "⚠️ منابع مستقل با هم اختلاف دارند؛ قیمت توافقی و توصیه خرید بر پایه این نمونه صادر نمی‌شود" + detail
     elif comparison_status and comparison_status.endswith("_only"):
         source_evidence_line = "ℹ️ قیمت مرجع فقط از یک منبع مستقل قابل‌استفاده به دست آمده است"
@@ -1032,8 +1032,9 @@ def build_price_trend_chart(history, model_name, external_data=None):
              color="#9bb1c9", fontsize=10, fontweight="medium")
     latest_live_stamp = max(
         (_record_time(row) for row in history
-         if row.get("name") == model_name and _comparison_price(row) is not None
-         and _record_time(row) is not None),
+         if row.get("name") == model_name and row.get("status") == "ok"
+         and (row.get("quality_audit") or {}).get("status") in {"passed", "warning"}
+         and _comparison_price(row) is not None and _record_time(row) is not None),
         default=None,
     )
     live_age = (datetime.now(IRAN_TZ) - latest_live_stamp) if latest_live_stamp else None

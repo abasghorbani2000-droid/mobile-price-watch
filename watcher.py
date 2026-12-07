@@ -454,21 +454,22 @@ def analyze(name, record, previous_records, now_iran):
 
 
 def send_telegram(message):
-    # Full reports are deliberately disabled; Telegram is reserved for actionable alerts.
+    # Detailed routine reports are sent by telegram_report.py once per hour.
+    # This function stays disabled to avoid sending a full report every 5-minute sample.
     if os.getenv("TELEGRAM_SEND_REPORTS", "").lower() != "true":
-        print("Routine Telegram reports are disabled; waiting for actionable buy-alert rules.")
+        print("Inline watcher Telegram reports are disabled; hourly report runs separately.")
         return
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
         print("Telegram secrets are not configured; skipping Telegram.")
         return
-    response = requests.post(
+    from telegram_delivery import telegram_post
+    telegram_post(
         f"https://api.telegram.org/bot{token}/sendMessage",
         json={"chat_id": chat_id, "text": message},
         timeout=20,
     )
-    response.raise_for_status()
 
 
 def provider_quote_is_fresh(timestamp, now_iran, max_age_hours=6):

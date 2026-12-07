@@ -458,6 +458,9 @@ def collect_international_history(path, now=None):
             existing.pop("last_fetch_at_utc", None)
             existing.pop("last_fetch_error", None)
             existing.pop("source_fetch_note", None)
+            # Do not blend observations from the previous retailer/country with
+            # the replacement source, even though both are USD-normalized.
+            existing["series"] = []
             existing["last_fetch_status"] = "source_changed_retry_pending"
         existing.update({
             "source_id": config["source_id"], "source_url": config["url"],
@@ -483,7 +486,7 @@ def collect_international_history(path, now=None):
         if fetch_age_hours is not None and fetch_age_hours < retry_hours:
             by_name[name] = existing
             continue
-        if last_date and (today - last_date).days < (30 if config["kind"] == "monthly_chf" else 1):
+        if not source_changed and last_date and (today - last_date).days < (30 if config["kind"] in ("monthly_chf", "magicprices_weekly_eur") else 1):
             by_name[name] = existing
             continue
 

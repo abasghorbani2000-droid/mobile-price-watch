@@ -138,7 +138,12 @@ def _parse_emalls_offers(page, product_id):
 def _model_title_matches(title, model_terms, excluded_model_terms=None):
     """Match complete model tokens; substring matches can confuse adjacent models."""
     normalized = _digits(title).lower().replace("_", " ").replace("-", " ")
-    normalized = normalized.replace("شیائومی", " xiaomi ").replace("آنر", " honor ")
+    for source, target in (
+        ("شیائومی", "xiaomi"), ("ردمی", "redmi"), ("نوت", "note"),
+        ("آنر", "honor"), ("پوکو", "poco"),
+    ):
+        normalized = normalized.replace(source, f" {target} ")
+    normalized = re.sub(r"\b(14|15|17)\s+(?:اس|s)\b", r"\1s", normalized)
     tokens = set(re.findall(r"[a-z0-9]+", normalized))
     required = {str(term).lower() for term in model_terms if str(term).strip()}
     excluded = {str(term).lower() for term in (excluded_model_terms or []) if str(term).strip()}
@@ -313,21 +318,30 @@ def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_
                 raise ValueError("Torob returned an unexpected response shape")
             return payload
 
-        search = None
+        candidate_rows = []
+        search_titles = []
+        seen_titles = set()
         for query_key in ("q", "query"):
             search = get_json("/v4/base-product/search/", {
-                "sort": "price", "page": 0, "size": 12, query_key: query,
+                "sort": "price", "page": 0, "size": 24, query_key: query,
             })
-            if search.get("results"):
+            rows = search.get("results") or []
+            for row in rows[:24]:
+                if not isinstance(row, dict):
+                    continue
+                title_text = _text(row.get("name1") or row.get("name2") or row.get("name") or "")
+                if title_text and title_text not in seen_titles:
+                    search_titles.append(title_text)
+                    seen_titles.add(title_text)
+                if _model_title_matches(title_text, model_terms, excluded_model_terms):
+                    candidate_rows.append(row)
+            # Do not stop at generic default results; try the alternate query parameter
+            # unless an exact model candidate has actually been found.
+            if candidate_rows:
                 break
-        rows = search.get("results") or []
-        search_titles = [
-            _text(row.get("name1") or row.get("name2") or row.get("name") or "")
-            for row in rows[:12] if isinstance(row, dict)
-        ]
 
         selected = None
-        for row in rows[:8]:
+        for row in candidate_rows[:12]:
             if not isinstance(row, dict):
                 continue
             title = row.get("name1") or row.get("name2") or row.get("name") or ""

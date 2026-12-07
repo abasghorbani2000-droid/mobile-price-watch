@@ -273,7 +273,7 @@ def annotate_listing_freshness(listing, observed_at):
 def seller_key(value):
     """Canonicalize only harmless spelling/spacing variants; do not fuzzy-merge shops."""
     text = str(value or "").strip().casefold().replace("ي", "ی").replace("ك", "ک")
-    return re.sub(r"\\s+", " ", text)
+    return re.sub(r"\s+", " ", text)
 
 
 def summarize_prices(listings):
@@ -439,9 +439,16 @@ def best_fresh_mobile_offer(listings, source_url=None):
 
 def analyze(name, record, previous_records, now_iran):
     listings = record["listings"]
-    market = record.get("forecast_price") or record.get("market_median")
-    sellers = record.get("unique_sellers", 0)
     comparison = (record.get("source_comparison") or {}).get("status")
+    market = record.get("forecast_price")
+    if market is None and comparison != "divergence":
+        market = record.get("market_median")
+    sellers = record.get("unique_sellers", 0)
+
+    if comparison == "divergence":
+        spread = (record.get("source_comparison") or {}).get("difference_pct")
+        detail = f" اختلاف منابع حدود {spread:.1f}٪ است." if isinstance(spread, (int, float)) else ""
+        return f"{name}: منابع مستقل قیمت یکسانی نمی‌دهند؛ قیمت مرجع توافقی صادر نمی‌شود.{detail} پیشنهاد ارزان‌تر جداگانه قابل مشاهده است."
 
     if not listings:
         return f"{name}: هیچ آگهی فروشگاهی با ظرفیت صریح 8/256 تأیید نشد؛ قیمت وارد تحلیل نشد."

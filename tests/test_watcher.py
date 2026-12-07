@@ -36,7 +36,7 @@ class ListingExtractionTests(unittest.TestCase):
         row = {
             "name": "Test phone",
             "observed_at_utc": (now - timedelta(minutes=10)).isoformat(),
-            "digikala": {"status": "ok", "listings": [{"seller": "A", "price": 80_000_000}]},
+            "digikala": {"provider": "digikala_mcp_v1", "status": "ok", "listings": [{"seller": "A", "price": 80_000_000}]},
         }
         reused = get_recent_digikala_context([row], "Test phone", now)
         self.assertTrue(reused["cache_reused"])
@@ -53,7 +53,7 @@ class ListingExtractionTests(unittest.TestCase):
         row = {
             "name": "Test phone",
             "observed_at_utc": (now - timedelta(minutes=10)).isoformat(),
-            "torob": {"status": "ok", "listings": [{"seller": "A", "price": 80_000_000}]},
+            "torob": {"provider": "torob_api_v2", "status": "ok", "listings": [{"seller": "A", "price": 80_000_000}]},
         }
         reused = get_recent_torob_context([row], "Test phone", now)
         self.assertTrue(reused["cache_reused"])

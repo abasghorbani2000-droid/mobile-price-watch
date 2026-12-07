@@ -91,7 +91,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
         ]
         chart = build_price_trend_chart(rows, "Test phone")
         self.assertIsNotNone(chart)
-        self.assertTrue(chart.read(8).startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertEqual(chart.read(8), bytes([137, 80, 78, 71, 13, 10, 26, 10]))
 
     def test_price_chart_is_absent_without_verified_price_history(self):
         from purchase_advisor import build_price_trend_chart

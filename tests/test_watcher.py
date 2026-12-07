@@ -102,8 +102,8 @@ class ListingExtractionTests(unittest.TestCase):
             "Xiaomi Redmi Note 14S 8 256",
             ["xiaomi", "redmi", "note", "14s"],
         )
-        self.assertIn("گوشی موبایل شیائومی ردمی نوت 14S حافظه 256 رم 8", queries[0])
-        self.assertEqual(queries[1], "Xiaomi Redmi Note 14S 8 256")
+        self.assertEqual(queries[0], "ردمی نوت 14S")
+        self.assertEqual(queries[1], "Redmi Note 14S")
 
     def test_torob_model_matcher_understands_persian_brand_and_model_terms(self):
         from market_sources import _model_title_matches

@@ -264,6 +264,18 @@ def collect_international_history(path, now=None):
         })
         series = existing.setdefault("series", [])
         last_date = max((_parse_day(point.get("date")) for point in series if _parse_day(point.get("date"))), default=None)
+        last_fetch = existing.get("last_fetch_at_utc")
+        try:
+            last_fetch_dt = datetime.fromisoformat(str(last_fetch).replace("Z", "+00:00")) if last_fetch else None
+            if last_fetch_dt and last_fetch_dt.tzinfo is None:
+                last_fetch_dt = last_fetch_dt.replace(tzinfo=timezone.utc)
+            fetch_age_hours = (now - last_fetch_dt.astimezone(timezone.utc)).total_seconds() / 3600 if last_fetch_dt else None
+        except (TypeError, ValueError):
+            fetch_age_hours = None
+        retry_hours = 0.5 if existing.get("last_fetch_status") == "source_unavailable" else 20
+        if fetch_age_hours is not None and fetch_age_hours < retry_hours:
+            by_name[name] = existing
+            continue
         if last_date and (today - last_date).days < (30 if config["kind"] == "monthly_chf" else 1):
             by_name[name] = existing
             continue
@@ -276,6 +288,14 @@ def collect_international_history(path, now=None):
                     rates = _fx_rates("CHF", min(p["date"] for p in monthly), max(p["date"] for p in monthly))
                     for point in monthly:
                         rate = rates.get(point["date"], {}).get("USD")
+                        if not rate:
+                            candidates = [(abs((date.fromisoformat(rate_day) - date.fromisoformat(point["date"])).days),
+                                           rate_day, values.get("USD"))
+                                          for rate_day, values in rates.items()
+                                          if values.get("USD") and date.fromisoformat(rate_day) <= date.fromisoformat(point["date"])
+                                          and (date.fromisoformat(point["date"]) - date.fromisoformat(rate_day)).days <= 4]
+                            if candidates:
+                                rate = min(candidates)[2]
                         if rate:
                             new_points.append({"date": point["date"], "price_usd": round(point["price_source"] * rate, 4),
                                 "source_price": point["price_source"], "source_currency": "CHF"})

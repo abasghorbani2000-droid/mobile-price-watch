@@ -286,8 +286,31 @@ def summarize_prices(listings):
     return market, sorted(seller_prices), len(by_seller)
 
 
+def get_recent_torob_context(history, model_name, now_utc, success_minutes=15, failure_minutes=5):
+    """Reuse recent Torob results during the bounded sampling chain to avoid excess upstream traffic."""
+    for row in reversed(history or []):
+        if row.get("name") != model_name:
+            continue
+        context = row.get("torob")
+        if not isinstance(context, dict):
+            continue
+        stamp = row.get("observed_at_utc") or row.get("observed_at")
+        try:
+            parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            age_minutes = (now_utc - parsed.astimezone(timezone.utc)).total_seconds() / 60
+        except (TypeError, ValueError):
+            continue
+        is_success = context.get("status") == "ok" and bool(context.get("listings"))
+        limit = success_minutes if is_success else failure_minutes
+        if 0 <= age_minutes <= limit:
+            return {**context, "cache_reused": True, "cache_age_minutes": round(age_minutes, 1)}
+    return None
+
+
 def best_fresh_mobile_offer(listings, source_url=None):
-    """Return the lowest recent exact-capacity seller offer, separately from market median."""
+    """Return the lowest recent exact-capacity offer plus two runner-up seller prices."""
     by_seller = {}
     for item in listings or []:
         seller = str(item.get("seller") or "").strip()
@@ -299,21 +322,25 @@ def best_fresh_mobile_offer(listings, source_url=None):
                 or isinstance(price, bool) or not isinstance(price, (int, float))
                 or not MIN_PRICE <= price <= MAX_PRICE):
             continue
-        current = by_seller.get(seller)
+        current = by_seller.get(seller.casefold())
         if current is None or price < current["price"]:
-            by_seller[seller] = {
+            by_seller[seller.casefold()] = {
                 "seller": seller,
                 "price": int(price),
                 "age_hours": age,
                 "updated_at_utc": item.get("updated_at_utc"),
                 "seller_url": item.get("seller_url"),
                 "source_url": source_url,
+                "source": item.get("source") or "mobile.ir",
                 "capacity": "8/256",
                 "freshness_status": "fresh",
                 "stock_verified": False,
                 "condition_verified": False,
             }
-    return min(by_seller.values(), key=lambda item: item["price"]) if by_seller else None
+    ranked = sorted(by_seller.values(), key=lambda item: item["price"])
+    if not ranked:
+        return None
+    return {**ranked[0], "other_offers": ranked[1:3]}
 
 
 def analyze(name, record, previous_records, now_iran):
@@ -572,7 +599,7 @@ def main():
 
         emalls = fetch_emalls_listings(phone.get("emalls_query", phone["name"]), phone.get("emalls_model_terms", []), phone.get("emalls_exclude_terms", []))
         emalls_listings = emalls.get("listings", [])
-        torob = fetch_torob_listings(
+        torob = get_recent_torob_context(history, phone["name"], now_utc) or fetch_torob_listings(
             phone.get("torob_query", phone.get("emalls_query", phone["name"])),
             phone.get("emalls_model_terms", []),
             phone.get("emalls_exclude_terms", []),

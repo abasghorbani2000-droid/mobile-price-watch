@@ -21,14 +21,6 @@ SOURCES = {
         "url": "https://prices.nedostavka.net/en/product/6932554429034",
         "kind": "monthly_chf",
         "currency": "CHF",
-        "bootstrap_series": [
-            ["2025-11-30", 255.49], ["2025-12-31", 255.49],
-            ["2026-01-31", 255.49], ["2026-02-28", 255.49],
-            ["2026-03-31", 255.49], ["2026-04-30", 255.49],
-            ["2026-05-31", 255.49], ["2026-06-30", 255.49],
-            ["2026-07-31", 255.49], ["2026-08-31", 248.19],
-            ["2026-09-30", 248.19], ["2026-10-31", 248.19],
-        ],
     },
     "Xiaomi Redmi Note 15 4G 8/256": {
         "source_id": "hoteudeals_eu",
@@ -425,11 +417,28 @@ def collect_international_history(path, now=None):
         existing = by_name.get(name, {
             "watchlist_name": name, "capacity": "8/256", "series": [],
         })
+        source_changed = (
+            existing.get("source_id") not in (None, config["source_id"])
+            or existing.get("source_url") not in (None, config["url"])
+        )
+        if source_changed:
+            # A changed endpoint must be tried immediately; never inherit the old
+            # endpoint's retry cooldown or stale error status.
+            existing.pop("last_fetch_at_utc", None)
+            existing.pop("last_fetch_error", None)
+            existing.pop("source_fetch_note", None)
+            existing["last_fetch_status"] = "source_changed_retry_pending"
         existing.update({
             "source_id": config["source_id"], "source_url": config["url"],
             "currency": config["currency"], "capacity": "8/256",
         })
         series = existing.setdefault("series", [])
+        # Purge the earlier unverified bootstrap points; only source-parsed,
+        # dated observations are admissible.
+        series[:] = [
+            point for point in series
+            if point.get("data_status") != "public_monthly_history_backfill"
+        ]
         last_date = max((_parse_day(point.get("date")) for point in series if _parse_day(point.get("date"))), default=None)
         last_fetch = existing.get("last_fetch_at_utc")
         try:
@@ -458,13 +467,6 @@ def collect_international_history(path, now=None):
         try:
             if config["kind"] == "monthly_chf":
                 monthly = parse_nedostavka_monthly(text) if text else []
-                backfill_used = False
-                if not monthly:
-                    monthly = [
-                        {"date": day, "price_source": price, "currency": "CHF"}
-                        for day, price in config.get("bootstrap_series", [])
-                    ]
-                    backfill_used = bool(monthly)
                 if monthly:
                     rates = _fx_rates("CHF", min(p["date"] for p in monthly), max(p["date"] for p in monthly))
                     for point in monthly:
@@ -483,11 +485,9 @@ def collect_international_history(path, now=None):
                             new_points.append({
                                 "date": point["date"], "price_usd": round(point["price_source"] * rate, 4),
                                 "source_price": point["price_source"], "source_currency": "CHF",
-                                "data_status": "public_monthly_history_backfill" if backfill_used else "source_table",
+                                "data_status": "source_table",
                             })
-                existing["last_fetch_status"] = "historical_backfill" if backfill_used else (
-                    "ok" if new_points else "no_new_verified_observation"
-                )
+                existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"
             elif config["kind"] == "hoteudeals_8_256":
                 price = parse_hoteudeals_exact_offer(text) if text else None
                 if price:
@@ -520,7 +520,11 @@ def collect_international_history(path, now=None):
                     series.append({**point, "source_id": config["source_id"], "source_url": config["url"]})
             series.sort(key=lambda item: item.get("date", ""))
             if source_error:
-                existing["source_fetch_note"] = source_error
+                existing["last_fetch_status"] = "source_unavailable"
+                existing["last_fetch_error"] = source_error
+            else:
+                existing.pop("last_fetch_error", None)
+                existing.pop("source_fetch_note", None)
             existing["last_fetch_at_utc"] = now.isoformat()
         except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
             existing["last_fetch_status"] = "source_unavailable"

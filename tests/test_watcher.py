@@ -344,5 +344,33 @@ class ListingExtractionTests(unittest.TestCase):
             path.write_text(json.dumps(payload), encoding="utf-8")
             self.assertEqual(load_verified_reference_quotes(now, path), {})
 
+
+class ProviderMarketSummaryTests(unittest.TestCase):
+    def test_provider_median_counts_each_fresh_shop_once(self):
+        from watcher import summarize_provider_prices
+        rows = [
+            {"seller": "Shop A", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 0},
+            {"seller": " shop a ", "price": 82_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 0},
+            {"seller": "Shop B", "price": 84_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 1},
+            {"seller": "Shop C", "price": 86_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 2},
+            {"seller": "Old Shop", "price": 70_000_000, "capacity": "8/256", "freshness_status": "stale", "age_hours": 80},
+            {"seller": "Unknown Shop", "price": 71_000_000, "capacity": "8/256", "freshness_status": "unknown", "age_hours": None},
+        ]
+        result = summarize_provider_prices(rows)
+        self.assertEqual(result["unique_sellers"], 3)
+        self.assertEqual(result["seller_prices"], [81_000_000, 84_000_000, 86_000_000])
+        self.assertEqual(result["market_median"], 84_000_000)
+
+    def test_provider_median_requires_three_independent_shops(self):
+        from watcher import summarize_provider_prices
+        rows = [
+            {"seller": "A", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 0},
+            {"seller": "B", "price": 82_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 0},
+        ]
+        result = summarize_provider_prices(rows)
+        self.assertIsNone(result["market_median"])
+        self.assertFalse(result["eligible"])
+
+
 if __name__ == "__main__":
     unittest.main()

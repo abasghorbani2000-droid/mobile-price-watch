@@ -875,6 +875,41 @@ def main():
             report.append(f"کنترل کیفیت {phone['name']}: تمام آزمون‌های داده‌ای این نمونه موفق بود.")
 
         history.append(record)
+        global_product = next(
+            (item for item in international_history.get("products", [])
+             if item.get("watchlist_name") == phone["name"]), {}
+        )
+        market_toman_series = build_iran_toman_market_series(previous_records + [record])
+        if len(market_toman_series) >= 5:
+            decomposition_series = market_toman_series
+        else:
+            decomposition_series = build_iran_toman_benchmark_series(
+                external_product_history, phone["name"]
+            )
+        decomposition = decompose_iran_phone_price_changes(
+            decomposition_series, iran_fx_history, global_product.get("series", []),
+            as_of=now_utc.date()
+        )
+        record["price_driver_decomposition"] = decomposition
+        if decomposition.get("status") in {"ok", "stale_history"}:
+            components = decomposition.get("components_log_pct") or {}
+            report.append(
+                f"تفکیک تغییر قیمت {phone['name']} در بازه "
+                f"{decomposition.get('matched_date_range', ['?', '?'])[0]} تا "
+                f"{decomposition.get('matched_date_range', ['?', '?'])[-1]} "
+                f"({decomposition.get('source_scope')}): تغییر قیمت تومانی "
+                f"{decomposition.get('observed_local_price_change_pct')}٪؛ "
+                f"سهم حسابداری دلار {decomposition.get('fx_contribution_pct_points')} واحد لگاریتمی، "
+                f"قیمت جهانی گوشی {decomposition.get('global_phone_contribution_pct_points')} واحد، "
+                f"و باقیمانده عوامل داخلی/خطای منبع "
+                f"{decomposition.get('domestic_residual_pct_points')} واحد. "
+                f"وضعیت: {decomposition.get('status')}؛ این تفکیک رابطه علت‌ومعلولی یا سیگنال خرید نیست."
+            )
+        else:
+            report.append(
+                f"تفکیک اثر دلار/قیمت جهانی برای {phone['name']}: داده هم‌تاریخ کافی نیست "
+                f"({decomposition.get('paired_points', 0)} جفت از حداقل ۵ مورد)."
+            )
         if qa["status"] != "rejected":
             report.append(analyze(phone["name"], record, previous_records, now_iran))
             if consensus_median is not None:

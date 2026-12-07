@@ -746,8 +746,17 @@ def _format_alert(name, advice):
     )
 
 
-def build_price_trend_chart(history, model_name):
-    """Render a daily-median price trend from verified observations only."""
+def _chart_date(value):
+    """Parse Gregorian or Jalali YYYY-MM-DD dates without inventing observations."""
+    raw = str(value or "")
+    try:
+        return datetime.strptime(raw, "%Y-%m-%d").date() if int(raw[:4]) >= 2000 else _jalali_date_to_gregorian(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def build_price_trend_chart(history, model_name, external_data=None):
+    """Render verified live prices and separately labelled external benchmark observations."""
     daily_prices = {}
     for row in history:
         if row.get("name") != model_name or row.get("status") != "ok":
@@ -756,24 +765,59 @@ def build_price_trend_chart(history, model_name):
             continue
         stamp = _record_time(row)
         price = _comparison_price(row)
-        if stamp is None or price is None:
-            continue
-        daily_prices.setdefault(stamp.date(), []).append(price)
+        if stamp is not None and price is not None:
+            daily_prices.setdefault(stamp.date(), []).append(price)
 
-    if not daily_prices:
+    external_data = external_data or {"products": [], "supplemental_evidence": []}
+    benchmark_series = []
+    for product in external_data.get("products", []):
+        if product.get("watchlist_name") != model_name or product.get("capacity") != "8/256":
+            continue
+        points = []
+        for date_text, price in product.get("series", []):
+            point_date = _chart_date(date_text)
+            if point_date and isinstance(price, (int, float)) and price > 0:
+                points.append((point_date, price / 1_000_000))
+        if points:
+            benchmark_series.append((str(product.get("marketplace") or product.get("source_id") or "External benchmark"), sorted(points)))
+
+    supplemental = {}
+    for item in external_data.get("supplemental_evidence", []):
+        if item.get("watchlist_name") != model_name or item.get("capacity") != "8/256":
+            continue
+        point_date = _chart_date(item.get("observed_date_jalali") or item.get("observed_date"))
+        price = item.get("price_toman")
+        if point_date and isinstance(price, (int, float)) and price > 0:
+            source = str(item.get("marketplace") or item.get("source") or "Supplemental snapshot")
+            supplemental.setdefault(source, []).append((point_date, price / 1_000_000))
+
+    if not daily_prices and not benchmark_series and not supplemental:
         return None
 
-    dates = sorted(daily_prices)
-    prices_millions = [median(daily_prices[day]) / 1_000_000 for day in dates]
-    fig, ax = plt.subplots(figsize=(9, 4.5), dpi=160)
-    ax.plot(dates, prices_millions, color="#1769aa", linewidth=2.4,
-            marker="o", markersize=5)
-    ax.set_title(model_name, fontsize=13, pad=14)
+    fig, ax = plt.subplots(figsize=(10, 5), dpi=160)
+    if daily_prices:
+        dates = sorted(daily_prices)
+        prices_millions = [median(daily_prices[day]) / 1_000_000 for day in dates]
+        ax.plot(dates, prices_millions, color="#1769aa", linewidth=2.4,
+                marker="o", markersize=5, label="Verified live market median (8/256)")
+
+    for source, points in benchmark_series:
+        dates, prices = zip(*points)
+        ax.plot(dates, prices, linewidth=1.8, marker="s", markersize=4,
+                linestyle="--", label=f"Historical benchmark: {source}")
+
+    for source, points in supplemental.items():
+        dates, prices = zip(*sorted(points))
+        ax.scatter(dates, prices, marker="D", s=48,
+                   label=f"Separate snapshots: {source}", zorder=4)
+
+    ax.set_title(f"{model_name} | 8/256", fontsize=13, pad=14)
     ax.set_xlabel("Date (YYYY-MM-DD)", fontsize=10)
-    ax.set_ylabel("Daily median price (million Toman)", fontsize=10)
-    ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=3, maxticks=8))
+    ax.set_ylabel("Price (million Toman)", fontsize=10)
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=3, maxticks=9))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
     ax.grid(True, linestyle="--", alpha=0.35)
+    ax.legend(fontsize=8, loc="best")
     ax.margins(x=0.04, y=0.12)
     fig.autofmt_xdate(rotation=30, ha="right")
     fig.tight_layout()
@@ -911,7 +955,7 @@ def main():
             _send_telegram_message(token, chat_id, "\n".join(report_lines[:4]))
             for model_name, model_lines in model_sections:
                 _send_telegram_message(token, chat_id, "\n".join(model_lines))
-                chart = build_price_trend_chart(history, model_name)
+                chart = build_price_trend_chart(history, model_name, external_history)
                 if chart is None:
                     _send_telegram_message(
                         token, chat_id,

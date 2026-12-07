@@ -155,8 +155,7 @@ class DigikalaFallbackTests(unittest.TestCase):
                 return sellers
             raise AssertionError(name)
 
-        with patch("market_sources._digikala_mcp_initialize"), \\
-             patch("market_sources._digikala_mcp_tool", side_effect=tool):
+        with patch("market_sources._digikala_mcp_initialize"), patch("market_sources._digikala_mcp_tool", side_effect=tool):
             result = fetch_digikala_listings(
                 "Xiaomi Redmi Note 14S 8 256",
                 ["xiaomi", "redmi", "note", "14s"],
@@ -190,7 +189,7 @@ class DigikalaFallbackTests(unittest.TestCase):
                 return sellers
             raise AssertionError(name)
 
-        with patch("market_sources._digikala_mcp_initialize"), patch(
+        with patch("market_sources._digikala_mcp_initialize"), patch("market_sources._digikala_mcp_tool", side_effect=tool):
             "market_sources._digikala_mcp_tool", side_effect=tool
         ):
             result = fetch_digikala_listings(
@@ -217,7 +216,7 @@ class DigikalaFallbackTests(unittest.TestCase):
         success.headers["Content-Type"] = "application/json"
         success._content = b'{"jsonrpc":"2.0","id":1,"result":{"ok":true}}'
 
-        with patch.object(market_sources.DIGIKALA_MCP_SESSION, "post",
+        with patch.object(market_sources.DIGIKALA_MCP_SESSION, "post", side_effect=[limited, success]) as post, patch("market_sources.time.sleep"):
                           side_effect=[limited, success]) as post, \\
              patch("market_sources.time.sleep"):
             result = market_sources._digikala_mcp_rpc("tools/list", {})

@@ -38,7 +38,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
         joined = "\n".join(lines)
         self.assertIn("میانه فروشندگان", joined)
         self.assertIn("کمترین پیشنهاد تازه", joined)
-        self.assertIn("81٬000٬000", joined)
+        self.assertIn("۸۱٬۰۰۰٬۰۰۰", joined)
         self.assertIn("Shop B", joined)
         self.assertIn("موجودی و نو بودن کالا", joined)
 

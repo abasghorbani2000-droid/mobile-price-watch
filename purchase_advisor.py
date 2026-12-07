@@ -381,7 +381,18 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
             f"🏷️ <b>کمترین پیشنهاد تازه: {offer_price} تومان</b> — {seller}{age_text} "
             f"| {_telegram_link(offer_url, 'مشاهده فروشنده')}"
         )
-        offer_lines.append("⚠️ این قیمت، آگهی تازه فروشنده است؛ موجودی و نو بودن کالا هنگام خرید باید تأیید شود.")
+        other_offers = best_offer.get("other_offers") or []
+        if other_offers:
+            other_text = []
+            for item in other_offers[:2]:
+                other_price = _fa_digits(f"{item['price']:,.0f}".replace(",", "٬"))
+                other_seller = escape(str(item.get("seller") or "فروشگاه"))
+                other_url = item.get("seller_url") or item.get("source_url")
+                other_text.append(
+                    f"{other_seller}: {other_price} تومان ({_telegram_link(other_url, 'لینک')})"
+                )
+            offer_lines.append("🔎 سایر پیشنهادهای تازه: " + " | ".join(other_text))
+        offer_lines.append("⚠️ این قیمت‌ها پیشنهاد ثبت‌شده فروشندگان‌اند؛ موجودی و نو بودن کالا هنگام خرید باید تأیید شود.")
     return [
         f"📱 <b>{escape(str(name))}</b>  |  <b>نسخه 8/256</b>",
         f"<b>{price_line}</b>",

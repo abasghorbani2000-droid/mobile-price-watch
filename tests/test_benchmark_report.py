@@ -28,12 +28,20 @@ class BenchmarkReportTests(unittest.TestCase):
 
     def test_report_exposes_cross_market_coverage_without_promoting_single_store_data(self):
         external = {
+            "dataset_type": "external_historical_benchmarks",
+            "policy": {"forecast_training": False, "market_median_merge": False},
+            "sources": [{"source_id": "tindex", "marketplace": "TIndex"}],
             "products": [{
                 "watchlist_name": "A",
                 "capacity": "8/256",
                 "source_id": "tindex",
+                "marketplace": "TIndex",
                 "source_url": "https://example.test/a",
-                "series": [["1405-09-08", 87_000_000]],
+                "series": [["1405-09-08", 87_000_000], ["1405-09-09", 88_000_000]],
+                "source_reported_latest_date_jalali": "1405-09-09",
+                "source_reported_latest_price_toman": 88_000_000,
+                "source_reported_min_toman": 87_000_000,
+                "source_reported_max_toman": 88_000_000,
             }],
             "supplemental_evidence": [],
         }

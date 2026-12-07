@@ -167,6 +167,42 @@ class DigikalaFallbackTests(unittest.TestCase):
         self.assertEqual(result["product_id"], 202)
         self.assertEqual(result["listings"][0]["price"], 89_000_000)
 
+    def test_search_continues_with_alternate_spelling_after_provider_error(self):
+        from unittest.mock import patch
+        from market_sources import fetch_digikala_listings
+
+        search_doc = {"items": [{"id": 202, "title": "Xiaomi Redmi Note 14S 8/256"}]}
+        exact_variant = {"id": 202, "title": "Xiaomi Redmi Note 14S 8/256"}
+        sellers = {"sellers": [{
+            "name": "Shop Exact", "cheapest_toman": 89_000_000, "in_stock": True,
+        }]}
+        calls = {"search": 0}
+
+        def tool(name, args):
+            if name == "search_digikala":
+                calls["search"] += 1
+                if calls["search"] == 1:
+                    raise ValueError("HTTP 403")
+                return search_doc
+            if name == "product_details":
+                return exact_variant
+            if name == "product_sellers":
+                return sellers
+            raise AssertionError(name)
+
+        with patch("market_sources._digikala_mcp_initialize"), patch(
+            "market_sources._digikala_mcp_tool", side_effect=tool
+        ):
+            result = fetch_digikala_listings(
+                "Xiaomi Redmi Note 14S 8 256",
+                ["xiaomi", "redmi", "note", "14s"],
+                ["pro", "5g"],
+            )
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["product_id"], 202)
+        self.assertEqual(calls["search"], 2)
+
     def test_digikala_rpc_retries_transient_rate_limit(self):
         from unittest.mock import patch
         import requests

@@ -393,7 +393,7 @@ def _fx_rates(base, start, end):
 
 
 def collect_international_history(path, now=None):
-    """Refresh public external sources; keep source/capacity provenance and never guess prices."""
+    """Refresh international prices and the daily Iranian USD/Toman backfill."""
     now = now or datetime.now(timezone.utc)
     path = Path(path)
     try:
@@ -402,10 +402,31 @@ def collect_international_history(path, now=None):
         payload = {"schema_version": 1, "products": []}
     by_name = {item.get("watchlist_name"): item for item in payload.get("products", [])}
     today = now.date()
+
+    fx_last = payload.get("iran_fx_last_fetch_at_utc")
+    try:
+        fx_last_dt = datetime.fromisoformat(str(fx_last).replace("Z", "+00:00")) if fx_last else None
+        if fx_last_dt and fx_last_dt.tzinfo is None:
+            fx_last_dt = fx_last_dt.replace(tzinfo=timezone.utc)
+        fx_age = (now - fx_last_dt.astimezone(timezone.utc)).total_seconds() / 3600 if fx_last_dt else None
+    except (TypeError, ValueError):
+        fx_age = None
+    if fx_age is None or fx_age >= 20 or not payload.get("iran_usd_toman_series"):
+        try:
+            payload["iran_usd_toman_series"] = fetch_iran_usd_toman_series()
+            payload["iran_fx_last_fetch_status"] = "ok"
+        except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+            payload["iran_fx_last_fetch_status"] = "source_unavailable"
+            payload["iran_fx_last_fetch_error"] = str(exc)[:240]
+        payload["iran_fx_last_fetch_at_utc"] = now.isoformat()
+
     for name, config in SOURCES.items():
         existing = by_name.get(name, {
-            "watchlist_name": name, "capacity": "8/256", "source_id": config["source_id"],
-            "source_url": config["url"], "currency": config["currency"], "series": [],
+            "watchlist_name": name, "capacity": "8/256", "series": [],
+        })
+        existing.update({
+            "source_id": config["source_id"], "source_url": config["url"],
+            "currency": config["currency"], "capacity": "8/256",
         })
         series = existing.setdefault("series", [])
         last_date = max((_parse_day(point.get("date")) for point in series if _parse_day(point.get("date"))), default=None)
@@ -424,51 +445,88 @@ def collect_international_history(path, now=None):
         if last_date and (today - last_date).days < (30 if config["kind"] == "monthly_chf" else 1):
             by_name[name] = existing
             continue
+
+        source_error = None
         try:
             text = _get_text(config["url"])
-            new_points = []
+        except requests.RequestException as exc:
+            text = None
+            source_error = str(exc)[:240]
+
+        new_points = []
+        try:
             if config["kind"] == "monthly_chf":
-                monthly = parse_nedostavka_monthly(text)
+                monthly = parse_nedostavka_monthly(text) if text else []
+                backfill_used = False
+                if not monthly:
+                    monthly = [
+                        {"date": day, "price_source": price, "currency": "CHF"}
+                        for day, price in config.get("bootstrap_series", [])
+                    ]
+                    backfill_used = bool(monthly)
                 if monthly:
                     rates = _fx_rates("CHF", min(p["date"] for p in monthly), max(p["date"] for p in monthly))
                     for point in monthly:
+                        point_day = date.fromisoformat(point["date"])
                         rate = rates.get(point["date"], {}).get("USD")
                         if not rate:
-                            candidates = [(abs((date.fromisoformat(rate_day) - date.fromisoformat(point["date"])).days),
-                                           rate_day, values.get("USD"))
-                                          for rate_day, values in rates.items()
-                                          if values.get("USD") and date.fromisoformat(rate_day) <= date.fromisoformat(point["date"])
-                                          and (date.fromisoformat(point["date"]) - date.fromisoformat(rate_day)).days <= 4]
+                            candidates = [
+                                (abs((date.fromisoformat(rate_day) - point_day).days), rate_day, values.get("USD"))
+                                for rate_day, values in rates.items()
+                                if values.get("USD") and date.fromisoformat(rate_day) <= point_day
+                                and (point_day - date.fromisoformat(rate_day)).days <= 4
+                            ]
                             if candidates:
                                 rate = min(candidates)[2]
                         if rate:
-                            new_points.append({"date": point["date"], "price_usd": round(point["price_source"] * rate, 4),
-                                "source_price": point["price_source"], "source_currency": "CHF"})
+                            new_points.append({
+                                "date": point["date"], "price_usd": round(point["price_source"] * rate, 4),
+                                "source_price": point["price_source"], "source_currency": "CHF",
+                                "data_status": "public_monthly_history_backfill" if backfill_used else "source_table",
+                            })
+                existing["last_fetch_status"] = "historical_backfill" if backfill_used else (
+                    "ok" if new_points else "no_new_verified_observation"
+                )
             elif config["kind"] == "hoteudeals_8_256":
-                price = parse_hoteudeals_exact_offer(text)
+                price = parse_hoteudeals_exact_offer(text) if text else None
                 if price:
-                    rate = requests.get(f"{FRANKFURTER}/latest", params={"base": "EUR", "symbols": "USD"},
-                        headers=HEADERS, timeout=15).json().get("rates", {}).get("USD")
+                    rate = requests.get(
+                        f"{FRANKFURTER}/latest", params={"base": "EUR", "symbols": "USD"},
+                        headers=HEADERS, timeout=15,
+                    ).json().get("rates", {}).get("USD")
                     if rate:
                         new_points.append({"date": today.isoformat(), "price_usd": round(price * rate, 4),
                             "source_price": price, "source_currency": "EUR"})
+                existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"
+            elif config["kind"] == "rakhys_sar":
+                for point in parse_rakhys_history(text) if text else []:
+                    new_points.append({
+                        "date": point["date"], "price_usd": round(point["price_source"] / 3.75, 4),
+                        "source_price": point["price_source"], "source_currency": "SAR",
+                        "metric": point.get("metric"),
+                    })
+                existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"
             elif config["kind"] == "brandat_aed":
-                point = parse_brandat_exact_offer(text)
+                point = parse_brandat_exact_offer(text) if text else None
                 if point and point.get("date") and 0 <= (today - date.fromisoformat(point["date"])).days <= 7:
                     new_points.append({"date": point["date"], "price_usd": round(point["price_source"] / 3.6725, 4),
                         "source_price": point["price_source"], "source_currency": "AED"})
+                existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"
+
             known = {item.get("date") for item in series}
             for point in new_points:
                 if point["date"] not in known:
                     series.append({**point, "source_id": config["source_id"], "source_url": config["url"]})
             series.sort(key=lambda item: item.get("date", ""))
-            existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"
+            if source_error:
+                existing["source_fetch_note"] = source_error
             existing["last_fetch_at_utc"] = now.isoformat()
         except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
             existing["last_fetch_status"] = "source_unavailable"
             existing["last_fetch_error"] = str(exc)[:240]
             existing["last_fetch_at_utc"] = now.isoformat()
         by_name[name] = existing
+
     payload["schema_version"] = 1
     payload["updated_at_utc"] = now.isoformat()
     payload["products"] = sorted(by_name.values(), key=lambda item: item.get("watchlist_name", ""))

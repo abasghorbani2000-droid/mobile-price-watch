@@ -346,7 +346,7 @@ def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_
     """Search Torob independently, verify the exact 8/256 variant, then fetch all shop offers."""
     from datetime import datetime, timedelta, timezone
 
-    empty = {"provider": "digikala_mcp_v1", "status": "unavailable", "product_id": None, "product_title": None,
+    empty = {"provider": "torob_api_v2", "status": "unavailable", "product_id": None, "product_title": None,
              "product_url": None, "listings": [], "search_titles": [], "error": None}
     try:
         session = requests.Session()
@@ -684,7 +684,7 @@ def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
     """Search Digikala through its read-only MCP service, then enumerate sellers for exact 8/256."""
     from datetime import datetime, timezone
 
-    empty = {"provider": "torob_api_v2", "status": "unavailable", "product_id": None, "product_title": None,
+    empty = {"provider": "digikala_mcp_v1", "status": "unavailable", "product_id": None, "product_title": None,
              "product_url": None, "listings": [], "search_titles": [], "error": None}
     try:
         _digikala_mcp_initialize()

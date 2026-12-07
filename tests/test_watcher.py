@@ -351,6 +351,35 @@ class ProviderMarketSummaryTests(unittest.TestCase):
         self.assertEqual(seller_key("  فروشگاه كالا  "), seller_key("فروشگاه کالا"))
         self.assertEqual(seller_key(" Shop   A "), seller_key("shop a"))
 
+    def test_consensus_accepts_two_close_independent_source_medians(self):
+        from watcher import compare_provider_market_summaries
+        result = compare_provider_market_summaries({
+            "mobile.ir": {"market_median": 86_700_000, "unique_sellers": 3},
+            "technolife": {"market_median": 85_499_000, "unique_sellers": 3},
+        })
+        self.assertEqual(result["status"], "agree")
+        self.assertEqual(result["consensus_median"], 86_099_500)
+        self.assertEqual(len(result["sources"]), 2)
+
+    def test_consensus_refuses_divergent_sources(self):
+        from watcher import compare_provider_market_summaries
+        result = compare_provider_market_summaries({
+            "mobile.ir": {"market_median": 86_700_000, "unique_sellers": 3},
+            "technolife": {"market_median": 70_000_000, "unique_sellers": 4},
+        })
+        self.assertEqual(result["status"], "divergence")
+        self.assertIsNone(result["consensus_median"])
+
+    def test_single_source_is_not_mislabeled_as_consensus(self):
+        from watcher import compare_provider_market_summaries
+        result = compare_provider_market_summaries({
+            "technolife": {"market_median": 85_000_000, "unique_sellers": 3}
+        })
+        self.assertEqual(result["status"], "technolife_only")
+        self.assertIsNone(result["consensus_median"])
+
+    def test_provider_median_counts_each_fresh_shop_once(self):
+
     def test_provider_median_counts_each_fresh_shop_once(self):
         from watcher import summarize_provider_prices
         rows = [

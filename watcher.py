@@ -14,7 +14,8 @@ from forecast import forecast_horizons, fx_return_correlation, market_factor_cor
 from market_sources import fetch_emalls_listings, fetch_torob_listings, fetch_digikala_listings, fetch_technolife_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news, fetch_bonbast_market
 from quality import audit_record
 from public_telegram_sources import fetch_public_telegram_quotes, recent_public_telegram_context
-from international_market import (build_iran_usd_series, build_iran_benchmark_usd_series,\n    collect_international_history, correlate_international_prices)
+from international_market import (build_iran_usd_series, build_iran_benchmark_usd_series,
+    collect_international_history, correlate_international_prices)
 
 ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))

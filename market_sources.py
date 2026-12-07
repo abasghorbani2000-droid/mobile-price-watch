@@ -451,170 +451,261 @@ def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_
 
 
 
-def _digikala_mobile_category_id(payload):
-    """Resolve the current Digikala mobile-phone category from its autocomplete metadata."""
-    data = payload.get("data") if isinstance(payload, dict) else {}
-    categories = data.get("categories") if isinstance(data, dict) else []
-    ranked = []
-    for item in categories or []:
-        category = item.get("category") if isinstance(item, dict) else {}
-        if not isinstance(category, dict) or not category.get("id"):
-            continue
-        title = " ".join(str(category.get(key) or "") for key in ("title_fa", "title_en", "code")).lower()
-        score = 2 if category.get("code") == "mobile-phone" else 1 if ("گوشی" in title or "mobile phone" in title) else 0
-        if score:
-            ranked.append((score, category.get("id")))
-    return max(ranked, default=(0, None))[1]
+
+def _digikala_mcp_parse_response(raw_text):
+    """Parse either a JSON response or the final data event in Streamable HTTP SSE."""
+    text = str(raw_text or "").strip()
+    if not text:
+        return {}
+    for line in reversed(text.splitlines()):
+        if line.startswith("data:"):
+            candidate = line[5:].strip()
+            if candidate and candidate != "[DONE]":
+                return json.loads(candidate)
+    return json.loads(text)
 
 
-def _digikala_product_offers(product, now_utc=None):
-    """Parse current marketable Digikala offers only after exact model and 8/256 verification."""
+def _digikala_mcp_rpc(method, params=None):
+    """Small read-only Streamable HTTP client for the public Digikala MCP service."""
+    global DIGIKALA_MCP_NEXT_ID, DIGIKALA_MCP_LAST_CALL
+    gap = time.monotonic() - DIGIKALA_MCP_LAST_CALL
+    if gap < 0.5:
+        time.sleep(0.5 - gap)
+    DIGIKALA_MCP_LAST_CALL = time.monotonic()
+    DIGIKALA_MCP_NEXT_ID += 1
+    body = {
+        "jsonrpc": "2.0",
+        "id": DIGIKALA_MCP_NEXT_ID,
+        "method": method,
+        "params": params or {},
+    }
+    response = DIGIKALA_MCP_SESSION.post(DIGIKALA_MCP_URL, json=body, timeout=30)
+    response.raise_for_status()
+    payload = _digikala_mcp_parse_response(response.text)
+    if payload.get("error"):
+        raise ValueError(str(payload["error"].get("message") or payload["error"])[:220])
+    return payload
+
+
+def _digikala_mcp_initialize():
+    global DIGIKALA_MCP_INITIALIZED
+    if DIGIKALA_MCP_INITIALIZED:
+        return
+    response = _digikala_mcp_rpc("initialize", {
+        "protocolVersion": "2024-11-05",
+        "capabilities": {},
+        "clientInfo": {"name": "mobile-price-watch", "version": "1.0.0"},
+    })
+    if not response.get("result"):
+        raise ValueError("Digikala MCP initialization returned no result")
+    try:
+        _digikala_mcp_rpc("notifications/initialized", {})
+    except (ValueError, json.JSONDecodeError):
+        pass
+    DIGIKALA_MCP_INITIALIZED = True
+
+
+def _digikala_mcp_tool(name, arguments):
+    response = _digikala_mcp_rpc("tools/call", {
+        "name": name,
+        "arguments": arguments,
+    })
+    result = response.get("result") or {}
+    if result.get("isError"):
+        content = result.get("content") or []
+        message = content[0].get("text", "") if content else "Digikala MCP tool failed"
+        raise ValueError(str(message)[:220])
+    structured = result.get("structuredContent")
+    if isinstance(structured, dict):
+        return structured
+    content = result.get("content") or []
+    raw = content[0].get("text", "") if content else ""
+    if not raw:
+        raise ValueError(f"Digikala MCP {name} returned no document")
+    document = json.loads(raw)
+    if not isinstance(document, dict):
+        raise ValueError(f"Digikala MCP {name} returned an unexpected document")
+    return document
+
+
+def _digikala_query_variants(query, model_terms):
+    terms = {str(term).lower() for term in model_terms}
+    if "honor" in terms:
+        model = next((term.upper() for term in ("x7d",) if term in terms), "X7d")
+        localized = f"گوشی موبایل آنر {model} ظرفیت 256 رم 8"
+    elif "xiaomi" in terms:
+        number = next((term.upper() for term in ("14s", "15", "17") if term in terms), "")
+        network = " 4G" if "4g" in terms else ""
+        region = " گلوبال" if "global" in terms else ""
+        localized = f"گوشی موبایل شیائومی ردمی نوت {number}{network}{region} حافظه 256 رم 8"
+    else:
+        localized = str(query)
+    return list(dict.fromkeys([localized, str(query)]))
+
+
+def _digikala_mcp_offers(seller_doc, details_doc, card=None, now_utc=None):
+    """Convert per-store Digikala seller summaries into exact-variant Toman offers."""
     from datetime import datetime, timezone
 
-    if not isinstance(product, dict) or product.get("status") != "marketable":
-        return []
-    if not _torob_capacity_is_exact(product):
-        return []
     now = now_utc or datetime.now(timezone.utc)
-    url_info = product.get("url") or {}
-    uri = url_info.get("uri") if isinstance(url_info, dict) else str(url_info or "")
-    product_url = (
-        "https://www.digikala.com" + uri if isinstance(uri, str) and uri.startswith("/")
-        else uri if isinstance(uri, str) and uri.startswith("https://")
-        else f"https://www.digikala.com/product/dkp-{product.get('id')}/"
-    )
-    variants = product.get("variants") or []
-    if not variants and isinstance(product.get("default_variant"), dict):
-        variants = [product["default_variant"]]
+    card = card or {}
+    product_id = details_doc.get("id") or card.get("id")
+    product_url = details_doc.get("url") or card.get("url")
+    if not isinstance(product_url, str) or not product_url.startswith("https://"):
+        product_url = f"https://www.digikala.com/product/dkp-{product_id}/"
+    rows = seller_doc.get("sellers") or seller_doc.get("items") or []
+    if not isinstance(rows, list):
+        rows = []
     offers = []
-    for variant in variants:
-        if not isinstance(variant, dict) or variant.get("status", "marketable") != "marketable":
-            continue
-        price_data = variant.get("price") or {}
-        price_rial = price_data.get("selling_price") or price_data.get("selling_price_after_discount")
-        try:
-            price = int(round(float(price_rial) / 10))
-        except (TypeError, ValueError):
-            continue
-        if not MIN_PRICE <= price <= MAX_PRICE:
-            continue
-        seller_info = variant.get("seller") or {}
-        if isinstance(seller_info, dict):
-            seller = seller_info.get("title_fa") or seller_info.get("title") or seller_info.get("name")
-            if not seller and seller_info.get("id"):
-                seller = f"فروشنده دیجی‌کالا #{seller_info['id']}"
-        else:
-            seller = str(seller_info).strip() if seller_info else None
-        seller = _text(seller or "فروشنده ثبت‌شده در دیجی‌کالا")
-        warranty_info = variant.get("warranty") or {}
-        warranty = (
-            warranty_info.get("title_fa") or warranty_info.get("title")
-            if isinstance(warranty_info, dict) else str(warranty_info or "")
-        )
+
+    def add_offer(seller_name, raw_price, in_stock=None, warranty=None, grade=None,
+                  trusted=None, official=None):
+        price = _number(raw_price)
+        seller = _text(seller_name or "فروشنده ثبت‌شده در دیجی‌کالا")
+        if not price or not MIN_PRICE <= price <= MAX_PRICE:
+            return
+        if in_stock is False or in_stock == 0:
+            return
         offers.append({
             "seller": seller, "price": price, "source": "digikala",
-            "product_id": product.get("id"), "product_url": product_url,
+            "product_id": product_id, "product_url": product_url,
             "seller_url": product_url, "capacity": "8/256",
             "freshness_status": "fresh", "age_hours": 0.0,
             "updated_at_utc": now.astimezone(timezone.utc).isoformat(),
-            "availability": "marketable", "warranty": warranty,
-            "evidence": "Digikala product specifications explicitly confirm RAM 8 / storage 256",
+            "availability": in_stock if in_stock is not None else "unknown",
+            "warranty": warranty, "shop_score": grade,
+            "trusted": trusted, "official": official,
+            "evidence": "Digikala product details explicitly confirm exact model and RAM 8 / storage 256",
         })
+
+    for seller_row in rows:
+        if not isinstance(seller_row, dict):
+            continue
+        seller_info = seller_row.get("seller") or {}
+        if isinstance(seller_info, dict):
+            seller_name = seller_row.get("name") or seller_info.get("name") or seller_info.get("title")
+        else:
+            seller_name = seller_row.get("name") or seller_info
+        in_stock_count = seller_row.get("in_stock_offers")
+        if in_stock_count == 0:
+            continue
+        seller_offers = seller_row.get("offers")
+        if isinstance(seller_offers, list) and seller_offers:
+            for offer in seller_offers:
+                if not isinstance(offer, dict):
+                    continue
+                add_offer(
+                    seller_name,
+                    offer.get("price_toman") or offer.get("price") or offer.get("cheapest_toman"),
+                    offer.get("in_stock", seller_row.get("in_stock")),
+                    offer.get("warranty") or seller_row.get("warranty"),
+                    seller_row.get("grade"),
+                    seller_row.get("trusted"),
+                    seller_row.get("official"),
+                )
+        else:
+            add_offer(
+                seller_name,
+                seller_row.get("cheapest_toman") or seller_row.get("price_toman"),
+                seller_row.get("in_stock", True if in_stock_count else None),
+                seller_row.get("warranty"),
+                seller_row.get("grade"),
+                seller_row.get("trusted"),
+                seller_row.get("official"),
+            )
+
+    cheapest_seller = seller_doc.get("cheapest_seller")
+    if not offers and cheapest_seller and seller_doc.get("cheapest_toman"):
+        cheapest_name = (
+            cheapest_seller.get("name") or cheapest_seller.get("title")
+            if isinstance(cheapest_seller, dict) else cheapest_seller
+        )
+        add_offer(cheapest_name, seller_doc.get("cheapest_toman"))
+
+    cheaper = details_doc.get("cheaper_offer")
+    if isinstance(cheaper, dict):
+        add_offer(cheaper.get("seller"), cheaper.get("price_toman"), True, cheaper.get("warranty"))
+
+    if not offers:
+        seller_info = details_doc.get("seller") or {}
+        if isinstance(seller_info, dict):
+            seller_name = seller_info.get("name") or seller_info.get("title")
+        else:
+            seller_name = seller_info
+        add_offer(
+            seller_name or card.get("seller"),
+            details_doc.get("price_toman") or details_doc.get("current_price_toman") or card.get("price_toman"),
+            details_doc.get("in_stock", card.get("in_stock")),
+            details_doc.get("warranty"),
+            seller_info.get("grade") if isinstance(seller_info, dict) else None,
+            seller_info.get("trusted") if isinstance(seller_info, dict) else None,
+            seller_info.get("official") if isinstance(seller_info, dict) else None,
+        )
+
     unique = {}
     for offer in offers:
-        key = (offer["seller"].casefold(), offer["price"])
-        unique[key] = offer
+        unique[(offer["seller"].casefold(), offer["price"])] = offer
     return list(unique.values())
 
 
 def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
-    """Search Digikala directly in Persian and English, then verify exact product specs."""
+    """Search Digikala through its read-only MCP service, then enumerate sellers for exact 8/256."""
     from datetime import datetime, timezone
 
     empty = {"status": "unavailable", "product_id": None, "product_title": None,
              "product_url": None, "listings": [], "search_titles": [], "error": None}
     try:
-        session = requests.Session()
-        session.headers.update({
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36",
-            "Accept": "application/json, text/plain, */*",
-            "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
-            "Referer": "https://www.digikala.com/",
-        })
-        global DIGIKALA_MOBILE_CATEGORY_ID
-        if DIGIKALA_MOBILE_CATEGORY_ID is None:
-            for category_query in ("گوشی موبایل", "گوشی"):
-                category_response = session.get(
-                    f"{DIGIKALA_API}/v1/autocomplete/",
-                    params={"q": category_query},
-                    timeout=12,
-                )
-                category_response.raise_for_status()
-                DIGIKALA_MOBILE_CATEGORY_ID = _digikala_mobile_category_id(category_response.json())
-                if DIGIKALA_MOBILE_CATEGORY_ID:
-                    break
-            if DIGIKALA_MOBILE_CATEGORY_ID is None:
-                return {**empty, "status": "category_unavailable",
-                        "error": "Digikala autocomplete did not return a mobile-phone category"}
-        variants = [query]
-        terms = {str(x).lower() for x in model_terms}
-        if "honor" in terms:
-            model = next((x.upper() for x in ("x7d",) if x in terms), "X7d")
-            variants.append(f"گوشی آنر {model} 4G حافظه 256 رم 8")
-        elif "xiaomi" in terms:
-            number = next((x.upper() for x in ("14s", "15", "17") if x in terms), "")
-            suffix = " 4G" if "4g" in terms else ""
-            variants.append(f"گوشی شیائومی ردمی نوت {number}{suffix} حافظه 256 رم 8")
-        search_titles, seen_titles, candidates = [], set(), []
-        for search_query in variants:
-            response = session.get(
-                f"{DIGIKALA_API}/v2/category/{DIGIKALA_MOBILE_CATEGORY_ID}/",
-                params={"q": search_query, "page": 1, "sort": 2},
-                timeout=12,
-            )
-            response.raise_for_status()
-            payload = response.json()
-            widgets = (payload.get("data") or {}).get("widgets") or []
-            products = []
-            for widget in widgets:
-                if widget.get("type") == "vertical_product_listing":
-                    products.extend(
-                        item.get("data") for item in (widget.get("data") or {}).get("widgets", [])
-                        if item.get("type") == "product" and isinstance(item.get("data"), dict)
-                    )
-            for product in products:
-                title = " ".join(str(product.get(k) or "") for k in ("title_fa", "title_en"))
+        _digikala_mcp_initialize()
+        search_titles, seen_titles = [], set()
+        for search_query in _digikala_query_variants(query, model_terms):
+            search_doc = _digikala_mcp_tool("search_digikala", {
+                "query": search_query, "sort": "cheapest", "limit": 30,
+                "only_marketable": True,
+            })
+            items = search_doc.get("items") or []
+            candidates = []
+            for card in items:
+                if not isinstance(card, dict):
+                    continue
+                title = card.get("title") or card.get("title_fa") or card.get("title_en") or ""
                 if title and title not in seen_titles:
                     search_titles.append(_text(title))
                     seen_titles.add(title)
                 if _model_title_matches(title, model_terms, excluded_model_terms):
-                    candidates.append(product)
-            if candidates:
-                break
-
-        now = datetime.now(timezone.utc)
-        for card in candidates[:6]:
+                    candidates.append(card)
+            if not candidates:
+                continue
+            candidates.sort(
+                key=lambda card: 0 if _torob_capacity_is_exact({"title": card.get("title") or ""}) else 1
+            )
+            card = candidates[0]
             product_id = card.get("id")
             if not product_id:
                 continue
-            detail_response = session.get(f"{DIGIKALA_API}/v2/product/{product_id}/", timeout=12)
-            detail_response.raise_for_status()
-            detail_payload = detail_response.json()
-            product = (detail_payload.get("data") or {}).get("product") or {}
-            title = " ".join(str(product.get(k) or "") for k in ("title_fa", "title_en"))
-            if not _model_title_matches(title, model_terms, excluded_model_terms):
+            details_doc = _digikala_mcp_tool("product_details", {
+                "id": int(product_id), "include_specs": True,
+            })
+            detail_title = details_doc.get("title") or card.get("title") or ""
+            if not _model_title_matches(detail_title, model_terms, excluded_model_terms):
                 continue
-            offers = _digikala_product_offers(product, now)
+            if not _torob_capacity_is_exact(details_doc):
+                continue
+            try:
+                seller_doc = _digikala_mcp_tool("product_sellers", {"id": int(product_id)})
+            except (requests.RequestException, ValueError, TypeError, KeyError):
+                seller_doc = {}
+            offers = _digikala_mcp_offers(
+                seller_doc, details_doc, card, datetime.now(timezone.utc)
+            )
             if offers:
                 return {
                     "status": "ok", "product_id": product_id,
-                    "product_title": _text(title),
+                    "product_title": _text(detail_title),
                     "product_url": offers[0]["product_url"],
                     "listings": offers, "search_titles": search_titles,
                     "error": None,
                 }
-        return {**empty, "status": "no_exact_8_256_product" if candidates or search_titles else "no_search_results",
-                "search_titles": search_titles}
+        return {**empty, "status": "no_exact_8_256_product", "search_titles": search_titles}
     except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
         return {**empty, "error": str(exc)[:250]}
 

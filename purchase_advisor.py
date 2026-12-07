@@ -289,6 +289,7 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
         return {
             "direction": "mixed", "label": "روند متناقض",
             "symbol": "🟡↔️", "confidence": "پایین",
+            "international_note": international_note,
         }
     elif abs(score) >= 2 and ("historical" in evidence or "international" in evidence):
         pass
@@ -298,6 +299,7 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
         return {
             "direction": "unknown", "label": "جهت نامشخص",
             "symbol": "⚪", "confidence": "پایین",
+            "international_note": international_note,
         }
 
     if score >= 2:

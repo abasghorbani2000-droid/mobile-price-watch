@@ -335,11 +335,8 @@ def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_
                     seen_titles.add(title_text)
                 if _model_title_matches(title_text, model_terms, excluded_model_terms):
                     candidate_rows.append(row)
-            # Do not stop at generic default results; try the alternate query parameter
-            # unless an exact model candidate has actually been found.
-            if candidate_rows:
-                break
-
+            # Collect both API parameter variants; one may return generic defaults
+            # or omit the exact capacity variant.
         selected = None
         for row in candidate_rows[:12]:
             if not isinstance(row, dict):

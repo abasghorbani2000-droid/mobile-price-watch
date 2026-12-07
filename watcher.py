@@ -292,7 +292,7 @@ def get_recent_torob_context(history, model_name, now_utc, success_minutes=15, f
         if row.get("name") != model_name:
             continue
         context = row.get("torob")
-        if not isinstance(context, dict):
+        if not isinstance(context, dict) or context.get("provider") != "torob_api_v2":
             continue
         stamp = row.get("observed_at_utc") or row.get("observed_at")
         try:
@@ -302,7 +302,7 @@ def get_recent_torob_context(history, model_name, now_utc, success_minutes=15, f
             age_minutes = (now_utc - parsed.astimezone(timezone.utc)).total_seconds() / 60
         except (TypeError, ValueError):
             continue
-        is_success = context.get("status") == "ok" and bool(context.get("listings"))
+        is_success = context.get("status") in {"ok", "no_exact_8_256_product", "no_seller_offers", "no_search_results"}
         limit = success_minutes if is_success else failure_minutes
         if 0 <= age_minutes <= limit:
             return {**context, "cache_reused": True, "cache_age_minutes": round(age_minutes, 1)}
@@ -315,7 +315,7 @@ def get_recent_digikala_context(history, model_name, now_utc, success_minutes=15
         if row.get("name") != model_name:
             continue
         context = row.get("digikala")
-        if not isinstance(context, dict):
+        if not isinstance(context, dict) or context.get("provider") != "digikala_mcp_v1":
             continue
         stamp = row.get("observed_at_utc") or row.get("observed_at")
         try:

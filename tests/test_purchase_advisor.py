@@ -58,6 +58,25 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertIn(uciran_url, joined)
         self.assertIn("مشاهده سابقه منبع", joined)
 
+    def test_report_shows_more_than_one_fresh_seller_offer(self):
+        from purchase_advisor import _format_model_block
+        lines = _format_model_block(
+            "Test phone 8/256", 90_000_000, None,
+            {"symbol": "⚪", "label": "نامشخص", "confidence": "پایین"},
+            {"decision": "wait"}, ["https://example.com/product"],
+            {"seller": "Shop A", "price": 80_000_000, "age_hours": 1,
+             "seller_url": "https://example.com/a",
+             "other_offers": [
+                 {"seller": "Shop B", "price": 81_000_000, "seller_url": "https://example.com/b"},
+                 {"seller": "Shop C", "price": 82_000_000, "seller_url": "https://example.com/c"},
+             ]},
+        )
+        joined = "\n".join(lines)
+        self.assertIn("کمترین پیشنهاد تازه", joined)
+        self.assertIn("سایر پیشنهادهای تازه", joined)
+        self.assertIn("Shop B", joined)
+        self.assertIn("Shop C", joined)
+
     def test_directional_outlook_uses_recent_historical_and_news_context(self):
         from datetime import datetime
         from zoneinfo import ZoneInfo

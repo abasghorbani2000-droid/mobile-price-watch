@@ -42,6 +42,22 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertIn("Shop B", joined)
         self.assertIn("موجودی و نو بودن کالا", joined)
 
+    def test_report_keeps_historical_marketplace_link_when_live_price_exists(self):
+        from purchase_advisor import _format_model_block
+        uciran_url = "https://uciran.ir/en/devices/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-redmi-note-17-4g-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA/"
+        lines = _format_model_block(
+            "Xiaomi Redmi Note 17 4G Global 8/256", 90_000_000,
+            {"price": 88_100_000, "source": "Digikala", "date": "2026-12-02",
+             "url": uciran_url, "kind": "single_snapshot"},
+            {"symbol": "⚪", "label": "جهت نامشخص", "confidence": "پایین"},
+            {"decision": "wait"}, ["https://www.mobile.ir/product"],
+        )
+        joined = "\n".join(lines)
+        self.assertIn("سابقه مستقل Digikala", joined)
+        self.assertIn("۸۸٬۱۰۰٬۰۰۰", joined)
+        self.assertIn(uciran_url, joined)
+        self.assertIn("مشاهده سابقه منبع", joined)
+
     def test_directional_outlook_uses_recent_historical_and_news_context(self):
         from datetime import datetime
         from zoneinfo import ZoneInfo

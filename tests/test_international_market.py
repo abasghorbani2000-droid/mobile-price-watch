@@ -3,7 +3,10 @@ from datetime import date, timedelta
 
 from international_market import (
     build_iran_usd_series,
-    build_iran_benchmark_usd_series,\n    build_iran_toman_market_series,\n    build_iran_toman_benchmark_series,\n    decompose_iran_phone_price_changes,
+    build_iran_benchmark_usd_series,
+    build_iran_toman_market_series,
+    build_iran_toman_benchmark_series,
+    decompose_iran_phone_price_changes,
     correlate_international_prices,
     compare_iran_global_price_levels,
     jalali_to_gregorian,

@@ -1,3 +1,4 @@
 requests==2.32.3
 beautifulsoup4==4.12.3
 matplotlib>=3.8,<4.0
+technolife-mcp==0.5.3

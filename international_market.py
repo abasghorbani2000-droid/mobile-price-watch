@@ -249,6 +249,124 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
     }
 
 
+
+def compare_iran_global_price_levels(iran_series, international_series, as_of=None):
+    """Compare the USD price level in Iran with the exact global product series.
+
+    The ratio is a relative price index, not a tax/import-cost estimate. Matching
+    is frequency-aware, missing observations are never interpolated, and stale
+    data is excluded from current-context interpretation.
+    """
+    iran = {}
+    for item in iran_series or []:
+        day = _parse_day(item.get("date"))
+        price = item.get("price_usd")
+        if day and isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
+            iran[day] = float(price)
+    global_prices = {}
+    for item in international_series or []:
+        day = _parse_day(item.get("date"))
+        price = item.get("price_usd")
+        if day and isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
+            global_prices[day] = float(price)
+
+    global_points = sorted(global_prices.items())
+    result = {
+        "status": "insufficient_history",
+        "paired_points": 0,
+        "relative_price_ratio": None,
+        "relative_ratio_change_pct": None,
+        "iran_usd_change_pct": None,
+        "global_usd_change_pct": None,
+        "divergence_percentage_points": None,
+        "decision_eligible": False,
+        "note": "Relative price level is descriptive only; it is not an estimate of taxes or import costs.",
+    }
+    if len(global_points) < 2 or len(iran) < 2:
+        return result
+
+    intervals = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
+    median_interval = sorted(intervals)[len(intervals) // 2] if intervals else 0
+    monthly = median_interval >= 20
+    weekly = 5 <= median_interval < 20
+    tolerance = 15 if monthly else (4 if weekly else 1)
+    matches = []
+    for day, global_price in global_points:
+        local_candidates = [
+            (abs((local_day - day).days), local_day, local_price)
+            for local_day, local_price in iran.items()
+            if abs((local_day - day).days) <= tolerance
+        ]
+        if not local_candidates:
+            continue
+        _, local_day, local_price = min(local_candidates, key=lambda item: (item[0], item[1]))
+        matches.append({
+            "date": day.isoformat(),
+            "iran_date": local_day.isoformat(),
+            "iran_price_usd": local_price,
+            "global_price_usd": global_price,
+            "relative_price_ratio": local_price / global_price,
+        })
+
+    result["paired_points"] = len(matches)
+    result["iran_points"] = len(iran)
+    result["international_points"] = len(global_points)
+    result["tolerance_days"] = tolerance
+    result["frequency"] = "monthly" if monthly else "weekly" if weekly else "daily"
+    if len(matches) < 3:
+        result["note"] = "At least three date-matched observations are required; no interpolation was used."
+        return result
+
+    first_window = matches[:min(3, len(matches))]
+    last_window = matches[-min(3, len(matches)):]
+    first_ratio = median(item["relative_price_ratio"] for item in first_window)
+    last_ratio = median(item["relative_price_ratio"] for item in last_window)
+    first_iran = median(item["iran_price_usd"] for item in first_window)
+    last_iran = median(item["iran_price_usd"] for item in last_window)
+    first_global = median(item["global_price_usd"] for item in first_window)
+    last_global = median(item["global_price_usd"] for item in last_window)
+
+    ratio_change = (last_ratio / first_ratio - 1) * 100 if first_ratio else None
+    iran_change = (last_iran / first_iran - 1) * 100 if first_iran else None
+    global_change = (last_global / first_global - 1) * 100 if first_global else None
+
+    latest_day = global_points[-1][0]
+    if as_of is not None:
+        reference_day = as_of if isinstance(as_of, date) else _parse_day(as_of)
+        if reference_day:
+            max_global_age = 60 if monthly else 14 if weekly else 3
+            max_iran_age = 14 if (monthly or weekly) else 3
+            global_age = (reference_day - latest_day).days
+            iran_age = (reference_day - max(iran)).days
+            result["global_age_days"] = global_age
+            result["iran_age_days"] = iran_age
+            if global_age < 0 or iran_age < 0 or global_age > max_global_age or iran_age > max_iran_age:
+                result.update({
+                    "status": "stale_history",
+                    "relative_ratio_change_pct": round(ratio_change, 2) if ratio_change is not None else None,
+                    "iran_usd_change_pct": round(iran_change, 2) if iran_change is not None else None,
+                    "global_usd_change_pct": round(global_change, 2) if global_change is not None else None,
+                    "divergence_percentage_points": round(iran_change - global_change, 2) if iran_change is not None and global_change is not None else None,
+                    "latest_relative_price_ratio": round(last_ratio, 4),
+                    "matched_date_range": [matches[0]["date"], matches[-1]["date"]],
+                    "note": "Historical comparison only: at least one series is stale for current-market interpretation.",
+                })
+                return result
+
+    result.update({
+        "status": "ok",
+        "latest_relative_price_ratio": round(last_ratio, 4),
+        "relative_price_ratio": round(last_ratio, 4),
+        "relative_ratio_change_pct": round(ratio_change, 2) if ratio_change is not None else None,
+        "iran_usd_change_pct": round(iran_change, 2) if iran_change is not None else None,
+        "global_usd_change_pct": round(global_change, 2) if global_change is not None else None,
+        "divergence_percentage_points": round(iran_change - global_change, 2) if iran_change is not None and global_change is not None else None,
+        "matched_date_range": [matches[0]["date"], matches[-1]["date"]],
+        "decision_eligible": False,
+        "note": "The ratio compares Iranian market USD prices with the exact global listing; it is not a tax/import-cost estimate and does not affect buy alerts.",
+    })
+    return result
+
 def parse_magicprices_monthly(text):
     """Parse dated EUR observations from the exact MagicPrices 4G 8/256 page."""
     value = str(text or "").lower()

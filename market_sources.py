@@ -727,6 +727,120 @@ def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
         return {**empty, "error": str(exc)[:250]}
 
 
+
+def _technolife_query_variants(query, model_terms):
+    terms = {str(term).lower() for term in model_terms}
+    if "honor" in terms:
+        model = next((term.upper() for term in ("x7d",) if term in terms), "X7d")
+        localized = f"گوشی آنر {model}"
+        english = f"Honor {model}"
+    elif "xiaomi" in terms:
+        number = next((term.upper() for term in ("14s", "15", "17") if term in terms), "")
+        network = " 4G" if "4g" in terms else ""
+        region = " گلوبال" if "global" in terms else ""
+        localized = f"گوشی شیائومی ردمی نوت {number}{network}{region}"
+        english = f"Xiaomi Redmi Note {number}{network}{' Global' if 'global' in terms else ''}"
+    else:
+        localized = str(query)
+        english = str(query)
+    return list(dict.fromkeys([localized, english]))
+
+
+def fetch_technolife_listings(query, model_terms, excluded_model_terms=None):
+    """Search Technolife and enumerate every in-stock seller offer for an exact 8/256 product."""
+    from datetime import datetime, timezone
+    import asyncio
+
+    empty = {"provider": "technolife_mcp_v1", "status": "unavailable",
+             "product_id": None, "product_title": None, "product_url": None,
+             "listings": [], "search_titles": [], "error": None}
+
+    async def collect():
+        from technolife_mcp.search import tl_search
+        from technolife_mcp.product import tl_product
+        from technolife_mcp import http as tl_http
+
+        search_titles, seen_titles = [], set()
+        try:
+            for search_query in _technolife_query_variants(query, model_terms):
+                result = await tl_search(
+                    query=search_query, sort="cheapest", in_stock=True,
+                    category_code=1, page=0, limit=30,
+                )
+                candidates = []
+                for card in result.get("products") or []:
+                    title = card.get("title") or ""
+                    if title and title not in seen_titles:
+                        search_titles.append(_text(title))
+                        seen_titles.add(title)
+                    if _model_title_matches(title, model_terms, excluded_model_terms):
+                        candidates.append(card)
+                if not candidates:
+                    continue
+                candidates.sort(
+                    key=lambda card: 0 if _torob_capacity_is_exact({"title": card.get("title") or ""}) else 1
+                )
+                card = candidates[0]
+                code = card.get("code")
+                if not code:
+                    continue
+                details = await tl_product(product_code=code, include_specs=True)
+                title = details.get("title") or card.get("title") or ""
+                if not _model_title_matches(title, model_terms, excluded_model_terms):
+                    continue
+                if not _torob_capacity_is_exact({
+                    "title": title, "specifications": details.get("specs") or {},
+                }):
+                    continue
+                product_url = details.get("url") or card.get("url")
+                if not isinstance(product_url, str) or not product_url.startswith("https://"):
+                    product_url = f"https://www.technolife.com/product-{str(code).removeprefix('TLP-')}"
+                now = datetime.now(timezone.utc)
+                offers = []
+                for offer in details.get("offers") or []:
+                    if not offer.get("in_stock"):
+                        continue
+                    price = _number(offer.get("final_price") or offer.get("price"))
+                    if not price or not MIN_PRICE <= price <= MAX_PRICE:
+                        continue
+                    offers.append({
+                        "seller": _text(offer.get("seller") or "فروشنده تکنولایف"),
+                        "price": price, "source": "technolife",
+                        "product_id": code, "product_url": product_url,
+                        "seller_url": product_url, "capacity": "8/256",
+                        "freshness_status": "fresh", "age_hours": 0.0,
+                        "updated_at_utc": now.isoformat(),
+                        "availability": True, "warranty": offer.get("guarantee"),
+                        "shop_score": offer.get("seller_rating"),
+                        "seller_on_time_pct": offer.get("seller_on_time_pct"),
+                        "seller_faultless_pct": offer.get("seller_faultless_pct"),
+                        "sold_by_technolife": offer.get("sold_by_technolife"),
+                        "fast_delivery": offer.get("fast_delivery"),
+                        "seller_code": offer.get("seller_code"),
+                        "evidence": "Technolife product specs confirm exact model and RAM 8 / storage 256",
+                    })
+                if offers:
+                    return {
+                        "provider": "technolife_mcp_v1", "status": "ok",
+                        "product_id": code, "product_title": _text(title),
+                        "product_url": product_url, "listings": offers,
+                        "search_titles": search_titles, "error": None,
+                    }
+            return {**empty, "status": "no_exact_8_256_product", "search_titles": search_titles}
+        finally:
+            # One asyncio.run per model: close the package's shared client before its loop exits.
+            client = getattr(tl_http, "_client", None)
+            if client is not None:
+                await client.aclose()
+                tl_http._client = None
+                tl_http._limit = None
+
+    try:
+        return asyncio.run(collect())
+    except Exception as exc:
+        return {**empty, "error": str(exc)[:250]}
+
+
 def fetch_usd_toman():
     """Fetch USD, 18K gold, AED and world-ounce context from TGJU."""
     errors = []

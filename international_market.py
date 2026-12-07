@@ -162,13 +162,7 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
             "note": note,
         }
 
-    if len(iran) < 2 or len(global_points) < min_samples + 1:
-        return insufficient(
-            "insufficient_history",
-            "Not enough dated observations before lag pairing and holdout validation.",
-        )
-
-    if as_of is not None:
+    if as_of is not None and iran and len(global_points) >= 2:
         reference_day = as_of if isinstance(as_of, date) else _parse_day(as_of)
         if reference_day:
             intervals_for_freshness = [
@@ -183,6 +177,12 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
             iran_max_age = 14 if (monthly_for_freshness or weekly_for_freshness) else 3
             if (reference_day - max(iran)).days > iran_max_age:
                 return insufficient("stale_iran_history", "Iranian history is older than its freshness limit.")
+
+    if len(iran) < 2 or len(global_points) < min_samples + 1:
+        return insufficient(
+            "insufficient_history",
+            "Not enough dated observations before lag pairing and holdout validation.",
+        )
 
     intervals = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
     median_interval = sorted(intervals)[len(intervals) // 2] if intervals else 0

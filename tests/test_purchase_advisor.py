@@ -519,5 +519,63 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertIsNone(outlook["international_note"])
 
 
+    def test_external_benchmark_uses_recent_ten_observations_across_sparse_90_day_archive(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import evaluate_external_benchmark_purchase
+        dates = ["2026-10-28", "2026-11-02", "2026-11-07", "2026-11-12",
+                 "2026-11-17", "2026-11-22", "2026-11-27", "2026-12-02"]
+        prices = [100_000_000, 102_000_000, 104_000_000, 106_000_000,
+                  108_000_000, 110_000_000, 112_000_000, 114_000_000]
+        data = {"products": [{
+            "watchlist_name": "Test phone", "capacity": "8/256",
+            "marketplace": "Digikala",
+            "series": [[day, price] for day, price in zip(dates, prices)],
+        }]}
+        now = datetime(2026, 12, 7, 12, 0, tzinfo=ZoneInfo("Asia/Tehran"))
+        result = evaluate_external_benchmark_purchase("Test phone", 90_000_000, data, now)
+        self.assertEqual(result["benchmark_status"], "usable")
+        self.assertEqual(result["benchmark_observations"], 8)
+        self.assertEqual(result["decision"], "buy_now")
+        self.assertFalse(result["forecast_training"])
+        self.assertEqual(result["benchmark_from_date"], "2026-10-28")
+
+    def test_external_benchmark_does_not_recommend_buying_into_a_falling_archive(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import evaluate_external_benchmark_purchase
+        dates = ["2026-10-28", "2026-11-02", "2026-11-07", "2026-11-12",
+                 "2026-11-17", "2026-11-22", "2026-11-27", "2026-12-02"]
+        prices = [120_000_000, 115_000_000, 110_000_000, 105_000_000,
+                  100_000_000, 95_000_000, 90_000_000, 85_000_000]
+        data = {"products": [{
+            "watchlist_name": "Test phone", "capacity": "8/256",
+            "marketplace": "Digikala",
+            "series": [[day, price] for day, price in zip(dates, prices)],
+        }]}
+        now = datetime(2026, 12, 7, 12, 0, tzinfo=ZoneInfo("Asia/Tehran"))
+        result = evaluate_external_benchmark_purchase("Test phone", 80_000_000, data, now)
+        self.assertEqual(result["benchmark_status"], "usable")
+        self.assertEqual(result["decision"], "wait")
+        self.assertIn("کاهشی", result["reason"])
+
+    def test_external_benchmark_rejects_stale_latest_observation(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import evaluate_external_benchmark_purchase
+        dates = ["2026-10-15", "2026-10-20", "2026-10-25", "2026-10-30",
+                 "2026-11-04", "2026-11-09", "2026-11-14", "2026-11-19"]
+        data = {"products": [{
+            "watchlist_name": "Test phone", "capacity": "8/256",
+            "marketplace": "Digikala",
+            "series": [[day, 100_000_000 - index * 1_000_000]
+                       for index, day in enumerate(dates)],
+        }]}
+        now = datetime(2026, 12, 7, 12, 0, tzinfo=ZoneInfo("Asia/Tehran"))
+        result = evaluate_external_benchmark_purchase("Test phone", 80_000_000, data, now)
+        self.assertEqual(result["decision"], "insufficient_data")
+        self.assertEqual(result["benchmark_status"], "stale_or_sparse")
+
+
 if __name__ == "__main__":
     unittest.main()

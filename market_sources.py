@@ -18,6 +18,7 @@ SITE = "https://emalls.ir"
 MIN_PRICE = 10_000_000
 MAX_PRICE = 300_000_000
 DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+DIGIKALA_API = "https://api.digikala.com"
 
 
 def _digits(value):
@@ -232,7 +233,7 @@ def _torob_capacity_is_exact(product):
     """Require explicit RAM=8 and storage=256 evidence from Torob product details."""
     if not isinstance(product, dict):
         return False
-    title = _digits(" ".join(str(product.get(k) or "") for k in ("name1", "name2", "name", "title"))).lower()
+    title = _digits(" ".join(str(product.get(k) or "") for k in ("name1", "name2", "name", "title", "title_fa", "title_en"))).lower()
     title = title.replace("گیگابایت", "gb").replace("gigabyte", "gb")
     title_ok = bool(
         re.search(r"(?<!\d)8\s*/\s*256(?!\d)", title)
@@ -267,6 +268,25 @@ def _torob_capacity_is_exact(product):
             term in key for term in ("ram", "رم")
         ):
             storage_ok = storage_ok or bool(re.search(r"(?<!\d)256(?!\d)", value))
+    def inspect_digikala_specs(value):
+        nonlocal ram_ok, storage_ok
+        if isinstance(value, dict):
+            label = " ".join(str(value.get(key) or "") for key in ("title", "name", "key", "label")).lower()
+            raw_values = value.get("values", value.get("value", value.get("text", "")))
+            value_text = _digits(" ".join(map(str, raw_values)) if isinstance(raw_values, (list, tuple)) else raw_values).lower()
+            if any(term in label for term in ("ram", "رم", "حافظه موقت")):
+                ram_ok = ram_ok or bool(re.search(r"(?<!\d)8(?!\d)", value_text))
+            if any(term in label for term in ("storage", "حافظه داخلی", "internal")) and not any(
+                term in label for term in ("ram", "رم")
+            ):
+                storage_ok = storage_ok or bool(re.search(r"(?<!\d)256(?!\d)", value_text))
+            for child in value.values():
+                inspect_digikala_specs(child)
+        elif isinstance(value, (list, tuple)):
+            for child in value:
+                inspect_digikala_specs(child)
+
+    inspect_digikala_specs(product.get("specifications"))
     return ram_ok and storage_ok
 
 
@@ -411,6 +431,145 @@ def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_
             "product_url": f"https://torob.com/p/{prk}/",
             "listings": offers, "search_titles": search_titles, "error": None,
         }
+    except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+        return {**empty, "error": str(exc)[:250]}
+
+
+
+
+def _digikala_product_offers(product, now_utc=None):
+    """Parse current marketable Digikala offers only after exact model and 8/256 verification."""
+    from datetime import datetime, timezone
+
+    if not isinstance(product, dict) or product.get("status") != "marketable":
+        return []
+    if not _torob_capacity_is_exact(product):
+        return []
+    now = now_utc or datetime.now(timezone.utc)
+    url_info = product.get("url") or {}
+    uri = url_info.get("uri") if isinstance(url_info, dict) else str(url_info or "")
+    product_url = (
+        "https://www.digikala.com" + uri if isinstance(uri, str) and uri.startswith("/")
+        else uri if isinstance(uri, str) and uri.startswith("https://")
+        else f"https://www.digikala.com/product/dkp-{product.get('id')}/"
+    )
+    variants = product.get("variants") or []
+    if not variants and isinstance(product.get("default_variant"), dict):
+        variants = [product["default_variant"]]
+    offers = []
+    for variant in variants:
+        if not isinstance(variant, dict) or variant.get("status", "marketable") != "marketable":
+            continue
+        price_data = variant.get("price") or {}
+        price_rial = price_data.get("selling_price") or price_data.get("selling_price_after_discount")
+        try:
+            price = int(round(float(price_rial) / 10))
+        except (TypeError, ValueError):
+            continue
+        if not MIN_PRICE <= price <= MAX_PRICE:
+            continue
+        seller_info = variant.get("seller") or {}
+        if isinstance(seller_info, dict):
+            seller = seller_info.get("title_fa") or seller_info.get("title") or seller_info.get("name")
+            if not seller and seller_info.get("id"):
+                seller = f"فروشنده دیجی‌کالا #{seller_info['id']}"
+        else:
+            seller = str(seller_info).strip() if seller_info else None
+        seller = _text(seller or "فروشنده ثبت‌شده در دیجی‌کالا")
+        warranty_info = variant.get("warranty") or {}
+        warranty = (
+            warranty_info.get("title_fa") or warranty_info.get("title")
+            if isinstance(warranty_info, dict) else str(warranty_info or "")
+        )
+        offers.append({
+            "seller": seller, "price": price, "source": "digikala",
+            "product_id": product.get("id"), "product_url": product_url,
+            "seller_url": product_url, "capacity": "8/256",
+            "freshness_status": "fresh", "age_hours": 0.0,
+            "updated_at_utc": now.astimezone(timezone.utc).isoformat(),
+            "availability": "marketable", "warranty": warranty,
+            "evidence": "Digikala product specifications explicitly confirm RAM 8 / storage 256",
+        })
+    unique = {}
+    for offer in offers:
+        key = (offer["seller"].casefold(), offer["price"])
+        unique[key] = offer
+    return list(unique.values())
+
+
+def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
+    """Search Digikala directly in Persian and English, then verify exact product specs."""
+    from datetime import datetime, timezone
+
+    empty = {"status": "unavailable", "product_id": None, "product_title": None,
+             "product_url": None, "listings": [], "search_titles": [], "error": None}
+    try:
+        session = requests.Session()
+        session.headers.update({
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36",
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
+            "Referer": "https://www.digikala.com/",
+        })
+        variants = [query]
+        terms = {str(x).lower() for x in model_terms}
+        if "honor" in terms:
+            model = next((x.upper() for x in ("x7d",) if x in terms), "X7d")
+            variants.append(f"گوشی آنر {model} 4G حافظه 256 رم 8")
+        elif "xiaomi" in terms:
+            number = next((x.upper() for x in ("14s", "15", "17") if x in terms), "")
+            suffix = " 4G" if "4g" in terms else ""
+            variants.append(f"گوشی شیائومی ردمی نوت {number}{suffix} حافظه 256 رم 8")
+        search_titles, seen_titles, candidates = [], set(), []
+        for search_query in variants:
+            response = session.get(
+                f"{DIGIKALA_API}/v2/category/11/",
+                params={"q": search_query, "page": 1, "sort": 2},
+                timeout=12,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            widgets = (payload.get("data") or {}).get("widgets") or []
+            products = []
+            for widget in widgets:
+                if widget.get("type") == "vertical_product_listing":
+                    products.extend(
+                        item.get("data") for item in (widget.get("data") or {}).get("widgets", [])
+                        if item.get("type") == "product" and isinstance(item.get("data"), dict)
+                    )
+            for product in products:
+                title = " ".join(str(product.get(k) or "") for k in ("title_fa", "title_en"))
+                if title and title not in seen_titles:
+                    search_titles.append(_text(title))
+                    seen_titles.add(title)
+                if _model_title_matches(title, model_terms, excluded_model_terms):
+                    candidates.append(product)
+            if candidates:
+                break
+
+        now = datetime.now(timezone.utc)
+        for card in candidates[:6]:
+            product_id = card.get("id")
+            if not product_id:
+                continue
+            detail_response = session.get(f"{DIGIKALA_API}/v2/product/{product_id}/", timeout=12)
+            detail_response.raise_for_status()
+            detail_payload = detail_response.json()
+            product = (detail_payload.get("data") or {}).get("product") or {}
+            title = " ".join(str(product.get(k) or "") for k in ("title_fa", "title_en"))
+            if not _model_title_matches(title, model_terms, excluded_model_terms):
+                continue
+            offers = _digikala_product_offers(product, now)
+            if offers:
+                return {
+                    "status": "ok", "product_id": product_id,
+                    "product_title": _text(title),
+                    "product_url": offers[0]["product_url"],
+                    "listings": offers, "search_titles": search_titles,
+                    "error": None,
+                }
+        return {**empty, "status": "no_exact_8_256_product" if candidates or search_titles else "no_search_results",
+                "search_titles": search_titles}
     except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
         return {**empty, "error": str(exc)[:250]}
 

@@ -460,15 +460,15 @@ class PurchaseAdvisorTests(unittest.TestCase):
         text_response.json.return_value = {"ok": True}
         text_response.raise_for_status.return_value = None
         long_lines = ["📱 <b>Test phone</b>"] + [f"جزئیات گزارش {i}: " + ("اطلاعات " * 25) for i in range(12)]
-        with patch("purchase_advisor.requests.post", side_effect=[text_response, photo_response]) as post:
+        with patch("purchase_advisor.requests.post", side_effect=[photo_response, text_response]) as post:
             _send_telegram_chart("token", "chat", "Test phone", BytesIO(b"png"), long_lines)
         self.assertEqual(post.call_count, 2)
-        text_call = post.call_args_list[0]
-        self.assertTrue(text_call.args[0].endswith("/sendMessage"))
-        photo_call = post.call_args_list[1]
+        photo_call = post.call_args_list[0]
         self.assertTrue(photo_call.args[0].endswith("/sendPhoto"))
         self.assertLessEqual(len(photo_call.kwargs["data"]["caption"]), 1024)
         self.assertIn("Test phone", photo_call.kwargs["data"]["caption"])
+        text_call = post.call_args_list[1]
+        self.assertTrue(text_call.args[0].endswith("/sendMessage"))
 
     def test_periodic_report_is_due_on_delayed_schedule_run(self):
         from datetime import datetime

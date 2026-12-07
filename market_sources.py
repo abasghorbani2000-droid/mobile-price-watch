@@ -4,6 +4,7 @@ Emalls endpoints are unofficial public site endpoints. All values are normalized
 Provider failures are recorded as missing data; they never invalidate mobile.ir collection.
 """
 import html
+import json
 import re
 import time
 from urllib.parse import quote

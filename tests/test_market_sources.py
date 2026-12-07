@@ -22,6 +22,7 @@ class EmallsParsingTests(unittest.TestCase):
     def test_persian_brand_names_normalize_to_exact_brand_tokens(self):
         self.assertTrue(_model_title_matches("گوشی موبایل شیائومی مدل redmi note 14s 4g", ["xiaomi", "redmi", "note", "14s"]))
         self.assertTrue(_model_title_matches("گوشی موبایل آنر مدل x7d", ["honor", "x7d"]))
+        self.assertTrue(_model_title_matches("گوشی موبایل انر مدل x7d", ["honor", "x7d"]))
 
     def test_capacity_requires_exact_ram_and_storage(self):
         exact = '''
@@ -219,6 +220,37 @@ class DigikalaFallbackTests(unittest.TestCase):
 
         self.assertEqual(result["result"]["ok"], True)
         self.assertEqual(post.call_count, 2)
+
+
+class DigikalaPersianBrandAliasTests(unittest.TestCase):
+    def test_digikala_honor_listing_matches_common_persian_spelling(self):
+        from unittest.mock import patch
+        from market_sources import fetch_digikala_listings
+
+        title = "گوشی موبایل انر مدل X7d دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت"
+        search_doc = {"items": [{"id": 707, "title": title}]}
+        exact_variant = {"id": 707, "title": title}
+        sellers = {"sellers": [{
+            "name": "فروشنده نمونه", "cheapest_toman": 85_000_000, "in_stock": True,
+        }]}
+
+        def tool(name, args):
+            if name == "search_digikala":
+                return search_doc
+            if name == "product_details":
+                return exact_variant
+            if name == "product_sellers":
+                return sellers
+            raise AssertionError(name)
+
+        with patch("market_sources._digikala_mcp_initialize"), patch("market_sources._digikala_mcp_tool", side_effect=tool):
+            result = fetch_digikala_listings(
+                "Honor X7d 4G 8 256", ["honor", "x7d"], ["pro"],
+            )
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["product_id"], 707)
+        self.assertEqual(result["listings"][0]["price"], 85_000_000)
 
 
 if __name__ == "__main__":

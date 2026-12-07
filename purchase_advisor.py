@@ -372,11 +372,15 @@ def _telegram_link(url, label="لینک خرید"):
     return f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
 
 
-def _format_model_block(name, price, price_reference, outlook, advice, live_source_urls=None, best_offer=None):
+def _format_model_block(name, price, price_reference, outlook, advice, live_source_urls=None, best_offer=None,
+                        source_comparison=None, provider_summaries=None):
     buy_text = "🛒 خرید مناسب" if advice.get("decision") == "buy_now" else "⏳ فعلاً صبر"
+    source_comparison = source_comparison or {}
+    provider_summaries = provider_summaries or {}
     if isinstance(price, (int, float)) and price > 0:
         formatted_price = f"{price:,.0f}".replace(",", "٬")
-        price_line = f"💰 قیمت مرجع بازار (میانه فروشندگان): {_fa_digits(formatted_price)} تومان"
+        price_label = "قیمت مرجع توافقی منابع مستقل" if source_comparison.get("status") == "agree" else "قیمت مرجع بازار (میانه فروشندگان)"
+        price_line = f"💰 {price_label}: {_fa_digits(formatted_price)} تومان"
         urls = [url for url in (live_source_urls or []) if isinstance(url, str) and url.startswith(("https://", "http://"))]
         links = "  |  ".join(_telegram_link(url, "لینک منبع قیمت") for url in urls)
         source_line = "🔗 " + (links if links else "لینک مستقیم در داده این نمونه موجود نیست")
@@ -390,6 +394,24 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         )
     else:
         raise RuntimeError(f"No verified live or historical price for {name}; report withheld.")
+    source_evidence_line = None
+    comparison_status = source_comparison.get("status")
+    if comparison_status == "agree":
+        sources = source_comparison.get("sources") or {}
+        labels = {"mobile.ir": "Mobile.ir", "technolife": "تکنولایف", "torob": "ترب", "digikala": "دیجی‌کالا"}
+        parts = []
+        for source, source_price in sources.items():
+            count = (provider_summaries.get(source) or {}).get("unique_sellers")
+            count_text = f"{count} فروشنده" if isinstance(count, int) else "تعداد نامشخص"
+            parts.append(f"{labels.get(source, source)}: {count_text}")
+        source_evidence_line = "🧮 مبنای قیمت: توافق " + "؛ ".join(parts)
+    elif comparison_status == "divergence":
+        spread = source_comparison.get("difference_pct")
+        detail = f"؛ اختلاف حدود {_fa_digits(f'{spread:.1f}'.replace('.', '٫'))}٪" if isinstance(spread, (int, float)) else ""
+        source_evidence_line = "⚠️ منابع مستقل با هم اختلاف دارند؛ قیمت توافقی و توصیه خرید بر پایه این نمونه صادر نمی‌شود" + detail
+    elif comparison_status and comparison_status.endswith("_only"):
+        source_evidence_line = "ℹ️ قیمت مرجع فقط از یک منبع مستقل قابل‌استفاده به دست آمده است"
+
     historical_line = None
     if isinstance(price, (int, float)) and price > 0 and price_reference:
         historical_price = _fa_digits(f"{price_reference['price']:,.0f}".replace(",", "٬"))
@@ -405,9 +427,9 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         seller = escape(str(best_offer.get("seller") or "فروشنده"))
         age = best_offer.get("age_hours")
         if best_offer.get("source") == "digikala":
-            age_text = "؛ قیمت مستقیماً در همین نوبت از دیجی‌کالا خوانده شد"
+            age_text = "؛ آخرین مشاهده ثبت‌شده از دیجی‌کالا"
         elif best_offer.get("source") == "technolife":
-            age_text = "؛ قیمت مستقیماً در همین نوبت از تکنولایف خوانده شد"
+            age_text = "؛ آخرین مشاهده ثبت‌شده از تکنولایف"
         else:
             age_text = f"؛ به‌روزرسانی آگهی حدود {_fa_digits(f'{age:g}')} ساعت پیش" if isinstance(age, (int, float)) else ""
         offer_url = best_offer.get("seller_url") or best_offer.get("source_url")
@@ -432,7 +454,7 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
                 other_price = _fa_digits(f"{item['price']:,.0f}".replace(",", "٬"))
                 other_seller = escape(str(item.get("seller") or "فروشگاه"))
                 other_url = item.get("seller_url") or item.get("source_url")
-                other_source = {"torob": "ترب", "digikala": "دیجی‌کالا", "mobile.ir": "Mobile.ir"}.get(item.get("source"), "بازار")
+                other_source = {"torob": "ترب", "digikala": "دیجی‌کالا", "technolife": "تکنولایف", "mobile.ir": "Mobile.ir"}.get(item.get("source"), "بازار")
                 other_text.append(
                     f"{other_seller} ({other_source}): {other_price} تومان ({_telegram_link(other_url, 'لینک')})"
                 )
@@ -441,6 +463,7 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
     return [
         f"📱 <b>{escape(str(name))}</b>  |  <b>نسخه 8/256</b>",
         f"<b>{price_line}</b>",
+        *([source_evidence_line] if source_evidence_line else []),
         *offer_lines,
         *([historical_line] if historical_line else []),
         source_line,
@@ -953,13 +976,30 @@ def build_price_trend_chart(history, model_name, external_data=None):
         dates = sorted(daily_prices)
         prices_millions = [median(daily_prices[day]) / 1_000_000 for day in dates]
         all_prices.extend(prices_millions)
-        # Layered strokes create a subtle glow without changing the data line.
-        ax.plot(dates, prices_millions, color="#27d7ff", linewidth=8, alpha=0.09,
-                solid_capstyle="round", zorder=3)
-        ax.plot(dates, prices_millions, color="#35d8f2", linewidth=3.2,
-                marker="o", markersize=6.5, markerfacecolor="#08111f",
-                markeredgecolor="#8cf3ff", markeredgewidth=1.8,
-                solid_capstyle="round", label="LIVE MARKET · verified", zorder=5)
+        # Split the local line whenever a calendar day is missing; never imply daily observations.
+        segments = []
+        segment = []
+        for day, price in zip(dates, prices_millions):
+            if segment and (day - segment[-1][0]).days > 1:
+                segments.append(segment)
+                segment = []
+            segment.append((day, price))
+        if segment:
+            segments.append(segment)
+        for index, points in enumerate(segments):
+            seg_dates, seg_prices = zip(*points)
+            if len(points) >= 2:
+                ax.plot(seg_dates, seg_prices, color="#27d7ff", linewidth=8, alpha=0.09,
+                        solid_capstyle="round", zorder=3)
+                ax.plot(seg_dates, seg_prices, color="#35d8f2", linewidth=3.2,
+                        marker="o", markersize=6.5, markerfacecolor="#08111f",
+                        markeredgecolor="#8cf3ff", markeredgewidth=1.8,
+                        solid_capstyle="round",
+                        label="LIVE MARKET · qualified" if index == 0 else None, zorder=5)
+            else:
+                ax.scatter(seg_dates, seg_prices, color="#35d8f2", marker="o", s=58,
+                           edgecolors="#8cf3ff", linewidths=1.4,
+                           label="LIVE MARKET · single observation" if index == 0 else None, zorder=5)
         ax.scatter([dates[-1]], [prices_millions[-1]], s=150, color="#35d8f2",
                    edgecolors="#d8fbff", linewidths=1.5, zorder=7)
         ax.annotate(f"{prices_millions[-1]:,.1f}M",
@@ -990,9 +1030,22 @@ def build_price_trend_chart(history, model_name, external_data=None):
              fontsize=21, fontweight="bold")
     fig.text(0.085, 0.825, "8/256 GB     •     PRICE HISTORY",
              color="#9bb1c9", fontsize=10, fontweight="medium")
-    fig.text(0.965, 0.91, "LIVE  •  VERIFIED",
-             color="#72f0d0", fontsize=9, fontweight="bold", ha="right",
-             bbox=dict(boxstyle="round,pad=0.55", fc="#123b3a", ec="#246b63", lw=0.8))
+    latest_live_stamp = max(
+        (_record_time(row) for row in history
+         if row.get("name") == model_name and row.get("status") == "ok"
+         and (row.get("quality_audit") or {}).get("status") in {"passed", "warning"}
+         and _comparison_price(row) is not None and _record_time(row) is not None),
+        default=None,
+    )
+    live_age = (datetime.now(IRAN_TZ) - latest_live_stamp) if latest_live_stamp else None
+    live_is_fresh = bool(live_age is not None and timedelta(0) <= live_age <= timedelta(hours=2))
+    live_badge = ("LIVE  •  QUALIFIED" if live_is_fresh else
+                  "LOCAL HISTORY  •  STALE" if daily_prices else "HISTORICAL  •  BENCHMARK ONLY")
+    live_color = "#72f0d0" if live_is_fresh else "#ffbd69"
+    live_fill = "#123b3a" if live_is_fresh else "#49351f"
+    fig.text(0.965, 0.91, live_badge,
+             color=live_color, fontsize=9, fontweight="bold", ha="right",
+             bbox=dict(boxstyle="round,pad=0.55", fc=live_fill, ec=live_color, lw=0.8))
     fig.add_artist(plt.Line2D([0.085, 0.965], [0.795, 0.795],
                               transform=fig.transFigure, color="#29415b", linewidth=1.0))
     fig.add_artist(plt.Line2D([0.085, 0.22], [0.795, 0.795],
@@ -1172,6 +1225,11 @@ def main():
                 best_offer = None
         advice = evaluate_purchase(eligible) if eligible else {"decision": "insufficient_data"}
         live_price = _comparison_price(latest_live) if latest_live else None
+        if live_price is None and advice.get("decision") == "buy_now":
+            advice = {
+                **advice, "decision": "wait",
+                "reason": "آخرین قیمت زنده با کیفیت کافی تأیید نشده است؛ بر مبنای قیمت قدیمی یا منابع متناقض خرید فوری توصیه نمی‌شود.",
+            }
         if advice.get("decision") == "insufficient_data" and live_price is not None:
             benchmark_advice = evaluate_external_benchmark_purchase(name, live_price, external_history, now)
             if benchmark_advice.get("benchmark_status") == "usable":
@@ -1183,18 +1241,27 @@ def main():
             raise RuntimeError(f"No verified price source for {name}; refusing to send an incomplete report.")
         live_source_urls = []
         if latest_live:
-            comparison_status = (latest_live.get("source_comparison") or {}).get("status")
-            torob_product_url = (latest_live.get("torob") or {}).get("product_url")
-            digikala_product_url = (latest_live.get("digikala") or {}).get("product_url")
-            technolife_product_url = (latest_live.get("technolife") or {}).get("product_url")
+            comparison = latest_live.get("source_comparison") or {}
+            comparison_status = comparison.get("status")
+            source_urls = {
+                "mobile.ir": latest_live.get("url"),
+                "technolife": (latest_live.get("technolife") or {}).get("product_url"),
+                "torob": (latest_live.get("torob") or {}).get("product_url"),
+                "digikala": (latest_live.get("digikala") or {}).get("product_url"),
+            }
             if comparison_status == "agree":
-                live_source_urls = [latest_live.get("url"), (latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url, technolife_product_url]
-            elif comparison_status == "emalls_only":
-                live_source_urls = [(latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url, technolife_product_url]
-            else:
-                live_source_urls = [latest_live.get("url"), torob_product_url, digikala_product_url, technolife_product_url]
+                live_source_urls = [source_urls.get(source) for source in (comparison.get("sources") or {})]
+            elif comparison_status == "divergence":
+                live_source_urls = list(source_urls.values())
+            elif comparison_status == "mobile_ir_only":
+                live_source_urls = [source_urls["mobile.ir"]]
+            elif comparison_status and comparison_status.endswith("_only"):
+                source_name = comparison_status.removesuffix("_only")
+                live_source_urls = [source_urls.get(source_name)]
         model_sections.append((name, _format_model_block(
-            name, live_price, external_price, outlook, advice, live_source_urls, best_offer
+            name, live_price, external_price, outlook, advice, live_source_urls, best_offer,
+            latest_live.get("source_comparison") if latest_live else None,
+            latest_live.get("provider_market_summaries") if latest_live else None,
         )))
 
     report_lines.extend([

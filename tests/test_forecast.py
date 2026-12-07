@@ -20,6 +20,7 @@ class ForecastTests(unittest.TestCase):
                 "aed_toman": 80_000 + i * 80,
                 "gold_ounce_usd": 4_000 + i * 4,
                 "status": "ok",
+                "quality_audit": {"status": "passed"},
                 "unique_sellers": 4,
                 "listing_freshness": {"fresh": 4, "stale": 0, "unknown": 0},
             })
@@ -30,6 +31,15 @@ class ForecastTests(unittest.TestCase):
         rows[0]["forecast_price"] = 91_000_000
         series = build_daily_series(rows)
         self.assertEqual(series[0]["price"], 91_000_000)
+
+
+    def test_quality_rejected_records_never_enter_forecast_training(self):
+        rows = self.make_history(3)
+        rows[1]["quality_audit"] = {"status": "rejected"}
+        series = build_daily_series(rows)
+        self.assertEqual(len(series), 2)
+        self.assertNotEqual(series[1]["date"], rows[1]["observed_at_iran"][:10])
+
 
     def test_legacy_records_without_freshness_are_excluded(self):
         rows = self.make_history(3)

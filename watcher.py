@@ -270,24 +270,102 @@ def annotate_listing_freshness(listing, observed_at):
     return listing
 
 
+def seller_key(value):
+    """Canonicalize only harmless spelling/spacing variants; do not fuzzy-merge shops."""
+    text = str(value or "").strip().casefold().replace("ي", "ی").replace("ك", "ک")
+    return re.sub(r"\s+", " ", text)
+
+
 def summarize_prices(listings):
-    """Use one price per seller, excluding stale or undated offers from market reference."""
-    eligible = [
-        item for item in listings
-        if item.get("freshness_status", "fresh") == "fresh"
-    ]
+    """Use one price per normalized seller, excluding stale or undated offers."""
     by_seller = {}
-    for item in eligible:
-        by_seller.setdefault(item["seller"], []).append(item["price"])
+    for item in listings or []:
+        seller = seller_key(item.get("seller"))
+        if not seller or item.get("freshness_status", "fresh") != "fresh":
+            continue
+        price = item.get("price")
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or not MIN_PRICE <= price <= MAX_PRICE:
+            continue
+        by_seller.setdefault(seller, []).append(int(price))
     seller_prices = [int(median(values)) for values in by_seller.values()]
     if not seller_prices:
         return None, [], 0
     center = median(seller_prices)
-    # A very distant offer is retained in raw history but not market reference.
-    inliers = [p for p in seller_prices if abs(p - center) / center <= 0.20]
+    inliers = [price for price in seller_prices if abs(price - center) / center <= 0.20]
     market = median(inliers) if len(inliers) >= MIN_SELLERS_FOR_MARKET_PRICE else None
     return market, sorted(seller_prices), len(by_seller)
 
+
+def summarize_provider_prices(listings, min_sellers=MIN_SELLERS_FOR_MARKET_PRICE):
+    """Build a source-level median from fresh exact-variant offers, counting each shop once."""
+    by_seller = {}
+    for item in listings or []:
+        seller = seller_key(item.get("seller"))
+        price = item.get("price")
+        if (not seller or item.get("capacity") != "8/256"
+                or item.get("freshness_status") != "fresh"
+                or isinstance(price, bool) or not isinstance(price, (int, float))
+                or not MIN_PRICE <= price <= MAX_PRICE):
+            continue
+        age = item.get("age_hours")
+        updated_at = item.get("updated_at_utc")
+        if updated_at:
+            try:
+                updated = datetime.fromisoformat(str(updated_at).replace("Z", "+00:00"))
+                if updated.tzinfo is None:
+                    updated = updated.replace(tzinfo=timezone.utc)
+                age = (datetime.now(timezone.utc) - updated.astimezone(timezone.utc)).total_seconds() / 3600
+            except (TypeError, ValueError):
+                continue
+        if not isinstance(age, (int, float)) or not 0 <= age <= MAX_LISTING_AGE_HOURS:
+            continue
+        if item.get("availability") is False:
+            continue
+        by_seller.setdefault(seller, []).append(int(price))
+    seller_prices = [int(median(values)) for values in by_seller.values()]
+    center = median(seller_prices) if seller_prices else None
+    inliers = [price for price in seller_prices if center and abs(price - center) / center <= 0.20]
+    market = int(median(inliers)) if len(inliers) >= min_sellers else None
+    return {
+        "market_median": market,
+        "unique_sellers": len(by_seller),
+        "seller_prices": sorted(seller_prices),
+        "eligible": market is not None,
+    }
+
+
+def compare_provider_market_summaries(summaries, tolerance_pct=8.0):
+    """Compare independent source medians; never average a divergent set."""
+    eligible = {
+        source: int(summary["market_median"])
+        for source, summary in (summaries or {}).items()
+        if isinstance(summary, dict) and isinstance(summary.get("market_median"), (int, float))
+        and not isinstance(summary.get("market_median"), bool)
+        and MIN_PRICE <= summary["market_median"] <= MAX_PRICE
+        and isinstance(summary.get("unique_sellers"), int)
+        and summary.get("unique_sellers", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
+    }
+    values = list(eligible.values())
+    if len(values) >= 2:
+        center = median(values)
+        spread = (max(values) - min(values)) / center * 100 if center else None
+        if spread is not None and spread <= tolerance_pct:
+            return {
+                "status": "agree", "consensus_median": int(median(values)),
+                "difference_pct": round(spread, 2), "sources": eligible,
+            }
+        return {
+            "status": "divergence", "consensus_median": None,
+            "difference_pct": round(spread, 2) if spread is not None else None,
+            "sources": eligible,
+        }
+    if len(values) == 1:
+        source = next(iter(eligible))
+        return {
+            "status": "mobile_ir_only" if source == "mobile.ir" else f"{source}_only",
+            "consensus_median": None, "difference_pct": None, "sources": eligible,
+        }
+    return {"status": "unavailable", "consensus_median": None, "difference_pct": None, "sources": {}}
 
 def get_recent_torob_context(history, model_name, now_utc, success_minutes=15, failure_minutes=5):
     """Reuse recent Torob results during the bounded sampling chain to avoid excess upstream traffic."""
@@ -371,9 +449,10 @@ def best_fresh_mobile_offer(listings, source_url=None):
                 or isinstance(price, bool) or not isinstance(price, (int, float))
                 or not MIN_PRICE <= price <= MAX_PRICE):
             continue
-        current = by_seller.get(seller.casefold())
+        key = seller_key(seller)
+        current = by_seller.get(key)
         if current is None or price < current["price"]:
-            by_seller[seller.casefold()] = {
+            by_seller[key] = {
                 "seller": seller,
                 "price": int(price),
                 "age_hours": age,
@@ -402,8 +481,16 @@ def best_fresh_mobile_offer(listings, source_url=None):
 
 def analyze(name, record, previous_records, now_iran):
     listings = record["listings"]
-    market = record["market_median"]
-    sellers = record["unique_sellers"]
+    comparison = (record.get("source_comparison") or {}).get("status")
+    market = record.get("forecast_price")
+    if market is None and comparison != "divergence":
+        market = record.get("market_median")
+    sellers = record.get("unique_sellers", 0)
+
+    if comparison == "divergence":
+        spread = (record.get("source_comparison") or {}).get("difference_pct")
+        detail = f" اختلاف منابع حدود {spread:.1f}٪ است." if isinstance(spread, (int, float)) else ""
+        return f"{name}: منابع مستقل قیمت یکسانی نمی‌دهند؛ قیمت مرجع توافقی صادر نمی‌شود.{detail} پیشنهاد ارزان‌تر جداگانه قابل مشاهده است."
 
     if not listings:
         return f"{name}: هیچ آگهی فروشگاهی با ظرفیت صریح 8/256 تأیید نشد؛ قیمت وارد تحلیل نشد."
@@ -415,7 +502,7 @@ def analyze(name, record, previous_records, now_iran):
 
     valid_previous = [
         item for item in previous_records
-        if item.get("market_median")
+        if (item.get("forecast_price") or item.get("market_median"))
         and item.get("unique_sellers", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
         and item.get("status") == "ok"
         and (item.get("quality_audit") or {}).get("status") in {"passed", "warning"}
@@ -423,14 +510,15 @@ def analyze(name, record, previous_records, now_iran):
         and item["listing_freshness"].get("fresh", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
     ]
     message = (
-        f"{name}: قیمت مرجع بازار (میانه فروشندگان) {market:,.0f} تومان؛ "
-        f"{sellers} فروشنده مستقل و {len(listings)} آگهی 8/256 بررسی شد."
+        f"{name}: قیمت مرجع {market:,.0f} تومان؛ "
+        f"{sellers} فروشنده mobile.ir و {len(listings)} آگهی 8/256 بررسی شد."
+        + ("؛ توافق چند منبع مستقل" if comparison == "agree" else "؛ فقط منبع mobile.ir" if comparison == "mobile_ir_only" else "")
     )
     daily_prices = {}
     for item in valid_previous:
         observed = record_local_datetime(item)
         if observed is not None:
-            daily_prices.setdefault(observed.date(), []).append(item["market_median"])
+            daily_prices.setdefault(observed.date(), []).append(item.get("forecast_price") or item["market_median"])
     daily_points = [
         (day, median(values)) for day, values in sorted(daily_prices.items())
     ]
@@ -660,6 +748,14 @@ def main():
             status, error = "fetch_error", str(exc)[:250]
 
         market_median, seller_prices, unique_sellers = summarize_prices(listings)
+        provider_market_summaries = {
+            "mobile.ir": {
+                "market_median": int(market_median) if market_median is not None else None,
+                "unique_sellers": unique_sellers,
+                "seller_prices": seller_prices,
+                "eligible": market_median is not None,
+            },
+        }
         verified_reference = verified_quotes.get(phone["name"])
 
         emalls = fetch_emalls_listings(phone.get("emalls_query", phone["name"]), phone.get("emalls_model_terms", []), phone.get("emalls_exclude_terms", []))
@@ -689,20 +785,18 @@ def main():
             for item in emalls_listings
         ]
         emalls_median, emalls_seller_prices, emalls_unique_sellers = summarize_prices(emalls_listings)
-        source_difference_pct = None
-        consensus_median = None
-        source_comparison_status = "unavailable"
-        if market_median and emalls_median:
-            source_difference_pct = abs(market_median - emalls_median) / median([market_median, emalls_median]) * 100
-            if source_difference_pct <= 8:
-                consensus_median = int(median([market_median, emalls_median]))
-                source_comparison_status = "agree"
-            else:
-                source_comparison_status = "divergence"
-        elif market_median:
-            source_comparison_status = "mobile_ir_only"
-        elif emalls_median:
-            source_comparison_status = "emalls_only"
+        for source_name, source_listings in (
+            ("technolife", technolife_listings),
+            ("torob", torob_listings),
+            ("digikala", digikala_listings),
+        ):
+            provider_market_summaries[source_name] = summarize_provider_prices(source_listings)
+
+        comparison_result = compare_provider_market_summaries(provider_market_summaries)
+        source_difference_pct = comparison_result["difference_pct"]
+        consensus_median = comparison_result["consensus_median"]
+        source_comparison_status = comparison_result["status"]
+        eligible_sources = comparison_result["sources"]
 
         if listings and market_median is None:
             status = "insufficient_sellers" if unique_sellers < MIN_SELLERS_FOR_MARKET_PRICE else "market_unreliable_after_outlier_filter"
@@ -795,9 +889,13 @@ def main():
                 "market_median": emalls_median,
                 "error": emalls.get("error"),
             },
+            "provider_market_summaries": provider_market_summaries,
             "source_comparison": {
                 "status": source_comparison_status,
                 "difference_pct": round(source_difference_pct, 2) if source_difference_pct is not None else None,
+                "source_count": len(eligible_sources),
+                "sources": eligible_sources,
+                "minimum_independent_sellers_per_source": MIN_SELLERS_FOR_MARKET_PRICE,
             },
             "consensus_median": consensus_median,
             "forecast_price": (
@@ -878,7 +976,7 @@ def main():
         if qa["status"] != "rejected":
             report.append(analyze(phone["name"], record, previous_records, now_iran))
             if consensus_median is not None:
-                report.append(f"قیمت توافقی دو منبع: {consensus_median:,.0f} تومان (میانه دو منبع مستقل).")
+                report.append(f"قیمت توافقی منابع مستقل: {consensus_median:,.0f} تومان (میانه میانه‌های فروشندگان).")
         if technolife_listings:
             technolife_lowest = min(technolife_listings, key=lambda x: x["price"])
             report.append(

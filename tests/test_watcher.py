@@ -344,5 +344,78 @@ class ListingExtractionTests(unittest.TestCase):
             path.write_text(json.dumps(payload), encoding="utf-8")
             self.assertEqual(load_verified_reference_quotes(now, path), {})
 
+
+class ProviderMarketSummaryTests(unittest.TestCase):
+    def test_seller_key_normalizes_only_spacing_and_persian_char_variants(self):
+        from watcher import seller_key
+        self.assertEqual(seller_key("  فروشگاه كالا  "), seller_key("فروشگاه کالا"))
+        self.assertEqual(seller_key(" Shop   A "), seller_key("shop a"))
+
+    def test_consensus_accepts_two_close_independent_source_medians(self):
+        from watcher import compare_provider_market_summaries
+        result = compare_provider_market_summaries({
+            "mobile.ir": {"market_median": 86_700_000, "unique_sellers": 3},
+            "technolife": {"market_median": 85_499_000, "unique_sellers": 3},
+        })
+        self.assertEqual(result["status"], "agree")
+        self.assertEqual(result["consensus_median"], 86_099_500)
+        self.assertEqual(len(result["sources"]), 2)
+
+    def test_consensus_refuses_divergent_sources(self):
+        from watcher import compare_provider_market_summaries
+        result = compare_provider_market_summaries({
+            "mobile.ir": {"market_median": 86_700_000, "unique_sellers": 3},
+            "technolife": {"market_median": 70_000_000, "unique_sellers": 4},
+        })
+        self.assertEqual(result["status"], "divergence")
+        self.assertIsNone(result["consensus_median"])
+
+    def test_single_source_is_not_mislabeled_as_consensus(self):
+        from watcher import compare_provider_market_summaries
+        result = compare_provider_market_summaries({
+            "technolife": {"market_median": 85_000_000, "unique_sellers": 3}
+        })
+        self.assertEqual(result["status"], "technolife_only")
+        self.assertIsNone(result["consensus_median"])
+
+    def test_provider_median_counts_each_fresh_shop_once(self):
+        from watcher import summarize_provider_prices
+        rows = [
+            {"seller": "Shop A", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 0},
+            {"seller": " shop a ", "price": 82_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 0},
+            {"seller": "Shop B", "price": 84_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 1},
+            {"seller": "Shop C", "price": 86_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 2},
+            {"seller": "Old Shop", "price": 70_000_000, "capacity": "8/256", "freshness_status": "stale", "age_hours": 80},
+            {"seller": "Unknown Shop", "price": 71_000_000, "capacity": "8/256", "freshness_status": "unknown", "age_hours": None},
+        ]
+        result = summarize_provider_prices(rows)
+        self.assertEqual(result["unique_sellers"], 3)
+        self.assertEqual(result["seller_prices"], [81_000_000, 84_000_000, 86_000_000])
+        self.assertEqual(result["market_median"], 84_000_000)
+
+    def test_provider_median_rejects_expired_timestamp_even_when_age_field_is_zero(self):
+        from datetime import timedelta
+        from watcher import summarize_provider_prices
+        old = (datetime.now(timezone.utc) - timedelta(hours=60)).isoformat()
+        rows = [
+            {"seller": seller, "price": price, "capacity": "8/256",
+             "freshness_status": "fresh", "age_hours": 0, "updated_at_utc": old}
+            for seller, price in (("A", 80_000_000), ("B", 81_000_000), ("C", 82_000_000))
+        ]
+        result = summarize_provider_prices(rows)
+        self.assertIsNone(result["market_median"])
+        self.assertEqual(result["unique_sellers"], 0)
+
+    def test_provider_median_requires_three_independent_shops(self):
+        from watcher import summarize_provider_prices
+        rows = [
+            {"seller": "A", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 0},
+            {"seller": "B", "price": 82_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 0},
+        ]
+        result = summarize_provider_prices(rows)
+        self.assertIsNone(result["market_median"])
+        self.assertFalse(result["eligible"])
+
+
 if __name__ == "__main__":
     unittest.main()

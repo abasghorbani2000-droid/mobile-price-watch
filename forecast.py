@@ -20,6 +20,9 @@ def build_daily_series(records):
     for item in records:
         if item.get("status", "ok") != "ok":
             continue
+        audit_status = (item.get("quality_audit") or {}).get("status")
+        if audit_status not in {"passed", "warning"}:
+            continue
         # Legacy records predate listing-age validation and cannot be assumed current.
         freshness = item.get("listing_freshness")
         if not isinstance(freshness, dict) or freshness.get("fresh", 0) < 3:

@@ -110,12 +110,25 @@ Sep 2026
 
     def test_iran_series_uses_daily_market_median_in_usd(self):
         rows = [
-            {"observed_at_iran": "2026-12-01T10:00:00+03:30", "market_median": 90_000_000, "usd_toman": 900_000},
-            {"observed_at_iran": "2026-12-01T12:00:00+03:30", "market_median": 92_000_000, "usd_toman": 920_000},
+            {"observed_at_iran": "2026-12-01T10:00:00+03:30", "market_median": 90_000_000, "usd_toman": 900_000,
+             "status": "ok", "quality_audit": {"status": "passed"}, "listing_freshness": {"fresh": 3}},
+            {"observed_at_iran": "2026-12-01T12:00:00+03:30", "market_median": 92_000_000, "usd_toman": 920_000,
+             "status": "ok", "quality_audit": {"status": "passed"}, "listing_freshness": {"fresh": 3}},
         ]
         series = build_iran_usd_series(rows)
         self.assertEqual(len(series), 1)
         self.assertEqual(series[0]["price_usd"], 100)
+
+
+
+    def test_iran_usd_series_excludes_rejected_or_thin_market_rows(self):
+        rows = [
+            {"observed_at_iran": "2026-12-01T10:00:00+03:30", "market_median": 90_000_000, "usd_toman": 900_000,
+             "status": "ok", "quality_audit": {"status": "rejected"}, "listing_freshness": {"fresh": 4}},
+            {"observed_at_iran": "2026-12-01T11:00:00+03:30", "market_median": 91_000_000, "usd_toman": 910_000,
+             "status": "ok", "quality_audit": {"status": "passed"}, "listing_freshness": {"fresh": 2}},
+        ]
+        self.assertEqual(build_iran_usd_series(rows), [])
 
 
     def test_stale_international_history_cannot_influence_decision(self):

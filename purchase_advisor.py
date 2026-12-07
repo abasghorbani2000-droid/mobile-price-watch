@@ -290,11 +290,9 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
             "direction": "mixed", "label": "روند متناقض",
             "symbol": "🟡↔️", "confidence": "پایین",
         }
-    elif abs(score) >= 2 and ("historical" in evidence):
+    elif abs(score) >= 2 and ("historical" in evidence or "international" in evidence):
         pass
-    elif abs(score) == 1 and ("historical" in evidence):
-        pass
-    elif abs(score) == 1 and ("live" in evidence):
+    elif abs(score) == 1 and ("historical" in evidence or "live" in evidence or "international" in evidence):
         pass
     else:
         return {

@@ -88,5 +88,18 @@ Sep 2026
         self.assertEqual(series[0]["price_usd"], 100)
 
 
+    def test_stale_international_history_cannot_influence_decision(self):
+        iran = [{"date": "2026-12-07", "price_usd": 100}]
+        international = [
+            {"date": "2026-11-01", "price_usd": 200},
+            {"date": "2026-11-02", "price_usd": 201},
+        ]
+        result = correlate_international_prices(
+            iran, international, as_of=date(2026, 12, 7)
+        )
+        self.assertEqual(result["status"], "stale_international_history")
+        self.assertFalse(result["validated_for_decision"])
+
+
 if __name__ == "__main__":
     unittest.main()

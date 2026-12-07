@@ -395,6 +395,19 @@ class ProviderMarketSummaryTests(unittest.TestCase):
         self.assertEqual(result["seller_prices"], [81_000_000, 84_000_000, 86_000_000])
         self.assertEqual(result["market_median"], 84_000_000)
 
+    def test_provider_median_rejects_expired_timestamp_even_when_age_field_is_zero(self):
+        from datetime import timedelta
+        from watcher import summarize_provider_prices
+        old = (datetime.now(timezone.utc) - timedelta(hours=60)).isoformat()
+        rows = [
+            {"seller": seller, "price": price, "capacity": "8/256",
+             "freshness_status": "fresh", "age_hours": 0, "updated_at_utc": old}
+            for seller, price in (("A", 80_000_000), ("B", 81_000_000), ("C", 82_000_000))
+        ]
+        result = summarize_provider_prices(rows)
+        self.assertIsNone(result["market_median"])
+        self.assertEqual(result["unique_sellers"], 0)
+
     def test_provider_median_requires_three_independent_shops(self):
         from watcher import summarize_provider_prices
         rows = [

@@ -70,6 +70,33 @@ class PurchaseAdvisorTests(unittest.TestCase):
         )
         self.assertEqual(result["direction"], "unknown")
 
+    def test_price_chart_uses_verified_daily_medians_and_skips_rejected_rows(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from purchase_advisor import build_price_trend_chart
+        tz = ZoneInfo("Asia/Tehran")
+        rows = [
+            {"name": "Test phone", "status": "ok",
+             "observed_at_iran": datetime(2026, 12, 1, 10, tzinfo=tz).isoformat(),
+             "market_median": 90_000_000, "quality_audit": {"status": "passed"}},
+            {"name": "Test phone", "status": "ok",
+             "observed_at_iran": datetime(2026, 12, 1, 15, tzinfo=tz).isoformat(),
+             "market_median": 92_000_000, "quality_audit": {"status": "passed"}},
+            {"name": "Test phone", "status": "ok",
+             "observed_at_iran": datetime(2026, 12, 2, 10, tzinfo=tz).isoformat(),
+             "market_median": 88_000_000, "quality_audit": {"status": "passed"}},
+            {"name": "Test phone", "status": "ok",
+             "observed_at_iran": datetime(2026, 12, 3, 10, tzinfo=tz).isoformat(),
+             "market_median": 50_000_000, "quality_audit": {"status": "rejected"}},
+        ]
+        chart = build_price_trend_chart(rows, "Test phone")
+        self.assertIsNotNone(chart)
+        self.assertTrue(chart.read(8).startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+
+    def test_price_chart_is_absent_without_verified_price_history(self):
+        from purchase_advisor import build_price_trend_chart
+        self.assertIsNone(build_price_trend_chart([], "Test phone"))
+
     def test_empty_hot_prices_section_is_omitted(self):
         self.assertEqual(_format_deal_candidates([]), [])
 

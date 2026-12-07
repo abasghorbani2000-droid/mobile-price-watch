@@ -28,6 +28,29 @@ class ListingExtractionTests(unittest.TestCase):
             ("موبایل جوان (اصفهان)", 89_000_000),
         ])
 
+
+    def test_torob_capacity_requires_exact_ram_and_storage(self):
+        from market_sources import _torob_capacity_is_exact
+        self.assertTrue(_torob_capacity_is_exact({
+            "name1": "Xiaomi Redmi Note 14S 8GB RAM 256GB",
+        }))
+        self.assertTrue(_torob_capacity_is_exact({
+            "name1": "Xiaomi Redmi Note 14S",
+            "attributes": {"RAM": "8 GB", "Internal Storage": "256 GB"},
+        }))
+        self.assertFalse(_torob_capacity_is_exact({
+            "name1": "Xiaomi Redmi Note 14S 12GB RAM 256GB",
+        }))
+        self.assertFalse(_torob_capacity_is_exact({
+            "name1": "Xiaomi Redmi Note 14S 8GB RAM 128GB",
+        }))
+
+    def test_torob_relative_update_age_is_parsed_without_guessing(self):
+        from market_sources import _torob_age_hours
+        self.assertEqual(_torob_age_hours("۶ ساعت پیش"), 6)
+        self.assertEqual(_torob_age_hours("۲ روز پیش"), 48)
+        self.assertIsNone(_torob_age_hours("1404/09/15"))
+
     def test_macro_quote_timestamp_must_be_recent(self):
         now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
         self.assertTrue(provider_quote_is_fresh("2026-12-06T10:00:00+00:00", now))

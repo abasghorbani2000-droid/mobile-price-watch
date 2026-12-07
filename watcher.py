@@ -330,7 +330,7 @@ def best_fresh_mobile_offer(listings, source_url=None):
                 "age_hours": age,
                 "updated_at_utc": item.get("updated_at_utc"),
                 "seller_url": item.get("seller_url"),
-                "source_url": source_url,
+                "source_url": item.get("product_url") or source_url,
                 "source": item.get("source") or "mobile.ir",
                 "capacity": "8/256",
                 "freshness_status": "fresh",

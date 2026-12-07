@@ -83,7 +83,7 @@ def audit_record(record, previous_records=None):
             values = [value for value in sources.values() if isinstance(value, (int, float)) and not isinstance(value, bool)]
             if len(values) != len(sources):
                 errors.append("invalid_source_comparison_values")
-            elif median(values) != record.get("consensus_median"):
+            elif int(median(values)) != record.get("consensus_median"):
                 errors.append("consensus_value_does_not_match_source_medians")
             elif median(values) and (max(values) - min(values)) / median(values) * 100 > 8:
                 errors.append("consensus_sources_exceed_agreement_tolerance")

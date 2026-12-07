@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "products": [
+    {
+      "watchlist_name": "Honor X7d 4G 8/256",
+      "capacity": "8/256",
+      "source_id": "brandat_amazon_ae",
+      "source_url": "https://www.brandatoutlet.com/product/B0FQJ5ZXYN",
+      "currency": "AED",
+      "series": [],
+      "last_fetch_status": "source_unavailable",
+      "last_fetch_error": "429 Client Error: Too Many Requests for url: https://www.brandatoutlet.com/product/B0FQJ5ZXYN",
+      "last_fetch_at_utc": "2026-12-07T14:44:46.917857+00:00"
+    },
+    {
+      "watchlist_name": "Xiaomi Redmi Note 14S 8/256",
+      "capacity": "8/256",
+      "source_id": "nedostavka_monthly",
+      "source_url": "https://prices.nedostavka.net/en/product/6932554429034",
+      "currency": "CHF",
+      "series": [],
+      "last_fetch_status": "source_unavailable",
+      "last_fetch_error": "403 Client Error: Forbidden for url: https://prices.nedostavka.net/en/product/6932554429034",
+      "last_fetch_at_utc": "2026-12-07T14:44:46.917857+00:00"
+    },
+    {
+      "watchlist_name": "Xiaomi Redmi Note 15 4G 8/256",
+      "capacity": "8/256",
+      "source_id": "hoteudeals_eu",
+      "source_url": "https://www.hoteudeals.com/m/xiaomi-redmi-note-15-4g-150",
+      "currency": "EUR",
+      "series": [
+        {
+          "date": "2026-12-07",
+          "price_usd": 252.2898,
+          "source_price": 233.58,
+          "source_currency": "EUR",
+          "source_id": "hoteudeals_eu",
+          "source_url": "https://www.hoteudeals.com/m/xiaomi-redmi-note-15-4g-150"
+        }
+      ],
+      "last_fetch_status": "ok",
+      "last_fetch_at_utc": "2026-12-07T14:44:46.917857+00:00"
+    },
+    {
+      "watchlist_name": "Xiaomi Redmi Note 17 4G Global 8/256",
+      "capacity": "8/256",
+      "source_id": "hoteudeals_eu",
+      "source_url": "https://www.hoteudeals.com/m/xiaomi-redmi-note-17-4g-155",
+      "currency": "EUR",
+      "series": [
+        {
+          "date": "2026-12-07",
+          "price_usd": 310.626,
+          "source_price": 287.59,
+          "source_currency": "EUR",
+          "source_id": "hoteudeals_eu",
+          "source_url": "https://www.hoteudeals.com/m/xiaomi-redmi-note-17-4g-155"
+        }
+      ],
+      "last_fetch_status": "ok",
+      "last_fetch_at_utc": "2026-12-07T14:44:46.917857+00:00"
+    }
+  ],
+  "updated_at_utc": "2026-12-07T14:44:46.917857+00:00"
+}

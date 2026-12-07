@@ -215,8 +215,6 @@ class DigikalaFallbackTests(unittest.TestCase):
         success._content = b'{"jsonrpc":"2.0","id":1,"result":{"ok":true}}'
 
         with patch.object(market_sources.DIGIKALA_MCP_SESSION, "post", side_effect=[limited, success]) as post, patch("market_sources.time.sleep"):
-                          side_effect=[limited, success]) as post, \\
-             patch("market_sources.time.sleep"):
             result = market_sources._digikala_mcp_rpc("tools/list", {})
 
         self.assertEqual(result["result"]["ok"], True)

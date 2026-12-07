@@ -19,8 +19,16 @@ SITE = "https://emalls.ir"
 MIN_PRICE = 10_000_000
 MAX_PRICE = 300_000_000
 DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
-DIGIKALA_API = "https://api.digikala.com"
-DIGIKALA_MOBILE_CATEGORY_ID = None
+DIGIKALA_MCP_URL = "https://digikala-mcp.mmdju.workers.dev/mcp"
+DIGIKALA_MCP_SESSION = requests.Session()
+DIGIKALA_MCP_SESSION.headers.update({
+    "Content-Type": "application/json",
+    "Accept": "application/json, text/event-stream",
+    "User-Agent": "mobile-price-watch/1.0",
+})
+DIGIKALA_MCP_INITIALIZED = False
+DIGIKALA_MCP_NEXT_ID = 0
+DIGIKALA_MCP_LAST_CALL = 0.0
 
 
 def _digits(value):

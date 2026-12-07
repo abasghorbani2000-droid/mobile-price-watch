@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
 from zoneinfo import ZoneInfo
+from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -139,8 +140,11 @@ def extract_listings(html):
         has_other = bool(OTHER_CAPACITY_RE.search(evidence))
         if has_target and not has_other:
             seller = seller_heading.get_text(" ", strip=True).replace("صفحه اختصاصی فروشگاه", "").strip()
+            seller_anchor = seller_heading.find("a", href=True)
+            seller_url = urljoin("https://www.mobile.ir", seller_anchor["href"]) if seller_anchor else None
             listings.append({
                 "seller": seller,
+                "seller_url": seller_url,
                 "price": price,
                 "capacity": "8/256",
                 "evidence": evidence[:500],
@@ -280,6 +284,36 @@ def summarize_prices(listings):
     inliers = [p for p in seller_prices if abs(p - center) / center <= 0.20]
     market = median(inliers) if len(inliers) >= MIN_SELLERS_FOR_MARKET_PRICE else None
     return market, sorted(seller_prices), len(by_seller)
+
+
+def best_fresh_mobile_offer(listings, source_url=None):
+    """Return the lowest recent exact-capacity seller offer, separately from market median."""
+    by_seller = {}
+    for item in listings or []:
+        seller = str(item.get("seller") or "").strip()
+        price = item.get("price")
+        age = item.get("age_hours")
+        if (not seller or item.get("capacity") != "8/256"
+                or item.get("freshness_status") != "fresh"
+                or not isinstance(age, (int, float)) or not 0 <= age <= MAX_LISTING_AGE_HOURS
+                or isinstance(price, bool) or not isinstance(price, (int, float))
+                or not MIN_PRICE <= price <= MAX_PRICE):
+            continue
+        current = by_seller.get(seller)
+        if current is None or price < current["price"]:
+            by_seller[seller] = {
+                "seller": seller,
+                "price": int(price),
+                "age_hours": age,
+                "updated_at_utc": item.get("updated_at_utc"),
+                "seller_url": item.get("seller_url"),
+                "source_url": source_url,
+                "capacity": "8/256",
+                "freshness_status": "fresh",
+                "stock_verified": False,
+                "condition_verified": False,
+            }
+    return min(by_seller.values(), key=lambda item: item["price"]) if by_seller else None
 
 
 def analyze(name, record, previous_records, now_iran):
@@ -589,6 +623,12 @@ def main():
             "unique_sellers": unique_sellers,
             "raw_unique_sellers": len({x.get("seller") for x in listings if x.get("seller")}),
             "market_median": market_median,
+            "best_fresh_offer": best_fresh_mobile_offer(listings, phone["url"]),
+            "fresh_min_price": min((item["price"] for item in listings
+                                    if item.get("freshness_status") == "fresh"
+                                    and item.get("capacity") == "8/256"
+                                    and isinstance(item.get("age_hours"), (int, float))
+                                    and 0 <= item["age_hours"] <= MAX_LISTING_AGE_HOURS), default=None),
             "verified_reference_quote": verified_reference,
             "emalls": {
                 "status": emalls.get("status"),

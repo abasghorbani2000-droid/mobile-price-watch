@@ -1,7 +1,7 @@
 import json
 import os
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
 from zoneinfo import ZoneInfo
@@ -960,19 +960,35 @@ def main():
         iran_benchmark_series = build_iran_benchmark_usd_series(
             external_product_history, iran_fx_history, phone["name"]
         )
+        # This comparison is explicitly retrospective and exploratory: it may use
+        # stale public history to study past co-movement, but can never affect buying.
         benchmark_corr = correlate_international_prices(
             iran_benchmark_series, international_series, max_lag_days=14, min_samples=6,
-            as_of=now_utc.date(),
         )
+        global_days = sorted(
+            point.get("date") for point in international_series
+            if point.get("date")
+        )
+        global_latest = date.fromisoformat(global_days[-1]) if global_days else None
+        global_age_days = (now_utc.date() - global_latest).days if global_latest else None
         benchmark_corr["iran_series_scope"] = "single_marketplace_benchmark"
         benchmark_corr["iran_series_observations"] = len(iran_benchmark_series)
+        benchmark_corr["global_latest_date"] = global_latest.isoformat() if global_latest else None
+        benchmark_corr["global_age_days"] = global_age_days
+        benchmark_corr["current_usable"] = bool(global_age_days is not None and global_age_days <= 14)
+        benchmark_corr["validated_for_decision"] = False
+        benchmark_corr["decision_eligible"] = False
         record["international_benchmark_correlation"] = benchmark_corr
         if benchmark_corr.get("status") == "ok":
             report.append(
                 f"آرشیو تاریخی ایران (تک‌فروشگاهی) در برابر قیمت جهانی: "
                 f"همبستگی {benchmark_corr['correlation']}، تأخیر {benchmark_corr['best_lag_days']} روز، "
                 f"آزمون خارج از نمونه {benchmark_corr.get('holdout_correlation')}؛ "
-                "این نتیجه فقط شاخص تاریخی است و مستقیماً توصیه خرید را تغییر نمی‌دهد."
+                f"تازگی داده جهانی: {global_age_days} روز؛ "
+                + ("برای بررسی وضعیت فعلی به‌اندازه کافی تازه است، اما همچنان فقط شاخص تک‌فروشگاهی است."
+                   if benchmark_corr["current_usable"] else
+                   "داده جهانی قدیمی است و فقط برای مطالعه تاریخی قابل استفاده است؛ "
+                   "این نتیجه هرگز توصیه خرید را تغییر نمی‌دهد.")
             )
         elif iran_benchmark_series:
             report.append(

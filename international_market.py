@@ -17,18 +17,10 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MobilePriceWatch/1.0)", "Acce
 FRANKFURTER = "https://api.frankfurter.dev/v1"
 SOURCES = {
     "Xiaomi Redmi Note 14S 8/256": {
-        "source_id": "nedostavka_monthly",
-        "url": "https://prices.nedostavka.net/en/product/6932554429034",
-        "kind": "monthly_chf",
-        "currency": "CHF",
-        "bootstrap_series": [
-            ["2025-11-30", 255.49], ["2025-12-31", 255.49],
-            ["2026-01-31", 255.49], ["2026-02-28", 255.49],
-            ["2026-03-31", 255.49], ["2026-04-30", 255.49],
-            ["2026-05-31", 255.49], ["2026-06-30", 255.49],
-            ["2026-07-31", 255.49], ["2026-08-31", 248.19],
-            ["2026-09-30", 248.19], ["2026-10-31", 248.19],
-        ],
+        "source_id": "magicprices_fr_exact_8_256",
+        "url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu",
+        "kind": "magicprices_weekly_eur",
+        "currency": "EUR",
     },
     "Xiaomi Redmi Note 15 4G 8/256": {
         "source_id": "hoteudeals_eu",
@@ -50,6 +42,12 @@ SOURCES = {
     },
 }
 MONTHS = {name.lower(): number for number, name in enumerate(calendar.month_abbr) if name}
+FRENCH_MONTHS = {
+    "janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4,
+    "mai": 5, "juin": 6, "juillet": 7, "août": 8, "aout": 8,
+    "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12,
+    "decembre": 12,
+}
 
 
 def _parse_day(value):
@@ -125,15 +123,14 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         reference_day = as_of if isinstance(as_of, date) else _parse_day(as_of)
         if reference_day:
             intervals_for_freshness = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
-            monthly_for_freshness = bool(
-                intervals_for_freshness
-                and sorted(intervals_for_freshness)[len(intervals_for_freshness) // 2] >= 20
-            )
-            global_max_age = 60 if monthly_for_freshness else 10
+            median_interval = sorted(intervals_for_freshness)[len(intervals_for_freshness) // 2] if intervals_for_freshness else 0
+            monthly_for_freshness = median_interval >= 20
+            weekly_for_freshness = 5 <= median_interval < 20
+            global_max_age = 60 if monthly_for_freshness else (14 if weekly_for_freshness else 10)
             if (reference_day - global_points[-1][0]).days > global_max_age:
                 return {"status": "stale_international_history", "samples": 0,
                         "best_lag_days": None, "correlation": None, "validated_for_decision": False}
-            iran_max_age = 14 if monthly_for_freshness else 3
+            iran_max_age = 14 if (monthly_for_freshness or weekly_for_freshness) else 3
             if (reference_day - max(iran)).days > iran_max_age:
                 return {"status": "stale_iran_history", "samples": 0,
                         "best_lag_days": None, "correlation": None, "validated_for_decision": False}
@@ -141,9 +138,11 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         return {"status": "insufficient_history", "samples": 0, "best_lag_days": None,
                 "correlation": None, "validated_for_decision": False}
     intervals = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
-    monthly = bool(intervals and sorted(intervals)[len(intervals) // 2] >= 20)
-    tolerance = 15 if monthly else 1
-    lag_values = [0, 30, 60] if monthly else list(range(max_lag_days + 1))
+    median_interval = sorted(intervals)[len(intervals) // 2] if intervals else 0
+    monthly = median_interval >= 20
+    weekly = 5 <= median_interval < 20
+    tolerance = 15 if monthly else (4 if weekly else 1)
+    lag_values = [0, 30, 60] if monthly else ([0, 7, 14] if weekly else list(range(max_lag_days + 1)))
     candidates = []
     for lag in lag_values:
         pairs = []
@@ -181,7 +180,7 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         best["correlation"] >= 0.5 and holdout is not None and holdout >= 0.4
         and best["pass_through_beta"] is not None and best["pass_through_beta"] > 0
     )
-    recent = global_points[-2:] if monthly else global_points[-min(7, len(global_points)):]
+    recent = global_points[-2:] if monthly else global_points[-min(4 if weekly else 7, len(global_points)):]
     trend = ((recent[-1][1] / recent[0][1] - 1) * 100) if len(recent) >= 2 else None
     return {
         "status": "ok", "best_lag_days": best["lag_days"],
@@ -193,6 +192,30 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         "lags_tested": candidates, "monthly_source": monthly,
         "note": "Correlation is not causation. Decision use requires positive chronological holdout validation.",
     }
+
+
+def parse_magicprices_monthly(text):
+    """Parse dated EUR observations from the exact MagicPrices 4G 8/256 page."""
+    value = str(text or "").lower()
+    if not all(token in value for token in ("redmi note 14s", "8 go", "256 go", "4g")):
+        return []
+    pattern = re.compile(
+        r"(\d{1,2})\s+(janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|"
+        r"septembre|octobre|novembre|décembre|decembre)\s+(20\d{2})\s+([\d.,]+)\s*€",
+        re.I,
+    )
+    rows = []
+    for day_text, month_text, year_text, price_text in pattern.findall(value):
+        try:
+            month = FRENCH_MONTHS[month_text.lower()]
+            day = date(int(year_text), month, int(day_text))
+            price = float(price_text.replace(",", "."))
+        except (KeyError, ValueError):
+            continue
+        if 50 <= price <= 1500:
+            rows.append({"date": day.isoformat(), "price_source": price, "currency": "EUR"})
+    unique = {row["date"]: row for row in rows}
+    return [unique[key] for key in sorted(unique)]
 
 
 def parse_nedostavka_monthly(text):
@@ -425,11 +448,31 @@ def collect_international_history(path, now=None):
         existing = by_name.get(name, {
             "watchlist_name": name, "capacity": "8/256", "series": [],
         })
+        source_changed = (
+            existing.get("source_id") not in (None, config["source_id"])
+            or existing.get("source_url") not in (None, config["url"])
+        )
+        if source_changed:
+            # A changed endpoint must be tried immediately; never inherit the old
+            # endpoint's retry cooldown or stale error status.
+            existing.pop("last_fetch_at_utc", None)
+            existing.pop("last_fetch_error", None)
+            existing.pop("source_fetch_note", None)
+            # Do not blend observations from the previous retailer/country with
+            # the replacement source, even though both are USD-normalized.
+            existing["series"] = []
+            existing["last_fetch_status"] = "source_changed_retry_pending"
         existing.update({
             "source_id": config["source_id"], "source_url": config["url"],
             "currency": config["currency"], "capacity": "8/256",
         })
         series = existing.setdefault("series", [])
+        # Purge the earlier unverified bootstrap points; only source-parsed,
+        # dated observations are admissible.
+        series[:] = [
+            point for point in series
+            if point.get("data_status") != "public_monthly_history_backfill"
+        ]
         last_date = max((_parse_day(point.get("date")) for point in series if _parse_day(point.get("date"))), default=None)
         last_fetch = existing.get("last_fetch_at_utc")
         try:
@@ -443,7 +486,7 @@ def collect_international_history(path, now=None):
         if fetch_age_hours is not None and fetch_age_hours < retry_hours:
             by_name[name] = existing
             continue
-        if last_date and (today - last_date).days < (30 if config["kind"] == "monthly_chf" else 1):
+        if not source_changed and last_date and (today - last_date).days < (30 if config["kind"] == "monthly_chf" else 1):
             by_name[name] = existing
             continue
 
@@ -458,13 +501,6 @@ def collect_international_history(path, now=None):
         try:
             if config["kind"] == "monthly_chf":
                 monthly = parse_nedostavka_monthly(text) if text else []
-                backfill_used = False
-                if not monthly:
-                    monthly = [
-                        {"date": day, "price_source": price, "currency": "CHF"}
-                        for day, price in config.get("bootstrap_series", [])
-                    ]
-                    backfill_used = bool(monthly)
                 if monthly:
                     rates = _fx_rates("CHF", min(p["date"] for p in monthly), max(p["date"] for p in monthly))
                     for point in monthly:
@@ -483,11 +519,32 @@ def collect_international_history(path, now=None):
                             new_points.append({
                                 "date": point["date"], "price_usd": round(point["price_source"] * rate, 4),
                                 "source_price": point["price_source"], "source_currency": "CHF",
-                                "data_status": "public_monthly_history_backfill" if backfill_used else "source_table",
+                                "data_status": "source_table",
                             })
-                existing["last_fetch_status"] = "historical_backfill" if backfill_used else (
-                    "ok" if new_points else "no_new_verified_observation"
-                )
+                existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"
+            elif config["kind"] == "magicprices_weekly_eur":
+                monthly = parse_magicprices_monthly(text) if text else []
+                if monthly:
+                    rates = _fx_rates("EUR", min(p["date"] for p in monthly), max(p["date"] for p in monthly))
+                    for point in monthly:
+                        rate = rates.get(point["date"], {}).get("USD")
+                        if not rate:
+                            candidates = [
+                                (abs((date.fromisoformat(rate_day) - date.fromisoformat(point["date"])).days),
+                                 rate_day, values.get("USD"))
+                                for rate_day, values in rates.items()
+                                if values.get("USD") and date.fromisoformat(rate_day) <= date.fromisoformat(point["date"])
+                                and (date.fromisoformat(point["date"]) - date.fromisoformat(rate_day)).days <= 4
+                            ]
+                            if candidates:
+                                rate = min(candidates)[2]
+                        if rate:
+                            new_points.append({
+                                "date": point["date"], "price_usd": round(point["price_source"] * rate, 4),
+                                "source_price": point["price_source"], "source_currency": "EUR",
+                                "data_status": "source_table",
+                            })
+                existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"
             elif config["kind"] == "hoteudeals_8_256":
                 price = parse_hoteudeals_exact_offer(text) if text else None
                 if price:
@@ -520,7 +577,11 @@ def collect_international_history(path, now=None):
                     series.append({**point, "source_id": config["source_id"], "source_url": config["url"]})
             series.sort(key=lambda item: item.get("date", ""))
             if source_error:
-                existing["source_fetch_note"] = source_error
+                existing["last_fetch_status"] = "source_unavailable"
+                existing["last_fetch_error"] = source_error
+            else:
+                existing.pop("last_fetch_error", None)
+                existing.pop("source_fetch_note", None)
             existing["last_fetch_at_utc"] = now.isoformat()
         except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
             existing["last_fetch_status"] = "source_unavailable"

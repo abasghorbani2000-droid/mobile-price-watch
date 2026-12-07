@@ -10,6 +10,8 @@ from international_market import (
     parse_rakhys_history,
     parse_hoteudeals_exact_offer,
     parse_nedostavka_monthly,
+    parse_magicprices_monthly,
+    SOURCES,
 )
 
 
@@ -56,6 +58,31 @@ class InternationalMarketCorrelationTests(unittest.TestCase):
         """
         self.assertEqual(parse_hoteudeals_exact_offer(text), 233.58)
         self.assertIsNone(parse_hoteudeals_exact_offer("Redmi Note 15 6 GB + 128 GB In stock €179.00"))
+
+    def test_blocked_international_source_has_no_fabricated_bootstrap_history(self):
+        self.assertNotIn("bootstrap_series", SOURCES["Xiaomi Redmi Note 14S 8/256"])
+        self.assertEqual(
+            parse_nedostavka_monthly("Access denied 403"),
+            [],
+        )
+
+    def test_magicprices_exact_8_256_weekly_history_is_parsed(self):
+        text = """
+        Xiaomi Redmi Note 14S Smartphone 256 Go 8 Go RAM Bleu 4G
+        Historique des prix
+        3 août 2026 200 €
+        10 août 2026 204 €
+        3 septembre 2026 200 €
+        13 octobre 2026 261 €
+        """
+        rows = parse_magicprices_monthly(text)
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(rows[0]["date"], "2026-08-03")
+        self.assertEqual(rows[-1]["price_source"], 261.0)
+        self.assertEqual(
+            parse_magicprices_monthly("Redmi Note 14S 6 Go 128 Go 4G 3 août 2026 100 €"),
+            [],
+        )
 
     def test_nedostavka_monthly_rows_are_parsed(self):
         text = """Oct 2026

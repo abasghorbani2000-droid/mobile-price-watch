@@ -80,9 +80,19 @@ def _nearest(values, target, tolerance_days=1):
 
 
 def build_iran_usd_series(records):
-    """Build one daily Iranian market-median observation in USD per model."""
+    """Build a daily USD-normalized local price series from quality-approved observations only."""
     daily = {}
     for row in records or []:
+        if row.get("status") != "ok":
+            continue
+        if (row.get("quality_audit") or {}).get("status") not in {"passed", "warning"}:
+            continue
+        freshness = row.get("listing_freshness") or {}
+        if freshness.get("fresh", 0) < 3:
+            continue
+        comparison = (row.get("source_comparison") or {}).get("status")
+        if comparison == "divergence":
+            continue
         stamp = row.get("observed_at_iran") or row.get("observed_at_utc") or row.get("observed_at")
         try:
             parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
@@ -91,11 +101,15 @@ def build_iran_usd_series(records):
             day = parsed.date()
         except (TypeError, ValueError):
             continue
-        price, fx = row.get("market_median"), row.get("usd_toman")
-        if not isinstance(price, (int, float)) or price <= 0 or not isinstance(fx, (int, float)) or fx <= 0:
+        price = row.get("forecast_price")
+        if price is None and comparison in {None, "mobile_ir_only", "unavailable"}:
+            price = row.get("market_median")
+        fx = row.get("usd_toman")
+        if (isinstance(price, bool) or not isinstance(price, (int, float)) or price <= 0
+                or isinstance(fx, bool) or not isinstance(fx, (int, float)) or fx <= 0):
             continue
         daily.setdefault(day, []).append(float(price) / float(fx))
-    return [{"date": day.isoformat(), "price_usd": sum(values) / len(values)}
+    return [{"date": day.isoformat(), "price_usd": float(median(values))}
             for day, values in sorted(daily.items())]
 
 

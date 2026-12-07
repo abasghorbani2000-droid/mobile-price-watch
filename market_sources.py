@@ -5,6 +5,7 @@ Provider failures are recorded as missing data; they never invalidate mobile.ir 
 """
 import html
 import re
+import time
 from urllib.parse import quote
 
 import requests
@@ -211,6 +212,7 @@ def fetch_emalls_listings(query, model_terms, excluded_model_terms=None):
 
 
 TOROB_API = "https://api.torob.com"
+TOROB_LAST_CALL = 0.0
 TOROB_HEADERS = {
     **HEADERS,
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
@@ -232,6 +234,7 @@ def _torob_capacity_is_exact(product):
         or re.search(r"256\s*(?:gb)?\s*.{0,35}(?:ram|رم)\s*8", title)
         or re.search(r"(?:ram|رم)\s*8\s*.{0,35}256\s*(?:gb)?", title)
         or re.search(r"256\s*gb.{0,30}8\s*gb", title)
+        or re.search(r"8\s*gb.{0,30}ram.{0,30}256\s*gb", title)
     )
     if title_ok:
         return True
@@ -295,6 +298,11 @@ def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_
         session.headers.update(TOROB_HEADERS)
 
         def get_json(path, params):
+            global TOROB_LAST_CALL
+            gap = time.monotonic() - TOROB_LAST_CALL
+            if gap < 0.45:
+                time.sleep(0.45 - gap)
+            TOROB_LAST_CALL = time.monotonic()
             response = session.get(TOROB_API + path, params=params, timeout=18)
             response.raise_for_status()
             if "json" not in response.headers.get("Content-Type", "").lower():

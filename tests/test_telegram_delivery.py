@@ -43,7 +43,15 @@ class TelegramDeliveryTests(unittest.TestCase):
         ok = Mock()
         ok.status_code = 200
         ok.json.return_value = {"ok": True}
-        post.side_effect = [requests.ConnectionError("reset"), ok]
+        def consume_then_reset(*args, **kwargs):
+            kwargs["files"]["photo"][1].read()
+            raise requests.ConnectionError("reset")
+
+        def verify_rewound(*args, **kwargs):
+            self.assertEqual(kwargs["files"]["photo"][1].read(), b"chart-bytes")
+            return ok
+
+        post.side_effect = [consume_then_reset, verify_rewound]
 
         telegram_post(
             "https://api.telegram.org/test",
@@ -51,7 +59,6 @@ class TelegramDeliveryTests(unittest.TestCase):
         )
 
         self.assertEqual(post.call_count, 2)
-        self.assertEqual(stream.tell(), len(b"chart-bytes"))
 
     @patch("telegram_delivery.time.sleep")
     @patch("telegram_delivery.requests.post")

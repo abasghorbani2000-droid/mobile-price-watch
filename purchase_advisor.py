@@ -949,11 +949,36 @@ def _send_telegram_message(token, chat_id, message):
 
 
 def _send_telegram_chart(token, chat_id, model_name, chart, caption_lines):
-    caption = "\n".join(caption_lines + [
-        "",
-        "📈 <b>نمودار روند قیمت</b> | واحد: میلیون تومان",
-        "ℹ️ منابع و سری‌های تاریخی در نمودار جدا شده‌اند؛ روزهای بدون مشاهده به هم وصل نشده‌اند.",
-    ])
+    chart_note = (
+        f"📱 <b>{escape(model_name)}</b>\n"
+        "📈 نمودار روند قیمت | واحد: میلیون تومان\n"
+        "ℹ️ منابع جداگانه‌اند؛ روزهای بدون مشاهده به هم وصل نشده‌اند."
+    )
+    details = "\n".join(caption_lines)
+    caption = "\n".join(caption_lines + ["", chart_note])
+    if len(caption) > 1024:
+        # Telegram photo captions are limited to 1024 characters. Preserve the
+        # complete model analysis in a normal message, then attach a short caption.
+        if len(details) > 3900:
+            chunks = []
+            current = []
+            current_length = 0
+            for line in caption_lines:
+                extra = len(line) + (1 if current else 0)
+                if current and current_length + extra > 3900:
+                    chunks.append("\n".join(current))
+                    current = []
+                    current_length = 0
+                current.append(line)
+                current_length += len(line) + (1 if len(current) > 1 else 0)
+            if current:
+                chunks.append("\n".join(current))
+        else:
+            chunks = [details]
+        for chunk in chunks:
+            if chunk:
+                _send_telegram_message(token, chat_id, chunk)
+        caption = chart_note
     if len(caption) > 1024:
         raise RuntimeError(f"Telegram photo caption exceeds 1024 characters for {model_name}.")
     response = requests.post(

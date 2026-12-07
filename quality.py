@@ -30,6 +30,15 @@ def audit_record(record, previous_records=None):
         warnings.append("undated_emalls_listings_excluded")
     if any(x.get("freshness_status") == "stale" for x in elist):
         warnings.append("stale_emalls_listings_excluded")
+    technolife = record.get("technolife") or {}
+    xlist = technolife.get("listings") or []
+    if any(x.get("capacity") != "8/256" for x in xlist):
+        errors.append("technolife_capacity_not_verified")
+    if any(not isinstance(x.get("price"), (int, float)) or isinstance(x.get("price"), bool)
+           or not MIN_PRICE <= x.get("price") <= MAX_PRICE for x in xlist):
+        errors.append("technolife_listing_price_out_of_bounds")
+    if any(not x.get("seller") for x in xlist):
+        errors.append("technolife_listing_missing_seller")
     digikala = record.get("digikala") or {}
     dlist = digikala.get("listings") or []
     if any(x.get("capacity") != "8/256" for x in dlist):

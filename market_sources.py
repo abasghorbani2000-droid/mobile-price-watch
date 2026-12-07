@@ -235,6 +235,7 @@ def _torob_capacity_is_exact(product):
         or re.search(r"(?:ram|رم)\s*8\s*.{0,35}256\s*(?:gb)?", title)
         or re.search(r"256\s*gb.{0,30}8\s*gb", title)
         or re.search(r"8\s*gb.{0,30}ram.{0,30}256\s*gb", title)
+        or re.search(r"8\s*gb.{0,30}(?:ram|رم).{0,30}256\s*gb", title)
     )
     if title_ok:
         return True
@@ -303,7 +304,7 @@ def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_
             if gap < 0.45:
                 time.sleep(0.45 - gap)
             TOROB_LAST_CALL = time.monotonic()
-            response = session.get(TOROB_API + path, params=params, timeout=18)
+            response = session.get(TOROB_API + path, params=params, timeout=12)
             response.raise_for_status()
             if "json" not in response.headers.get("Content-Type", "").lower():
                 raise ValueError("Torob response was not JSON")

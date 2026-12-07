@@ -63,6 +63,16 @@ class ListingExtractionTests(unittest.TestCase):
         )
         self.assertIsNone(expired)
 
+    def test_digikala_mobile_category_is_resolved_from_autocomplete(self):
+        from market_sources import _digikala_mobile_category_id
+        payload = {
+            "data": {"categories": [
+                {"category": {"id": 11, "title_fa": "کالای دیجیتال"}},
+                {"category": {"id": 77, "title_fa": "گوشی موبایل", "code": "mobile-phone"}},
+            ]}
+        }
+        self.assertEqual(_digikala_mobile_category_id(payload), 77)
+
     def test_digikala_product_parser_requires_exact_variant_and_converts_rial(self):
         from market_sources import _digikala_product_offers
         from datetime import datetime, timezone

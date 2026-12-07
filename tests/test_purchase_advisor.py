@@ -3,7 +3,7 @@ from io import BytesIO
 from unittest.mock import Mock, patch
 from datetime import date, timedelta
 
-from purchase_advisor import evaluate_purchase, extended_forecasts, _format_deal_candidates
+from purchase_advisor import evaluate_purchase, extended_forecasts, _format_deal_candidates, directional_outlook_for_model
 
 
 class PurchaseAdvisorTests(unittest.TestCase):

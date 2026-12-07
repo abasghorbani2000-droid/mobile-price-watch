@@ -15,13 +15,140 @@
     {
       "watchlist_name": "Xiaomi Redmi Note 14S 8/256",
       "capacity": "8/256",
-      "source_id": "nedostavka_monthly",
-      "source_url": "https://prices.nedostavka.net/en/product/6932554429034",
-      "currency": "CHF",
-      "series": [],
-      "last_fetch_status": "source_unavailable",
+      "source_id": "magicprices_fr_exact_8_256",
+      "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu",
+      "currency": "EUR",
+      "series": [
+        {
+          "date": "2026-09-05",
+          "price_usd": 263.8194,
+          "source_price": 227.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-09-06",
+          "price_usd": 230.1156,
+          "source_price": 198.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-09-10",
+          "price_usd": 263.6832,
+          "source_price": 227.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-09-23",
+          "price_usd": 300.1093,
+          "source_price": 263.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-10-14",
+          "price_usd": 291.07,
+          "source_price": 260.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-10-21",
+          "price_usd": 296.5776,
+          "source_price": 264.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-10-27",
+          "price_usd": 322.235,
+          "source_price": 289.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-11-04",
+          "price_usd": 312.0959,
+          "source_price": 277.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-11-09",
+          "price_usd": 296.6145,
+          "source_price": 265.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-11-19",
+          "price_usd": 249.5184,
+          "source_price": 227.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-11-23",
+          "price_usd": 293.1652,
+          "source_price": 268.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-11-29",
+          "price_usd": 289.2648,
+          "source_price": 264.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-12-01",
+          "price_usd": 281.4006,
+          "source_price": 258.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 279.3366,
+          "source_price": 258.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        }
+      ],
+      "last_fetch_status": "ok",
       "last_fetch_error": "403 Client Error: Forbidden for url: https://prices.nedostavka.net/en/product/6932554429034",
-      "last_fetch_at_utc": "2026-12-07T14:44:46.917857+00:00"
+      "last_fetch_at_utc": "2026-12-07T15:01:00.634105+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 15 4G 8/256",
@@ -62,7 +189,7 @@
       "last_fetch_at_utc": "2026-12-07T14:44:46.917857+00:00"
     }
   ],
-  "updated_at_utc": "2026-12-07T14:53:36.674714+00:00",
+  "updated_at_utc": "2026-12-07T15:01:00.634105+00:00",
   "iran_usd_toman_series": [
     {
       "date": "2026-02-17",

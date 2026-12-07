@@ -30,11 +30,14 @@ def record_time(record):
 
 def source_comparison_status(record):
     comparison = record.get("source_comparison") or {}
-    return comparison.get("status") or record.get("source_comparison_status")
+    status = comparison.get("status") if isinstance(comparison, dict) else None
+    return status or record.get("source_comparison_status")
 
 
 def valid_price(record):
-    if record.get("status") not in {"ok", None}:
+    if record.get("status") not in {"ok", None, "quality_rejected"}:
+        return None
+    if record.get("status") == "quality_rejected":
         return None
     if (record.get("quality_audit") or {}).get("status") == "rejected":
         return None

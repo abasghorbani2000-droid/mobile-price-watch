@@ -93,7 +93,7 @@ def build_iran_usd_series(records):
             for day, values in sorted(daily.items())]
 
 
-def correlate_international_prices(iran_series, international_series, max_lag_days=14, min_samples=8):
+def correlate_international_prices(iran_series, international_series, max_lag_days=14, min_samples=8, as_of=None):
     """Choose a lag on the first 70% of returns and validate it on the final 30%.
 
     For monthly external data, use 15-day endpoint tolerance and 30-day lag steps.
@@ -113,6 +113,21 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         if day and isinstance(price, (int, float)) and price > 0:
             global_points.append((day, float(price)))
     global_points.sort()
+    if as_of is not None and iran and global_points:
+        reference_day = as_of if isinstance(as_of, date) else _parse_day(as_of)
+        if reference_day:
+            intervals_for_freshness = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
+            monthly_for_freshness = bool(
+                intervals_for_freshness
+                and sorted(intervals_for_freshness)[len(intervals_for_freshness) // 2] >= 20
+            )
+            global_max_age = 60 if monthly_for_freshness else 10
+            if (reference_day - global_points[-1][0]).days > global_max_age:
+                return {"status": "stale_international_history", "samples": 0,
+                        "best_lag_days": None, "correlation": None, "validated_for_decision": False}
+            if (reference_day - max(iran)).days > 3:
+                return {"status": "stale_iran_history", "samples": 0,
+                        "best_lag_days": None, "correlation": None, "validated_for_decision": False}
     if len(iran) < 2 or len(global_points) < min_samples + 1:
         return {"status": "insufficient_history", "samples": 0, "best_lag_days": None,
                 "correlation": None, "validated_for_decision": False}
@@ -157,7 +172,7 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         best["correlation"] >= 0.5 and holdout is not None and holdout >= 0.4
         and best["pass_through_beta"] is not None and best["pass_through_beta"] > 0
     )
-    recent = global_points[-min(4, len(global_points)):]
+    recent = global_points[-2:] if monthly else global_points[-min(7, len(global_points)):]
     trend = ((recent[-1][1] / recent[0][1] - 1) * 100) if len(recent) >= 2 else None
     return {
         "status": "ok", "best_lag_days": best["lag_days"],

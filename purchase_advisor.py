@@ -908,9 +908,9 @@ def main():
             raise RuntimeError("Telegram alert/report requested, but Telegram secrets are unavailable.")
         if periodic_report_due:
             # Send each model's text immediately followed by its own chart.
-            _send_telegram_message(token, chat_id, "\\n".join(report_lines[:4]))
+            _send_telegram_message(token, chat_id, "\n".join(report_lines[:4]))
             for model_name, model_lines in model_sections:
-                _send_telegram_message(token, chat_id, "\\n".join(model_lines))
+                _send_telegram_message(token, chat_id, "\n".join(model_lines))
                 chart = build_price_trend_chart(history, model_name)
                 if chart is None:
                     _send_telegram_message(
@@ -925,9 +925,9 @@ def main():
                 "قیمت تاریخی جایگزین قیمت لحظه‌ای نیست و جهت‌ها برآورد احتمالی‌اند.",
             ]
             footer.extend(_format_deal_candidates(deals))
-            _send_telegram_message(token, chat_id, "\\n".join(footer))
+            _send_telegram_message(token, chat_id, "\n".join(footer))
         else:
-            _send_telegram_message(token, chat_id, "\\n".join(urgent_lines))
+            _send_telegram_message(token, chat_id, "\n".join(urgent_lines))
         sent_at = now.isoformat()
         if periodic_report_due and history:
             # This row was added by the current sampling run, so the history merge keeps the marker.

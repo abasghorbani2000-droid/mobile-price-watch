@@ -1,4 +1,6 @@
 import unittest
+from io import BytesIO
+from unittest.mock import Mock, patch
 from datetime import date, timedelta
 
 from purchase_advisor import evaluate_purchase, extended_forecasts, _format_deal_candidates
@@ -447,6 +449,26 @@ class PurchaseAdvisorTests(unittest.TestCase):
         result = historical_context_for_model("Test phone", data)
         self.assertEqual(result["status"], "sparse_snapshots")
         self.assertEqual(result["observations"], 1)
+
+
+    def test_long_model_report_is_sent_as_text_and_chart_caption_stays_within_telegram_limit(self):
+        from purchase_advisor import _send_telegram_chart
+        photo_response = Mock()
+        photo_response.json.return_value = {"ok": True}
+        photo_response.raise_for_status.return_value = None
+        text_response = Mock()
+        text_response.json.return_value = {"ok": True}
+        text_response.raise_for_status.return_value = None
+        long_lines = ["📱 <b>Test phone</b>"] + [f"جزئیات گزارش {i}: " + ("اطلاعات " * 25) for i in range(12)]
+        with patch("purchase_advisor.requests.post", side_effect=[text_response, photo_response]) as post:
+            _send_telegram_chart("token", "chat", "Test phone", BytesIO(b"png"), long_lines)
+        self.assertEqual(post.call_count, 2)
+        text_call = post.call_args_list[0]
+        self.assertTrue(text_call.args[0].endswith("/sendMessage"))
+        photo_call = post.call_args_list[1]
+        self.assertTrue(photo_call.args[0].endswith("/sendPhoto"))
+        self.assertLessEqual(len(photo_call.kwargs["data"]["caption"]), 1024)
+        self.assertIn("Test phone", photo_call.kwargs["data"]["caption"])
 
     def test_periodic_report_is_due_on_delayed_schedule_run(self):
         from datetime import datetime

@@ -355,6 +355,10 @@ def best_fresh_mobile_offer(listings, source_url=None):
                 "seller_url": item.get("seller_url"),
                 "source_url": item.get("product_url") or source_url,
                 "source": item.get("source") or "mobile.ir",
+                "shop_score": item.get("shop_score"),
+                "trusted": item.get("trusted"),
+                "official": item.get("official"),
+                "warranty": item.get("warranty"),
                 "capacity": "8/256",
                 "freshness_status": "fresh",
                 "stock_verified": False,
@@ -693,6 +697,7 @@ def main():
                                     and 0 <= item["age_hours"] <= MAX_LISTING_AGE_HOURS), default=None),
             "verified_reference_quote": verified_reference,
             "digikala": {
+                "provider": digikala.get("provider"),
                 "status": digikala.get("status"),
                 "product_id": digikala.get("product_id"),
                 "product_title": digikala.get("product_title"),
@@ -703,6 +708,7 @@ def main():
                 "error": digikala.get("error"),
             },
             "torob": {
+                "provider": torob.get("provider"),
                 "status": torob.get("status"),
                 "product_id": torob.get("product_id"),
                 "product_title": torob.get("product_title"),

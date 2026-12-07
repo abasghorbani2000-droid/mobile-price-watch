@@ -313,8 +313,8 @@ def compare_iran_global_price_levels(iran_series, international_series, as_of=No
     result["international_points"] = len(global_points)
     result["tolerance_days"] = tolerance
     result["frequency"] = "monthly" if monthly else "weekly" if weekly else "daily"
-    if len(matches) < 3:
-        result["note"] = "At least three date-matched observations are required; no interpolation was used."
+    if len(matches) < 4:
+        result["note"] = "At least four date-matched observations are required; no interpolation was used."
         return result
 
     first_window = matches[:min(3, len(matches))]

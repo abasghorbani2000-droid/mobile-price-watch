@@ -1224,6 +1224,11 @@ def main():
                 best_offer = None
         advice = evaluate_purchase(eligible) if eligible else {"decision": "insufficient_data"}
         live_price = _comparison_price(latest_live) if latest_live else None
+        if live_price is None and advice.get("decision") == "buy_now":
+            advice = {
+                **advice, "decision": "wait",
+                "reason": "آخرین قیمت زنده با کیفیت کافی تأیید نشده است؛ بر مبنای قیمت قدیمی یا منابع متناقض خرید فوری توصیه نمی‌شود.",
+            }
         if advice.get("decision") == "insufficient_data" and live_price is not None:
             benchmark_advice = evaluate_external_benchmark_purchase(name, live_price, external_history, now)
             if benchmark_advice.get("benchmark_status") == "usable":
@@ -1235,16 +1240,23 @@ def main():
             raise RuntimeError(f"No verified price source for {name}; refusing to send an incomplete report.")
         live_source_urls = []
         if latest_live:
-            comparison_status = (latest_live.get("source_comparison") or {}).get("status")
-            torob_product_url = (latest_live.get("torob") or {}).get("product_url")
-            digikala_product_url = (latest_live.get("digikala") or {}).get("product_url")
-            technolife_product_url = (latest_live.get("technolife") or {}).get("product_url")
+            comparison = latest_live.get("source_comparison") or {}
+            comparison_status = comparison.get("status")
+            source_urls = {
+                "mobile.ir": latest_live.get("url"),
+                "technolife": (latest_live.get("technolife") or {}).get("product_url"),
+                "torob": (latest_live.get("torob") or {}).get("product_url"),
+                "digikala": (latest_live.get("digikala") or {}).get("product_url"),
+            }
             if comparison_status == "agree":
-                live_source_urls = [latest_live.get("url"), (latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url, technolife_product_url]
-            elif comparison_status == "emalls_only":
-                live_source_urls = [(latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url, technolife_product_url]
-            else:
-                live_source_urls = [latest_live.get("url"), torob_product_url, digikala_product_url, technolife_product_url]
+                live_source_urls = [source_urls.get(source) for source in (comparison.get("sources") or {})]
+            elif comparison_status == "divergence":
+                live_source_urls = list(source_urls.values())
+            elif comparison_status == "mobile_ir_only":
+                live_source_urls = [source_urls["mobile.ir"]]
+            elif comparison_status and comparison_status.endswith("_only"):
+                source_name = comparison_status.removesuffix("_only")
+                live_source_urls = [source_urls.get(source_name)]
         model_sections.append((name, _format_model_block(
             name, live_price, external_price, outlook, advice, live_source_urls, best_offer,
             latest_live.get("source_comparison") if latest_live else None,

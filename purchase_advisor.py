@@ -418,6 +418,7 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         source_line,
         f"{outlook['symbol']} <b>جهت احتمالی: {escape(str(outlook['label']))}</b>  |  اطمینان: <b>{escape(str(outlook['confidence']))}</b>",
         f"<b>{buy_text}</b>",
+        *([f"🧾 {escape(str(advice['reason']))}"] if advice.get("benchmark_only") and advice.get("reason") else []),
     ]
 
 def _news_pressure_text(signal):
@@ -517,6 +518,58 @@ def evaluate_purchase(records):
         return {**common, "decision": "wait", "reason": f"با وجود افت {discount:.1f}٪ نسبت به میانه ۱۴روزه، پیش‌بینی ۷روزه هنوز احتمال قیمت حداقل ۱٪ پایین‌تر را نشان می‌دهد."}
     return {**common, "decision": "buy_now", "reason": f"قیمت فعلی {discount:.1f}٪ پایین‌تر از میانه ۱۴روزه است و پیش‌بینی آزموده‌شده ۷روزه افت معنادار دیگری را نشان نمی‌دهد."}
 
+
+
+
+def evaluate_external_benchmark_purchase(name, current_price, external_data, now=None):
+    """Use a recent exact-capacity external series when internal daily history is immature."""
+    now = now or datetime.now(IRAN_TZ)
+    if not isinstance(current_price, (int, float)) or current_price <= 0:
+        return {"decision": "insufficient_data", "benchmark_status": "no_live_price"}
+    product = next((item for item in external_data.get("products", [])
+        if item.get("watchlist_name") == name and item.get("capacity") == "8/256"), None)
+    if not product:
+        return {"decision": "insufficient_data", "benchmark_status": "no_exact_series"}
+    dated = []
+    for date_text, price in product.get("series", []):
+        day = _chart_date(date_text)
+        if day and isinstance(price, (int, float)) and price > 0:
+            age = (now.date() - day).days
+            if 0 <= age <= 35:
+                dated.append((day, float(price)))
+    dated.sort()
+    if (len(dated) < 5 or (dated[-1][0] - dated[0][0]).days < 14
+            or (now.date() - dated[-1][0]).days > 10):
+        return {"decision": "insufficient_data", "benchmark_status": "stale_or_sparse",
+            "benchmark_observations": len(dated),
+            "benchmark_latest_date": dated[-1][0].isoformat() if dated else None}
+    prices = sorted(price for _, price in dated)
+    historical_median = median(prices)
+    lower_quartile = prices[int((len(prices) - 1) * 0.25)]
+    discount = (historical_median - current_price) / historical_median * 100
+    split = max(2, len(dated) // 2)
+    first_half = median(price for _, price in dated[:split])
+    second_half = median(price for _, price in dated[split:])
+    trend_pct = (second_half - first_half) / first_half * 100 if first_half else 0
+    below_quartile = current_price <= lower_quartile * 0.99
+    discounted_and_rising = discount >= 3.0 and trend_pct >= 2.0
+    decision = "buy_now" if below_quartile or discounted_and_rising else "wait"
+    if below_quartile:
+        reason = (f"قیمت زنده {discount:.1f}٪ پایین‌تر از میانه سابقه و حداقل ۱٪ "
+                  "پایین‌تر از چارک اول آرشیو است.")
+    elif discounted_and_rising:
+        reason = (f"قیمت زنده {discount:.1f}٪ پایین‌تر از میانه سابقه است و "
+                  f"روند نیمه اخیر آرشیو {trend_pct:+.1f}٪ افزایشی است؛ تعویق خرید ریسک دارد.")
+    else:
+        reason = (f"قیمت زنده {discount:+.1f}٪ نسبت به میانه سابقه تک‌فروشگاهی فاصله دارد؛ "
+                  f"روند آن آرشیو {trend_pct:+.1f}٪ است و تخفیف کافی برای خرید فوری دیده نمی‌شود.")
+    return {"decision": decision, "benchmark_status": "usable",
+        "benchmark_source": product.get("marketplace") or product.get("source_id"),
+        "benchmark_observations": len(dated), "benchmark_from_date": dated[0][0].isoformat(),
+        "benchmark_to_date": dated[-1][0].isoformat(), "benchmark_median": round(historical_median),
+        "benchmark_lower_quartile": round(lower_quartile), "benchmark_discount_pct": round(discount, 2),
+        "benchmark_trend_pct": round(trend_pct, 2), "benchmark_only": True,
+        "forecast_training": False, "reason": reason}
 
 
 DEAL_DISCOUNT_PCT = 5.0
@@ -1074,9 +1127,13 @@ def main():
             except (TypeError, ValueError):
                 best_offer = None
         advice = evaluate_purchase(eligible) if eligible else {"decision": "insufficient_data"}
+        live_price = _comparison_price(latest_live) if latest_live else None
+        if advice.get("decision") == "insufficient_data" and live_price is not None:
+            benchmark_advice = evaluate_external_benchmark_purchase(name, live_price, external_history, now)
+            if benchmark_advice.get("benchmark_status") == "usable":
+                advice = benchmark_advice
         historical = historical_context_for_model(name, external_history)
         outlook = directional_outlook_for_model(rows, historical, news_signal, now, advice)
-        live_price = _comparison_price(latest_live) if latest_live else None
         external_price = _external_price_reference(name, external_history)
         if live_price is None and external_price is None:
             raise RuntimeError(f"No verified price source for {name}; refusing to send an incomplete report.")

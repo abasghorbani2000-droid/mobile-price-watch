@@ -110,11 +110,5 @@ jobs:
           git add data/history.json data/international_history.json
           git diff --cached --quiet || git commit -m "Update price history"
           git push
-      - name: Send hourly Telegram summary
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '4 * * * *')
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.CHAT_ID }}
-        run: python telegram_report.py
       - name: Generate independent historical benchmark report
         run: python benchmark_report.py

@@ -4,9 +4,9 @@
     {
       "watchlist_name": "Honor X7d 4G 8/256",
       "capacity": "8/256",
-      "source_id": "brandat_amazon_ae",
-      "source_url": "https://www.brandatoutlet.com/product/B0FQJ5ZXYN",
-      "currency": "AED",
+      "source_id": "rakhys_sa",
+      "source_url": "https://rakhys.com/en/products/honor-x7d-4g-256gb-8gb-ram-meteor-silver-01KF9KMZBQXBMD43SPTMM8DAGW",
+      "currency": "SAR",
       "series": [],
       "last_fetch_status": "source_unavailable",
       "last_fetch_error": "429 Client Error: Too Many Requests for url: https://www.brandatoutlet.com/product/B0FQJ5ZXYN",
@@ -62,5 +62,1209 @@
       "last_fetch_at_utc": "2026-12-07T14:44:46.917857+00:00"
     }
   ],
-  "updated_at_utc": "2026-12-07T14:51:25.970940+00:00"
+  "updated_at_utc": "2026-12-07T14:53:36.674714+00:00",
+  "iran_usd_toman_series": [
+    {
+      "date": "2026-02-17",
+      "price_toman": 160860.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-02-18",
+      "price_toman": 162335.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-02-19",
+      "price_toman": 163640.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-02-21",
+      "price_toman": 164570.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-02-22",
+      "price_toman": 163265.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-02-23",
+      "price_toman": 163470.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-02-24",
+      "price_toman": 163945.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-02-25",
+      "price_toman": 165130.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-02-26",
+      "price_toman": 165370.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-02-28",
+      "price_toman": 166360.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-01",
+      "price_toman": 166370.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-02",
+      "price_toman": 166340.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-03",
+      "price_toman": 166355.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-04",
+      "price_toman": 166370.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-05",
+      "price_toman": 166330.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-07",
+      "price_toman": 166370.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-08",
+      "price_toman": 166350.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-09",
+      "price_toman": 166350.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-10",
+      "price_toman": 166370.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-11",
+      "price_toman": 166350.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-12",
+      "price_toman": 166360.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-14",
+      "price_toman": 166360.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-15",
+      "price_toman": 147000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-16",
+      "price_toman": 143700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-17",
+      "price_toman": 145120.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-18",
+      "price_toman": 156390.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-19",
+      "price_toman": 159280.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-23",
+      "price_toman": 158780.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-24",
+      "price_toman": 157770.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-25",
+      "price_toman": 157730.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-26",
+      "price_toman": 158580.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-28",
+      "price_toman": 158580.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-29",
+      "price_toman": 158560.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-30",
+      "price_toman": 158550.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-03-31",
+      "price_toman": 158575.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-01",
+      "price_toman": 158570.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-02",
+      "price_toman": 158560.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-04",
+      "price_toman": 158570.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-05",
+      "price_toman": 157000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-07",
+      "price_toman": 160500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-08",
+      "price_toman": 154340.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-09",
+      "price_toman": 156490.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-11",
+      "price_toman": 153610.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-12",
+      "price_toman": 156570.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-13",
+      "price_toman": 159110.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-14",
+      "price_toman": 159110.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-15",
+      "price_toman": 152480.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-16",
+      "price_toman": 152120.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-18",
+      "price_toman": 147680.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-19",
+      "price_toman": 149020.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-20",
+      "price_toman": 151190.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-21",
+      "price_toman": 152520.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-22",
+      "price_toman": 155220.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-23",
+      "price_toman": 154990.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-25",
+      "price_toman": 156000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-26",
+      "price_toman": 156495.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-27",
+      "price_toman": 158890.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-28",
+      "price_toman": 165890.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-29",
+      "price_toman": 175390.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-04-30",
+      "price_toman": 177910.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-02",
+      "price_toman": 182410.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-03",
+      "price_toman": 186410.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-04",
+      "price_toman": 179500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-05",
+      "price_toman": 181380.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-06",
+      "price_toman": 176380.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-07",
+      "price_toman": 175420.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-09",
+      "price_toman": 177890.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-10",
+      "price_toman": 175880.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-11",
+      "price_toman": 181905.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-12",
+      "price_toman": 180400.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-13",
+      "price_toman": 178895.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-14",
+      "price_toman": 179890.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-16",
+      "price_toman": 179400.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-17",
+      "price_toman": 181390.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-18",
+      "price_toman": 179920.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-19",
+      "price_toman": 178400.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-20",
+      "price_toman": 179910.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-21",
+      "price_toman": 179080.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-23",
+      "price_toman": 177420.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-24",
+      "price_toman": 169910.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-25",
+      "price_toman": 173910.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-26",
+      "price_toman": 172400.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-28",
+      "price_toman": 174500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-30",
+      "price_toman": 170490.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-05-31",
+      "price_toman": 170485.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-01",
+      "price_toman": 176180.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-02",
+      "price_toman": 174520.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-03",
+      "price_toman": 174420.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-06",
+      "price_toman": 174990.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-07",
+      "price_toman": 178010.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-08",
+      "price_toman": 177400.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-09",
+      "price_toman": 175300.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-10",
+      "price_toman": 178510.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-11",
+      "price_toman": 180180.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-13",
+      "price_toman": 172010.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-14",
+      "price_toman": 171205.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-15",
+      "price_toman": 161510.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-16",
+      "price_toman": 155000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-17",
+      "price_toman": 159500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-18",
+      "price_toman": 156500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-20",
+      "price_toman": 160800.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-21",
+      "price_toman": 159600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-22",
+      "price_toman": 158000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-23",
+      "price_toman": 161500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-27",
+      "price_toman": 166815.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-28",
+      "price_toman": 172690.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-29",
+      "price_toman": 170900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-06-30",
+      "price_toman": 172500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-01",
+      "price_toman": 174300.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-02",
+      "price_toman": 175395.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-05",
+      "price_toman": 175600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-06",
+      "price_toman": 175700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-07",
+      "price_toman": 176685.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-08",
+      "price_toman": 180195.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-09",
+      "price_toman": 181620.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-11",
+      "price_toman": 178200.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-12",
+      "price_toman": 179600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-13",
+      "price_toman": 180985.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-14",
+      "price_toman": 184110.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-15",
+      "price_toman": 188200.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-16",
+      "price_toman": 188600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-18",
+      "price_toman": 194500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-19",
+      "price_toman": 193000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-20",
+      "price_toman": 187700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-21",
+      "price_toman": 190300.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-22",
+      "price_toman": 192405.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-23",
+      "price_toman": 193115.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-25",
+      "price_toman": 189700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-26",
+      "price_toman": 186500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-27",
+      "price_toman": 188000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-28",
+      "price_toman": 190200.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-29",
+      "price_toman": 193500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-07-30",
+      "price_toman": 192400.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-01",
+      "price_toman": 193700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-02",
+      "price_toman": 191000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-03",
+      "price_toman": 192880.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-05",
+      "price_toman": 188000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-06",
+      "price_toman": 188020.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-08",
+      "price_toman": 185900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-09",
+      "price_toman": 185400.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-10",
+      "price_toman": 185600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-11",
+      "price_toman": 187800.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-15",
+      "price_toman": 187005.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-16",
+      "price_toman": 186680.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-17",
+      "price_toman": 186500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-18",
+      "price_toman": 187010.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-19",
+      "price_toman": 188600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-20",
+      "price_toman": 189400.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-22",
+      "price_toman": 192700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-23",
+      "price_toman": 199900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-24",
+      "price_toman": 202195.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-25",
+      "price_toman": 200500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-26",
+      "price_toman": 200500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-27",
+      "price_toman": 200600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-29",
+      "price_toman": 206010.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-08-31",
+      "price_toman": 209300.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-01",
+      "price_toman": 214000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-02",
+      "price_toman": 219900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-03",
+      "price_toman": 221060.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-05",
+      "price_toman": 227205.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-06",
+      "price_toman": 223000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-07",
+      "price_toman": 222100.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-08",
+      "price_toman": 226700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-09",
+      "price_toman": 232700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-10",
+      "price_toman": 235975.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-12",
+      "price_toman": 233900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-13",
+      "price_toman": 228600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-14",
+      "price_toman": 231300.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-15",
+      "price_toman": 230395.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-16",
+      "price_toman": 230500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-17",
+      "price_toman": 227900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-19",
+      "price_toman": 230275.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-20",
+      "price_toman": 230600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-21",
+      "price_toman": 230800.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-22",
+      "price_toman": 233200.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-23",
+      "price_toman": 231705.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-24",
+      "price_toman": 234615.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-26",
+      "price_toman": 233300.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-27",
+      "price_toman": 235000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-28",
+      "price_toman": 244800.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-29",
+      "price_toman": 253700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-09-30",
+      "price_toman": 254700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-01",
+      "price_toman": 258465.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-03",
+      "price_toman": 267900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-04",
+      "price_toman": 268300.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-05",
+      "price_toman": 268700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-06",
+      "price_toman": 268820.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-07",
+      "price_toman": 263200.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-08",
+      "price_toman": 266200.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-10",
+      "price_toman": 265100.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-11",
+      "price_toman": 264305.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-12",
+      "price_toman": 262600.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-13",
+      "price_toman": 257710.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-14",
+      "price_toman": 263900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-15",
+      "price_toman": 267900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-17",
+      "price_toman": 263800.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-18",
+      "price_toman": 262800.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-19",
+      "price_toman": 263395.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-20",
+      "price_toman": 264800.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-21",
+      "price_toman": 269400.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-22",
+      "price_toman": 271905.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-24",
+      "price_toman": 268500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-25",
+      "price_toman": 269500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-26",
+      "price_toman": 271500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-27",
+      "price_toman": 269500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-28",
+      "price_toman": 269500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-29",
+      "price_toman": 271060.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-10-31",
+      "price_toman": 270510.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-01",
+      "price_toman": 271500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-02",
+      "price_toman": 271500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-03",
+      "price_toman": 272500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-04",
+      "price_toman": 268900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-05",
+      "price_toman": 266900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-07",
+      "price_toman": 266110.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-08",
+      "price_toman": 264900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-09",
+      "price_toman": 263900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-10",
+      "price_toman": 259900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-11",
+      "price_toman": 264070.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-12",
+      "price_toman": 266900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-14",
+      "price_toman": 269900.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-15",
+      "price_toman": 265805.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-16",
+      "price_toman": 268705.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-17",
+      "price_toman": 266710.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-18",
+      "price_toman": 266330.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-19",
+      "price_toman": 269970.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-21",
+      "price_toman": 268960.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-22",
+      "price_toman": 267375.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-23",
+      "price_toman": 270970.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-24",
+      "price_toman": 283890.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-25",
+      "price_toman": 292890.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-26",
+      "price_toman": 292890.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-28",
+      "price_toman": 298700.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-29",
+      "price_toman": 298970.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-11-30",
+      "price_toman": 295000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-12-01",
+      "price_toman": 295021.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-12-02",
+      "price_toman": 295000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-12-03",
+      "price_toman": 294050.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-12-05",
+      "price_toman": 294000.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-12-06",
+      "price_toman": 292500.0,
+      "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-12-07",
+      "price_toman": 289090.0,
+      "source_id": "iran_market_tgju_daily"
+    }
+  ],
+  "iran_fx_last_fetch_status": "ok",
+  "iran_fx_last_fetch_at_utc": "2026-12-07T14:53:36.674714+00:00"
 }

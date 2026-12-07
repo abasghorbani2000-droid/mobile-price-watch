@@ -954,42 +954,40 @@ def _send_telegram_chart(token, chat_id, model_name, chart, caption_lines):
         "📈 نمودار روند قیمت | واحد: میلیون تومان\n"
         "ℹ️ منابع جداگانه‌اند؛ روزهای بدون مشاهده به هم وصل نشده‌اند."
     )
-    details = "\n".join(caption_lines)
-    caption = "\n".join(caption_lines + ["", chart_note])
-    if len(caption) > 1024:
-        # Telegram photo captions are limited to 1024 characters. Preserve the
-        # complete model analysis in a normal message, then attach a short caption.
-        if len(details) > 3900:
-            chunks = []
-            current = []
-            current_length = 0
-            for line in caption_lines:
-                extra = len(line) + (1 if current else 0)
-                if current and current_length + extra > 3900:
-                    chunks.append("\n".join(current))
-                    current = []
-                    current_length = 0
-                current.append(line)
-                current_length += len(line) + (1 if len(current) > 1 else 0)
-            if current:
-                chunks.append("\n".join(current))
-        else:
-            chunks = [details]
-        for chunk in chunks:
-            if chunk:
-                _send_telegram_message(token, chat_id, chunk)
-        caption = chart_note
-    if len(caption) > 1024:
+    # Always send the chart first. Model details follow as text messages,
+    # so Telegram clients display the image before its corresponding analysis.
+    if len(chart_note) > 1024:
         raise RuntimeError(f"Telegram photo caption exceeds 1024 characters for {model_name}.")
     response = requests.post(
         f"https://api.telegram.org/bot{token}/sendPhoto",
-        data={"chat_id": chat_id, "caption": caption, "parse_mode": "HTML"},
+        data={"chat_id": chat_id, "caption": chart_note, "parse_mode": "HTML"},
         files={"photo": ("price-trend.png", chart, "image/png")},
         timeout=40,
     )
     response.raise_for_status()
     if not response.json().get("ok"):
         raise RuntimeError(f"Telegram did not confirm chart delivery for {model_name}.")
+
+    details = "\n".join(caption_lines)
+    if len(details) > 3900:
+        chunks = []
+        current = []
+        current_length = 0
+        for line in caption_lines:
+            extra = len(line) + (1 if current else 0)
+            if current and current_length + extra > 3900:
+                chunks.append("\n".join(current))
+                current = []
+                current_length = 0
+            current.append(line)
+            current_length += len(line) + (1 if len(current) > 1 else 0)
+        if current:
+            chunks.append("\n".join(current))
+    else:
+        chunks = [details]
+    for chunk in chunks:
+        if chunk:
+            _send_telegram_message(token, chat_id, chunk)
 
 
 def periodic_report_is_due(history, event_name, now):

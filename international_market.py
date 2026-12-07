@@ -174,17 +174,34 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
 def parse_nedostavka_monthly(text):
     """Parse exact Redmi Note 14S 8/256 monthly median prices in CHF."""
     rows = []
-    for line in str(text).splitlines():
-        match = re.search(r"\b([A-Z][a-z]{2})\s+(20\d{2})\s*\|\s*([\d.]+)\s*\|", line.strip())
-        if not match:
-            continue
-        month, year, median_chf = match.groups()
-        month_number = MONTHS.get(month.lower())
-        if month_number:
-            day = calendar.monthrange(int(year), month_number)[1]
-            rows.append({"date": date(int(year), month_number, day).isoformat(),
-                         "price_source": float(median_chf), "currency": "CHF"})
-    return rows
+    lines = [line.strip() for line in str(text).splitlines() if line.strip()]
+    index = 0
+    while index < len(lines):
+        match = re.fullmatch(r"([A-Z][a-z]{2})\s+(20\d{2})", lines[index])
+        if match:
+            month, year = match.groups()
+            month_number = MONTHS.get(month.lower())
+            values = []
+            for candidate in lines[index + 1:index + 4]:
+                number = re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", candidate.replace(",", ""))
+                if number:
+                    values.append(float(candidate.replace(",", "")))
+            if month_number and values:
+                day = calendar.monthrange(int(year), month_number)[1]
+                rows.append({"date": date(int(year), month_number, day).isoformat(),
+                             "price_source": values[0], "currency": "CHF"})
+        else:
+            pipe_match = re.search(r"\b([A-Z][a-z]{2})\s+(20\d{2})\s*\|\s*([\d.]+)\s*\|", lines[index])
+            if pipe_match:
+                month, year, median_chf = pipe_match.groups()
+                month_number = MONTHS.get(month.lower())
+                if month_number:
+                    day = calendar.monthrange(int(year), month_number)[1]
+                    rows.append({"date": date(int(year), month_number, day).isoformat(),
+                                 "price_source": float(median_chf), "currency": "CHF"})
+        index += 1
+    unique = {item["date"]: item for item in rows}
+    return sorted(unique.values(), key=lambda item: item["date"])
 
 
 def parse_hoteudeals_exact_offer(text):

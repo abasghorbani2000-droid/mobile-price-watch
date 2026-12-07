@@ -756,7 +756,7 @@ def _chart_date(value):
 
 
 def build_price_trend_chart(history, model_name, external_data=None):
-    """Render verified live prices and separately labelled external benchmark observations."""
+    """Render a premium dark dashboard while preserving exact source observations."""
     daily_prices = {}
     for row in history:
         if row.get("name") != model_name or row.get("status") != "ok":
@@ -794,39 +794,97 @@ def build_price_trend_chart(history, model_name, external_data=None):
     if not daily_prices and not benchmark_series and not supplemental:
         return None
 
-    fig, ax = plt.subplots(figsize=(10, 5), dpi=160)
+    # Premium dark dashboard styling; plotted values remain the original observations.
+    fig, ax = plt.subplots(figsize=(12, 7), dpi=180)
+    fig.patch.set_facecolor("#08111f")
+    ax.set_facecolor("#101d30")
+    fig.subplots_adjust(left=0.085, right=0.965, top=0.79, bottom=0.19)
+
+    all_prices = []
     if daily_prices:
         dates = sorted(daily_prices)
         prices_millions = [median(daily_prices[day]) / 1_000_000 for day in dates]
-        ax.plot(dates, prices_millions, color="#1769aa", linewidth=2.4,
-                marker="o", markersize=5, label="Verified live market median (8/256)")
+        all_prices.extend(prices_millions)
+        # Layered strokes create a subtle glow without changing the data line.
+        ax.plot(dates, prices_millions, color="#27d7ff", linewidth=8, alpha=0.09,
+                solid_capstyle="round", zorder=3)
+        ax.plot(dates, prices_millions, color="#35d8f2", linewidth=3.2,
+                marker="o", markersize=6.5, markerfacecolor="#08111f",
+                markeredgecolor="#8cf3ff", markeredgewidth=1.8,
+                solid_capstyle="round", label="LIVE MARKET · verified", zorder=5)
+        ax.scatter([dates[-1]], [prices_millions[-1]], s=150, color="#35d8f2",
+                   edgecolors="#d8fbff", linewidths=1.5, zorder=7)
+        ax.annotate(f"{prices_millions[-1]:,.1f}M",
+                    xy=(dates[-1], prices_millions[-1]), xytext=(12, 15),
+                    textcoords="offset points", color="#08111f", fontsize=10,
+                    fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.45", fc="#8cf3ff", ec="none"),
+                    zorder=8)
 
     for source, points in benchmark_series:
         dates, prices = zip(*points)
-        ax.plot(dates, prices, linewidth=1.8, marker="s", markersize=4,
-                linestyle="--", label=f"Historical benchmark: {source}")
+        all_prices.extend(prices)
+        ax.plot(dates, prices, color="#ffbd69", linewidth=2.2, marker="s",
+                markersize=5, linestyle=(0, (5, 3)), alpha=0.95,
+                label=f"HISTORICAL · {source}", zorder=4)
 
     for source, points in supplemental.items():
         dates, prices = zip(*sorted(points))
-        ax.scatter(dates, prices, marker="D", s=48,
-                   label=f"Separate snapshots: {source}", zorder=4)
+        all_prices.extend(prices)
+        ax.scatter(dates, prices, marker="D", s=72, color="#d58bff",
+                   edgecolors="#f3dcff", linewidths=1.1,
+                   label=f"SNAPSHOT · {source}", zorder=6)
 
-    ax.set_title(f"{model_name} | 8/256", fontsize=13, pad=14)
-    ax.set_xlabel("Date (YYYY-MM-DD)", fontsize=10)
-    ax.set_ylabel("Price (million Toman)", fontsize=10)
-    ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=3, maxticks=9))
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
-    ax.grid(True, linestyle="--", alpha=0.35)
-    ax.legend(fontsize=8, loc="best")
-    ax.margins(x=0.04, y=0.12)
-    fig.autofmt_xdate(rotation=30, ha="right")
-    fig.tight_layout()
+    # Header hierarchy and restrained accent details.
+    fig.text(0.085, 0.925, "PRICE WATCH  /  MARKET INTELLIGENCE",
+             color="#7f9bb9", fontsize=9, fontweight="bold")
+    fig.text(0.085, 0.865, model_name, color="#f4f8ff",
+             fontsize=21, fontweight="bold")
+    fig.text(0.085, 0.825, "8/256 GB     •     PRICE HISTORY",
+             color="#9bb1c9", fontsize=10, fontweight="medium")
+    fig.text(0.965, 0.91, "LIVE  •  VERIFIED",
+             color="#72f0d0", fontsize=9, fontweight="bold", ha="right",
+             bbox=dict(boxstyle="round,pad=0.55", fc="#123b3a", ec="#246b63", lw=0.8))
+    fig.add_artist(plt.Line2D([0.085, 0.965], [0.795, 0.795],
+                              transform=fig.transFigure, color="#29415b", linewidth=1.0))
+    fig.add_artist(plt.Line2D([0.085, 0.22], [0.795, 0.795],
+                              transform=fig.transFigure, color="#35d8f2", linewidth=2.8))
+
+    ax.set_ylabel("PRICE  ·  MILLION TOMAN", color="#9bb1c9",
+                  fontsize=9, fontweight="bold", labelpad=13)
+    ax.set_xlabel("OBSERVATION DATE", color="#9bb1c9",
+                  fontsize=9, fontweight="bold", labelpad=15)
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=3, maxticks=8))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b %y"))
+    ax.tick_params(axis="x", colors="#a9bdd2", labelsize=8, length=0, pad=10)
+    ax.tick_params(axis="y", colors="#a9bdd2", labelsize=9, length=0, pad=9)
+    ax.grid(True, axis="y", color="#30445d", linestyle=(0, (3, 5)), linewidth=0.8, alpha=0.75)
+    ax.grid(True, axis="x", color="#25384e", linestyle=":", linewidth=0.6, alpha=0.45)
+    for spine in ax.spines.values():
+        spine.set_color("#30445d")
+        spine.set_linewidth(0.8)
+    ax.margins(x=0.055, y=0.22)
+
+    legend = ax.legend(loc="upper left", bbox_to_anchor=(0.0, 1.16),
+                       ncol=2, frameon=True, fontsize=8,
+                       facecolor="#17283d", edgecolor="#30445d",
+                       framealpha=1.0, labelcolor="#d9e7f5",
+                       handlelength=2.8, columnspacing=1.6)
+    for text_item in legend.get_texts():
+        text_item.set_fontweight("medium")
+
+    fig.text(0.085, 0.075,
+             "SOURCE-AWARE SERIES  •  MISSING DAYS LEFT EMPTY  •  NO INTERPOLATION",
+             color="#7189a4", fontsize=8, fontweight="bold")
+    fig.text(0.965, 0.075, "MARKET TRACKER",
+             color="#35d8f2", fontsize=8, fontweight="bold", ha="right")
+
     output = BytesIO()
-    fig.savefig(output, format="png", bbox_inches="tight")
+    fig.savefig(output, format="png", facecolor=fig.get_facecolor(),
+                bbox_inches="tight", pad_inches=0.22)
     plt.close(fig)
     output.seek(0)
     return output
-
 
 def _send_telegram_message(token, chat_id, message):
     response = requests.post(

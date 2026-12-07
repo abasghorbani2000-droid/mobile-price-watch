@@ -62,7 +62,7 @@ class TelegramReportTests(unittest.TestCase):
             })
         divergent = {
             "name": "Xiaomi Redmi Note 14S",
-            "observed_at_utc": (start + timedelta(days=2, hours=12)).isoformat(),
+            "observed_at_utc": (start + timedelta(days=7)).isoformat(),
             "market_median": 80_000_000,
             "consensus_median": None,
             "status": "ok",
@@ -72,7 +72,7 @@ class TelegramReportTests(unittest.TestCase):
         rows.append(divergent)
 
         self.assertIsNone(valid_price(divergent))
-        baseline, days = daily_baseline(rows, start + timedelta(days=7))
+        baseline, days = daily_baseline(rows, start + timedelta(days=8))
         self.assertEqual(baseline, 100_000_000)
         self.assertEqual(days, 6)
         message = build_message(rows)

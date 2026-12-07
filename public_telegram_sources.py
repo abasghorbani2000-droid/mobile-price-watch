@@ -152,25 +152,21 @@ def fetch_public_telegram_quotes(watchlist, now=None):
 
 
 def recent_public_telegram_context(history, watchlist, now=None, max_age_minutes=20):
+    """Reuse the newest complete snapshot while it is still recent."""
     now = now or datetime.now(timezone.utc)
-    by_model = {}
-    for phone in watchlist:
-        for row in reversed(history):
-            if row.get("name") != phone["name"]:
-                continue
-            context = row.get("public_telegram_context")
-            if not isinstance(context, dict) or context.get("status") != "ok":
-                continue
-            try:
-                fetched = datetime.fromisoformat(context["fetched_at_utc"].replace("Z", "+00:00"))
-                if fetched.tzinfo is None:
-                    fetched = fetched.replace(tzinfo=timezone.utc)
-                age = (now - fetched.astimezone(timezone.utc)).total_seconds()
-            except (KeyError, TypeError, ValueError):
-                break
-            if -300 <= age <= max_age_minutes * 60:
-                by_model = context
-            break
-        if not by_model:
-            return None
-    return {**by_model, "cache_reused": True}
+    for row in reversed(history):
+        context = row.get("public_telegram_context")
+        if not isinstance(context, dict) or context.get("status") != "ok":
+            continue
+        try:
+            fetched = datetime.fromisoformat(context["fetched_at_utc"].replace("Z", "+00:00"))
+            if fetched.tzinfo is None:
+                fetched = fetched.replace(tzinfo=timezone.utc)
+            age = (now - fetched.astimezone(timezone.utc)).total_seconds()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if -300 <= age <= max_age_minutes * 60:
+            quotes = context.get("quotes_by_model", {})
+            if all(phone["name"] in quotes for phone in watchlist):
+                return {**context, "cache_reused": True}
+    return None

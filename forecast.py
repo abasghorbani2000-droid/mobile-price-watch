@@ -21,7 +21,7 @@ def build_daily_series(records):
         if item.get("status", "ok") != "ok":
             continue
         audit_status = (item.get("quality_audit") or {}).get("status")
-        if audit_status == "rejected":
+        if audit_status not in {"passed", "warning"}:
             continue
         # Legacy records predate listing-age validation and cannot be assumed current.
         freshness = item.get("listing_freshness")

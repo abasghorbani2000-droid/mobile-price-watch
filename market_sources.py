@@ -208,6 +208,193 @@ def fetch_emalls_listings(query, model_terms, excluded_model_terms=None):
                 "listings": [], "url": None, "search_titles": [], "error": str(exc)[:250]}
 
 
+
+
+TOROB_API = "https://api.torob.com"
+TOROB_HEADERS = {
+    **HEADERS,
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Referer": "https://torob.com/",
+    "Origin": "https://torob.com",
+    "source": "next_desktop",
+}
+
+
+def _torob_capacity_is_exact(product):
+    """Require explicit RAM=8 and storage=256 evidence from Torob product details."""
+    if not isinstance(product, dict):
+        return False
+    title = _digits(" ".join(str(product.get(k) or "") for k in ("name1", "name2", "name", "title"))).lower()
+    title = title.replace("گیگابایت", "gb").replace("gigabyte", "gb")
+    title_ok = bool(
+        re.search(r"(?<!\d)8\s*/\s*256(?!\d)", title)
+        or re.search(r"256\s*(?:gb)?\s*.{0,35}(?:ram|رم)\s*8", title)
+        or re.search(r"(?:ram|رم)\s*8\s*.{0,35}256\s*(?:gb)?", title)
+        or re.search(r"256\s*gb.{0,30}8\s*gb", title)
+    )
+    if title_ok:
+        return True
+
+    def walk(value, path=""):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                yield from walk(child, f"{path} {key}")
+        elif isinstance(value, (list, tuple)):
+            for child in value:
+                yield from walk(child, path)
+        else:
+            yield path.lower(), _digits(value).lower()
+
+    ram_ok = storage_ok = False
+    for key, value in walk({
+        "attributes": product.get("attributes"),
+        "structural_specs": product.get("structural_specs"),
+        "specifications": product.get("specifications"),
+    }):
+        if any(term in key for term in ("ram", "رم", "حافظه موقت")):
+            ram_ok = ram_ok or bool(re.search(r"(?<!\d)8(?!\d)", value))
+        if any(term in key for term in ("storage", "حافظه داخلی", "internal")) and not any(
+            term in key for term in ("ram", "رم")
+        ):
+            storage_ok = storage_ok or bool(re.search(r"(?<!\d)256(?!\d)", value))
+    return ram_ok and storage_ok
+
+
+def _torob_age_hours(value):
+    """Parse only explicit relative update ages; unknown timestamps remain unknown."""
+    raw = _digits(value).lower()
+    if not raw:
+        return None
+    match = re.search(r"(\d+(?:\.\d+)?)\s*(ساعت|دقیقه|روز|هفته|ماه|hour|hours|minute|minutes|day|days)", raw)
+    if not match:
+        if any(term in raw for term in ("لحظاتی پیش", "همین الان", "just now", "now")):
+            return 0.0
+        return None
+    amount = float(match.group(1))
+    unit = match.group(2)
+    if unit in ("دقیقه", "minute", "minutes"):
+        return amount / 60
+    if unit in ("روز", "day", "days"):
+        return amount * 24
+    if unit == "هفته":
+        return amount * 168
+    if unit == "ماه":
+        return amount * 720
+    return amount
+
+
+def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_hours=48):
+    """Search Torob independently, verify the exact 8/256 variant, then fetch all shop offers."""
+    from datetime import datetime, timedelta, timezone
+
+    empty = {"status": "unavailable", "product_id": None, "product_title": None,
+             "product_url": None, "listings": [], "search_titles": [], "error": None}
+    try:
+        session = requests.Session()
+        session.headers.update(TOROB_HEADERS)
+
+        def get_json(path, params):
+            response = session.get(TOROB_API + path, params=params, timeout=18)
+            response.raise_for_status()
+            if "json" not in response.headers.get("Content-Type", "").lower():
+                raise ValueError("Torob response was not JSON")
+            payload = response.json()
+            if not isinstance(payload, dict):
+                raise ValueError("Torob returned an unexpected response shape")
+            return payload
+
+        search = None
+        for query_key in ("q", "query"):
+            search = get_json("/v4/base-product/search/", {
+                "sort": "price", "page": 0, "size": 12, query_key: query,
+            })
+            if search.get("results"):
+                break
+        rows = search.get("results") or []
+        search_titles = [
+            _text(row.get("name1") or row.get("name2") or row.get("name") or "")
+            for row in rows[:12] if isinstance(row, dict)
+        ]
+
+        selected = None
+        for row in rows[:8]:
+            if not isinstance(row, dict):
+                continue
+            title = row.get("name1") or row.get("name2") or row.get("name") or ""
+            if not _model_title_matches(title, model_terms, excluded_model_terms):
+                continue
+            prk = row.get("random_key") or row.get("prk")
+            if not prk:
+                continue
+            candidate_details = get_json("/v4/base-product/details/", {"prk": prk})
+            detail_title = candidate_details.get("name1") or candidate_details.get("name2") or title
+            if not _model_title_matches(detail_title, model_terms, excluded_model_terms):
+                continue
+            if not _torob_capacity_is_exact(candidate_details):
+                continue
+            selected = (prk, detail_title)
+            break
+
+        if not selected:
+            return {**empty, "status": "no_exact_8_256_product", "search_titles": search_titles}
+
+        prk, title = selected
+        sellers = get_json("/v4/base-product/sellers/", {
+            "prk": prk, "list_type": "products_info",
+        })
+        now = datetime.now(timezone.utc)
+        offers = []
+        for row in sellers.get("results") or []:
+            if not isinstance(row, dict):
+                continue
+            price = _number(row.get("price"))
+            seller = _text(row.get("shop_name") or row.get("shop_name2") or "")
+            if not seller or not price or not MIN_PRICE <= price <= MAX_PRICE:
+                continue
+            if row.get("is_price_unreliable") is True or row.get("price_unreliable") is True:
+                continue
+            availability = row.get("availability")
+            if availability is False or str(availability).strip().lower() in {"0", "false", "ناموجود", "اتمام موجودی", "out of stock"}:
+                continue
+            update_label = row.get("last_price_change_date") or row.get("updated") or row.get("timeago")
+            age_hours = _torob_age_hours(update_label)
+            freshness = "unknown"
+            updated_at = None
+            if age_hours is not None and 0 <= age_hours <= max_age_hours:
+                freshness = "fresh"
+                updated_at = (now - timedelta(hours=age_hours)).isoformat()
+            elif age_hours is not None and age_hours > max_age_hours:
+                freshness = "stale"
+                updated_at = (now - timedelta(hours=age_hours)).isoformat()
+            offer_url = row.get("buy_url") or row.get("page_url") or row.get("url")
+            if not isinstance(offer_url, str) or not offer_url.startswith("https://"):
+                offer_url = f"https://torob.com/p/{prk}/"
+            offers.append({
+                "seller": seller, "price": price, "source": "torob",
+                "product_id": prk, "product_url": f"https://torob.com/p/{prk}/",
+                "seller_url": offer_url, "capacity": "8/256",
+                "freshness_status": freshness, "age_hours": age_hours,
+                "updated_at_utc": updated_at, "availability": availability,
+                "shop_score": row.get("shop_score"),
+                "warranty": row.get("name2") or (row.get("guarantee_info") or {}).get("status"),
+                "evidence": "Torob product details explicitly confirm RAM 8 / storage 256",
+            })
+        unique = {}
+        for offer in offers:
+            key = (offer["seller"].casefold(), offer["price"])
+            unique[key] = offer
+        offers = list(unique.values())
+        return {
+            "status": "ok" if offers else "no_seller_offers",
+            "product_id": prk, "product_title": title,
+            "product_url": f"https://torob.com/p/{prk}/",
+            "listings": offers, "search_titles": search_titles, "error": None,
+        }
+    except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+        return {**empty, "error": str(exc)[:250]}
+
+
 def fetch_usd_toman():
     """Fetch USD, 18K gold, AED and world-ounce context from TGJU."""
     errors = []

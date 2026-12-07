@@ -29,6 +29,24 @@ class ListingExtractionTests(unittest.TestCase):
         ])
 
 
+    def test_recent_technolife_results_are_reused_but_expire(self):
+        from datetime import timedelta
+        from watcher import get_recent_technolife_context
+        now = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
+        row = {
+            "name": "Test phone",
+            "observed_at_utc": (now - timedelta(minutes=10)).isoformat(),
+            "technolife": {"provider": "technolife_mcp_v1", "status": "ok",
+                           "listings": [{"seller": "A", "price": 80_000_000}]},
+        }
+        reused = get_recent_technolife_context([row], "Test phone", now)
+        self.assertTrue(reused["cache_reused"])
+        expired = get_recent_technolife_context(
+            [{**row, "observed_at_utc": (now - timedelta(minutes=16)).isoformat()}],
+            "Test phone", now,
+        )
+        self.assertIsNone(expired)
+
     def test_recent_digikala_results_are_reused_but_expire(self):
         from datetime import timedelta
         from watcher import get_recent_digikala_context

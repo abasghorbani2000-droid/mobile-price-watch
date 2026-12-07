@@ -46,6 +46,19 @@ class ListingExtractionTests(unittest.TestCase):
         )
         self.assertIsNone(expired)
 
+    def test_torob_model_matcher_understands_persian_brand_and_model_terms(self):
+        from market_sources import _model_title_matches
+        self.assertTrue(_model_title_matches(
+            "گوشی شیائومی ردمی نوت ۱۴ اس 4G حافظه 256 رم 8",
+            ["xiaomi", "redmi", "note", "14s", "4g"],
+            ["pro", "5g"],
+        ))
+        self.assertTrue(_model_title_matches(
+            "گوشی موبایل آنر مدل X7d ظرفیت 256 رم 8",
+            ["honor", "x7d"],
+            ["pro"],
+        ))
+
     def test_torob_capacity_requires_exact_ram_and_storage(self):
         from market_sources import _torob_capacity_is_exact
         self.assertTrue(_torob_capacity_is_exact({

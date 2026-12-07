@@ -362,11 +362,11 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
     else:
         raise RuntimeError(f"No verified live or historical price for {name}; report withheld.")
     return [
-        escape(str(name)),
-        price_line,
+        f"📱 <b>{escape(str(name))}</b>  |  <b>نسخه 8/256</b>",
+        f"<b>{price_line}</b>",
         source_line,
-        f"{outlook['symbol']} جهت احتمالی: {escape(str(outlook['label']))}  |  اطمینان: {escape(str(outlook['confidence']))}",
-        f"{buy_text}",
+        f"{outlook['symbol']} <b>جهت احتمالی: {escape(str(outlook['label']))}</b>  |  اطمینان: <b>{escape(str(outlook['confidence']))}</b>",
+        f"<b>{buy_text}</b>",
     ]
 
 def _news_pressure_text(signal):
@@ -840,11 +840,17 @@ def _send_telegram_message(token, chat_id, message):
         raise RuntimeError("Telegram did not confirm message delivery.")
 
 
-def _send_telegram_chart(token, chat_id, model_name, chart):
+def _send_telegram_chart(token, chat_id, model_name, chart, caption_lines):
+    caption = "\n".join(caption_lines + [
+        "",
+        "📈 <b>نمودار روند قیمت</b> | واحد: میلیون تومان",
+        "ℹ️ منابع و سری‌های تاریخی در نمودار جدا شده‌اند؛ روزهای بدون مشاهده به هم وصل نشده‌اند.",
+    ])
+    if len(caption) > 1024:
+        raise RuntimeError(f"Telegram photo caption exceeds 1024 characters for {model_name}.")
     response = requests.post(
         f"https://api.telegram.org/bot{token}/sendPhoto",
-        data={"chat_id": chat_id,
-              "caption": f"نمودار تغییرات قیمت {model_name}؛ میانه روزانه، میلیون تومان"},
+        data={"chat_id": chat_id, "caption": caption, "parse_mode": "HTML"},
         files={"photo": ("price-trend.png", chart, "image/png")},
         timeout=40,
     )
@@ -951,25 +957,12 @@ def main():
         if not token or not chat_id:
             raise RuntimeError("Telegram alert/report requested, but Telegram secrets are unavailable.")
         if periodic_report_due:
-            # Send each model's text immediately followed by its own chart.
-            _send_telegram_message(token, chat_id, "\n".join(report_lines[:4]))
+            # Exactly four Telegram posts: one photo per model, with all model details in its caption.
             for model_name, model_lines in model_sections:
-                _send_telegram_message(token, chat_id, "\n".join(model_lines))
                 chart = build_price_trend_chart(history, model_name, external_history)
                 if chart is None:
-                    _send_telegram_message(
-                        token, chat_id,
-                        f"📉 نمودار {model_name}: هنوز سابقه قیمت معتبر برای رسم وجود ندارد."
-                    )
-                else:
-                    _send_telegram_chart(token, chat_id, model_name, chart)
-            footer = [
-                "ℹ️ نمودار بر پایه میانه روزانه قیمت‌های معتبر 8/256 رسم شده است؛ "
-                "روزهای فاقد قیمت معتبر در نمودار وارد نشده‌اند.",
-                "قیمت تاریخی جایگزین قیمت لحظه‌ای نیست و جهت‌ها برآورد احتمالی‌اند.",
-            ]
-            footer.extend(_format_deal_candidates(deals))
-            _send_telegram_message(token, chat_id, "\n".join(footer))
+                    raise RuntimeError(f"No chart data available for {model_name}; refusing to send a text-only post.")
+                _send_telegram_chart(token, chat_id, model_name, chart, model_lines)
         else:
             _send_telegram_message(token, chat_id, "\n".join(urgent_lines))
         sent_at = now.isoformat()

@@ -73,6 +73,17 @@ class PurchaseAdvisorTests(unittest.TestCase):
     def test_empty_hot_prices_section_is_omitted(self):
         self.assertEqual(_format_deal_candidates([]), [])
 
+    def test_deal_message_uses_compact_clickable_purchase_link(self):
+        lines = _format_deal_candidates([{
+            "name": "Honor X7d 4G", "price": 80_000_000,
+            "discount_pct": 8.5, "seller": "Shop & Store",
+            "source_url": "https://shop.example/buy?a=1&b=2",
+        }])
+        message = "\\n".join(lines)
+        self.assertIn('<a href="https://shop.example/buy?a=1&amp;b=2">لینک خرید</a>', message)
+        self.assertNotIn("https://shop.example/buy?a=1&b=2", message)
+        self.assertNotIn("Shop & Store", message)
+
     def test_extended_forecasts_require_exact_horizon_backtests(self):
         result = extended_forecasts(self.make_history(65))
         self.assertEqual(result["forecasts"]["7"]["status"], "ok")

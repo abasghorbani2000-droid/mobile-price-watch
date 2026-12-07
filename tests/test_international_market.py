@@ -5,6 +5,7 @@ from international_market import (
     build_iran_usd_series,
     build_iran_benchmark_usd_series,
     correlate_international_prices,
+    compare_iran_global_price_levels,
     jalali_to_gregorian,
     parse_brandat_exact_offer,
     parse_rakhys_history,
@@ -45,6 +46,48 @@ class InternationalMarketCorrelationTests(unittest.TestCase):
         self.assertEqual(result["status"], "insufficient_history")
         self.assertIsNone(result["correlation"])
         self.assertFalse(result["validated_for_decision"])
+
+    def test_relative_price_level_tracks_local_vs_global_divergence(self):
+        start = date(2026, 1, 1)
+        iran = []
+        global_prices = []
+        for index in range(6):
+            day = start + timedelta(days=index * 7)
+            global_price = 200 + index * 10
+            local_price = 400 + index * 10
+            if index >= 3:
+                local_price += 60
+            iran.append({"date": day.isoformat(), "price_usd": local_price})
+            global_prices.append({"date": day.isoformat(), "price_usd": global_price})
+        result = compare_iran_global_price_levels(
+            iran, global_prices, as_of=start + timedelta(days=35)
+        )
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["paired_points"], 6)
+        self.assertGreater(result["relative_ratio_change_pct"], 0)
+        self.assertFalse(result["decision_eligible"])
+
+    def test_relative_price_level_requires_matched_points_and_rejects_stale(self):
+        iran = [{"date": "2026-01-01", "price_usd": 100}]
+        global_prices = [{"date": "2026-01-01", "price_usd": 200}]
+        result = compare_iran_global_price_levels(iran, global_prices)
+        self.assertEqual(result["status"], "insufficient_history")
+        self.assertEqual(result["paired_points"], 0)
+        self.assertFalse(result["decision_eligible"])
+
+    def test_relative_price_level_marks_old_series_historical_only(self):
+        start = date(2026, 1, 1)
+        iran = []
+        global_prices = []
+        for index in range(5):
+            day = start + timedelta(days=index * 7)
+            iran.append({"date": day.isoformat(), "price_usd": 100 + index})
+            global_prices.append({"date": day.isoformat(), "price_usd": 200 + index})
+        result = compare_iran_global_price_levels(
+            iran, global_prices, as_of=date(2026, 3, 1)
+        )
+        self.assertEqual(result["status"], "stale_history")
+        self.assertFalse(result["decision_eligible"])
 
     def test_hoteudeals_requires_explicit_8_256_offer(self):
         text = """

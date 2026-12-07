@@ -15,7 +15,7 @@ from market_sources import fetch_emalls_listings, fetch_torob_listings, fetch_di
 from quality import audit_record
 from public_telegram_sources import fetch_public_telegram_quotes, recent_public_telegram_context
 from international_market import (build_iran_usd_series, build_iran_benchmark_usd_series,
-    collect_international_history, correlate_international_prices)
+    collect_international_history, correlate_international_prices, compare_iran_global_price_levels)
 
 ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
@@ -957,6 +957,33 @@ def main():
         international_corr["source_id"] = international_product.get("source_id") if international_product else None
         international_corr["source_url"] = international_product.get("source_url") if international_product else None
         record["international_price_correlation"] = international_corr
+        relative_price_level = compare_iran_global_price_levels(
+            iran_usd_series, international_series, as_of=now_utc.date()
+        )
+        relative_price_level["source_id"] = international_product.get("source_id") if international_product else None
+        relative_price_level["source_url"] = international_product.get("source_url") if international_product else None
+        record["iran_global_relative_price_level"] = relative_price_level
+        if relative_price_level.get("status") == "ok":
+            report.append(
+                f"مقایسه سطح قیمت ایران و جهان پس از تبدیل به دلار: "
+                f"نسبت قیمت ایران/جهان {relative_price_level['latest_relative_price_ratio']:.3f}؛ "
+                f"تغییر نسبت در بازه {relative_price_level['matched_date_range'][0]} تا "
+                f"{relative_price_level['matched_date_range'][1]} برابر "
+                f"{relative_price_level['relative_ratio_change_pct']:+.1f}٪؛ "
+                f"تغییر قیمت ایران {relative_price_level['iran_usd_change_pct']:+.1f}٪ "
+                f"در برابر تغییر جهانی {relative_price_level['global_usd_change_pct']:+.1f}٪. "
+                "این نسبت فقط شاخص فاصله نسبی است، نه برآورد تعرفه/هزینه واردات و نه سیگنال خرید."
+            )
+        elif relative_price_level.get("status") == "stale_history":
+            report.append(
+                "مقایسه سطح قیمت ایران و جهان: تاریخچه قابل تطبیق وجود دارد، اما حداقل یکی از منابع قدیمی است؛ "
+                "نتیجه فقط تاریخی است و برای وضعیت فعلی استفاده نمی‌شود."
+            )
+        else:
+            report.append(
+                f"مقایسه سطح قیمت ایران و جهان هنوز نمونه هم‌تاریخ کافی ندارد "
+                f"({relative_price_level.get('paired_points', 0)} جفت داده از حداقل ۳ مورد لازم)."
+            )
         iran_benchmark_series = build_iran_benchmark_usd_series(
             external_product_history, iran_fx_history, phone["name"]
         )

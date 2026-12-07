@@ -688,12 +688,18 @@ def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
              "product_url": None, "listings": [], "search_titles": [], "error": None}
     try:
         _digikala_mcp_initialize()
-        search_titles, seen_titles = [], set()
+        search_titles, seen_titles, search_errors = [], set(), []
         for search_query in _digikala_query_variants(query, model_terms):
-            search_doc = _digikala_mcp_tool("search_digikala", {
-                "query": search_query, "sort": "cheapest", "limit": 30,
-                "only_marketable": True,
-            })
+            try:
+                search_doc = _digikala_mcp_tool("search_digikala", {
+                    "query": search_query, "sort": "cheapest", "limit": 30,
+                    "only_marketable": True,
+                })
+            except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+                # One blocked/localized query must not prevent trying the alternate
+                # spelling of the same model.
+                search_errors.append(f"{search_query}: {str(exc)[:120]}")
+                continue
             items = search_doc.get("items") or []
             candidates = []
             for card in items:
@@ -743,7 +749,12 @@ def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
                         "listings": offers, "search_titles": search_titles,
                         "error": None,
                     }
-        return {**empty, "status": "no_exact_8_256_product", "search_titles": search_titles}
+        return {
+            **empty,
+            "status": "no_exact_8_256_product" if search_titles else "source_unavailable" if search_errors else "no_exact_8_256_product",
+            "search_titles": search_titles,
+            "error": "; ".join(search_errors)[:250] or None,
+        }
     except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
         return {**empty, "error": str(exc)[:250]}
 

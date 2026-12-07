@@ -46,6 +46,36 @@ class ListingExtractionTests(unittest.TestCase):
         )
         self.assertIsNone(expired)
 
+    def test_digikala_product_parser_requires_exact_variant_and_converts_rial(self):
+        from market_sources import _digikala_product_offers
+        from datetime import datetime, timezone
+        now = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
+        product = {
+            "id": 123456,
+            "status": "marketable",
+            "title_fa": "گوشی شیائومی Redmi Note 14S",
+            "url": {"uri": "/product/dkp-123456/"},
+            "specifications": [
+                {"attributes": [
+                    {"title": "حافظه داخلی", "values": ["256 گیگابایت"]},
+                    {"title": "RAM", "values": ["8 گیگابایت"]},
+                ]}
+            ],
+            "variants": [{
+                "status": "marketable",
+                "price": {"selling_price": 879000000},
+                "seller": {"title_fa": "فروشگاه آزمایشی"},
+                "warranty": {"title_fa": "18 ماهه"},
+            }],
+        }
+        offers = _digikala_product_offers(product, now)
+        self.assertEqual(len(offers), 1)
+        self.assertEqual(offers[0]["price"], 87_900_000)
+        self.assertEqual(offers[0]["seller"], "فروشگاه آزمایشی")
+        self.assertEqual(offers[0]["freshness_status"], "fresh")
+        product["specifications"][0]["attributes"][0]["values"] = ["128 گیگابایت"]
+        self.assertEqual(_digikala_product_offers(product, now), [])
+
     def test_torob_model_matcher_understands_persian_brand_and_model_terms(self):
         from market_sources import _model_title_matches
         self.assertTrue(_model_title_matches(

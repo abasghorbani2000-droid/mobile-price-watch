@@ -486,7 +486,7 @@ def collect_international_history(path, now=None):
         if fetch_age_hours is not None and fetch_age_hours < retry_hours:
             by_name[name] = existing
             continue
-        if not source_changed and last_date and (today - last_date).days < (30 if config["kind"] in ("monthly_chf", "magicprices_weekly_eur") else 1):
+        if not source_changed and last_date and (today - last_date).days < (30 if config["kind"] == "monthly_chf" else 1):
             by_name[name] = existing
             continue
 

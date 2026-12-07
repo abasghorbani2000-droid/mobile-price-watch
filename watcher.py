@@ -945,7 +945,8 @@ def main():
         international_series = international_product.get("series", []) if international_product else []
         iran_usd_series = build_iran_usd_series(model_history + [record])
         international_corr = correlate_international_prices(
-            iran_usd_series, international_series, max_lag_days=14, min_samples=6
+            iran_usd_series, international_series, max_lag_days=14, min_samples=6,
+            as_of=now_utc.date(),
         )
         international_corr["source_id"] = international_product.get("source_id") if international_product else None
         international_corr["source_url"] = international_product.get("source_url") if international_product else None

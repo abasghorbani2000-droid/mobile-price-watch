@@ -21,6 +21,7 @@ class TelegramReportTests(unittest.TestCase):
             "name": "Xiaomi Redmi Note 14S",
             "observed_at_utc": (start + timedelta(days=6)).isoformat(),
             "market_median": 95_000_000,
+            "source_comparison": {"status": "mobile_ir_only"},
             "status": "ok",
             "listing_freshness": {"fresh": 4},
         })
@@ -38,6 +39,7 @@ class TelegramReportTests(unittest.TestCase):
             "name": "Honor X7d 4G",
             "observed_at_utc": "2026-12-01T10:00:00+00:00",
             "market_median": 80_000_000,
+            "source_comparison": {"status": "mobile_ir_only"},
             "status": "ok",
             "listing_freshness": {"fresh": 3},
         }]

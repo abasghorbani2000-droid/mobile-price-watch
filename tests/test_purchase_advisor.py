@@ -44,6 +44,36 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertIn("Shop B", joined)
         self.assertIn("موجودی و نو بودن کالا", joined)
 
+    def test_report_explains_multi_source_consensus_and_seller_counts(self):
+        from purchase_advisor import _format_model_block
+        lines = _format_model_block(
+            "Test phone", 86_000_000, None,
+            {"symbol": "⚪", "label": "نامشخص", "confidence": "پایین"},
+            {"decision": "wait"}, ["https://mobile.ir/product"],
+            None,
+            {"status": "agree", "sources": {"mobile.ir": 86_700_000, "technolife": 85_300_000}},
+            {"mobile.ir": {"unique_sellers": 3}, "technolife": {"unique_sellers": 4}},
+        )
+        joined = "\n".join(lines)
+        self.assertIn("قیمت مرجع توافقی منابع مستقل", joined)
+        self.assertIn("Mobile.ir: 3 فروشنده", joined)
+        self.assertIn("تکنولایف: 4 فروشنده", joined)
+
+    def test_report_flags_divergent_market_sources(self):
+        from purchase_advisor import _format_model_block
+        lines = _format_model_block(
+            "Test phone", None, {"price": 80_000_000, "source": "History", "date": "2026-12-01", "url": "https://example.com"},
+            {"symbol": "⚪", "label": "نامشخص", "confidence": "پایین"},
+            {"decision": "wait"}, ["https://mobile.ir/product"], None,
+            {"status": "divergence", "difference_pct": 12.5, "sources": {"mobile.ir": 90_000_000, "technolife": 80_000_000}},
+            {},
+        )
+        joined = "\n".join(lines)
+        self.assertIn("منابع مستقل با هم اختلاف دارند", joined)
+        self.assertIn("۱۲٫۵٪", joined)
+
+
+
     def test_report_keeps_historical_marketplace_link_when_live_price_exists(self):
         from purchase_advisor import _format_model_block
         uciran_url = "https://uciran.ir/en/devices/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-redmi-note-17-4g-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA/"

@@ -17,10 +17,10 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MobilePriceWatch/1.0)", "Acce
 FRANKFURTER = "https://api.frankfurter.dev/v1"
 SOURCES = {
     "Xiaomi Redmi Note 14S 8/256": {
-        "source_id": "nedostavka_monthly",
-        "url": "https://prices.nedostavka.net/en/product/6932554429034",
-        "kind": "monthly_chf",
-        "currency": "CHF",
+        "source_id": "magicprices_fr_exact_8_256",
+        "url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu",
+        "kind": "magicprices_weekly_eur",
+        "currency": "EUR",
     },
     "Xiaomi Redmi Note 15 4G 8/256": {
         "source_id": "hoteudeals_eu",
@@ -42,6 +42,12 @@ SOURCES = {
     },
 }
 MONTHS = {name.lower(): number for number, name in enumerate(calendar.month_abbr) if name}
+FRENCH_MONTHS = {
+    "janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4,
+    "mai": 5, "juin": 6, "juillet": 7, "août": 8, "aout": 8,
+    "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12,
+    "decembre": 12,
+}
 
 
 def _parse_day(value):
@@ -117,15 +123,14 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         reference_day = as_of if isinstance(as_of, date) else _parse_day(as_of)
         if reference_day:
             intervals_for_freshness = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
-            monthly_for_freshness = bool(
-                intervals_for_freshness
-                and sorted(intervals_for_freshness)[len(intervals_for_freshness) // 2] >= 20
-            )
-            global_max_age = 60 if monthly_for_freshness else 10
+            median_interval = sorted(intervals_for_freshness)[len(intervals_for_freshness) // 2] if intervals_for_freshness else 0
+            monthly_for_freshness = median_interval >= 20
+            weekly_for_freshness = 5 <= median_interval < 20
+            global_max_age = 60 if monthly_for_freshness else (14 if weekly_for_freshness else 10)
             if (reference_day - global_points[-1][0]).days > global_max_age:
                 return {"status": "stale_international_history", "samples": 0,
                         "best_lag_days": None, "correlation": None, "validated_for_decision": False}
-            iran_max_age = 14 if monthly_for_freshness else 3
+            iran_max_age = 14 if (monthly_for_freshness or weekly_for_freshness) else 3
             if (reference_day - max(iran)).days > iran_max_age:
                 return {"status": "stale_iran_history", "samples": 0,
                         "best_lag_days": None, "correlation": None, "validated_for_decision": False}
@@ -133,9 +138,11 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         return {"status": "insufficient_history", "samples": 0, "best_lag_days": None,
                 "correlation": None, "validated_for_decision": False}
     intervals = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
-    monthly = bool(intervals and sorted(intervals)[len(intervals) // 2] >= 20)
-    tolerance = 15 if monthly else 1
-    lag_values = [0, 30, 60] if monthly else list(range(max_lag_days + 1))
+    median_interval = sorted(intervals)[len(intervals) // 2] if intervals else 0
+    monthly = median_interval >= 20
+    weekly = 5 <= median_interval < 20
+    tolerance = 15 if monthly else (4 if weekly else 1)
+    lag_values = [0, 30, 60] if monthly else ([0, 7, 14] if weekly else list(range(max_lag_days + 1)))
     candidates = []
     for lag in lag_values:
         pairs = []
@@ -173,7 +180,7 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         best["correlation"] >= 0.5 and holdout is not None and holdout >= 0.4
         and best["pass_through_beta"] is not None and best["pass_through_beta"] > 0
     )
-    recent = global_points[-2:] if monthly else global_points[-min(7, len(global_points)):]
+    recent = global_points[-2:] if monthly else global_points[-min(4 if weekly else 7, len(global_points)):]
     trend = ((recent[-1][1] / recent[0][1] - 1) * 100) if len(recent) >= 2 else None
     return {
         "status": "ok", "best_lag_days": best["lag_days"],
@@ -185,6 +192,30 @@ def correlate_international_prices(iran_series, international_series, max_lag_da
         "lags_tested": candidates, "monthly_source": monthly,
         "note": "Correlation is not causation. Decision use requires positive chronological holdout validation.",
     }
+
+
+def parse_magicprices_monthly(text):
+    """Parse dated EUR observations from the exact MagicPrices 4G 8/256 page."""
+    value = str(text or "").lower()
+    if not all(token in value for token in ("redmi note 14s", "8 go", "256 go", "4g")):
+        return []
+    pattern = re.compile(
+        r"(\d{1,2})\s+(janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|"
+        r"septembre|octobre|novembre|décembre|decembre)\s+(20\d{2})\s+([\d.,]+)\s*€",
+        re.I,
+    )
+    rows = []
+    for day_text, month_text, year_text, price_text in pattern.findall(value):
+        try:
+            month = FRENCH_MONTHS[month_text.lower()]
+            day = date(int(year_text), month, int(day_text))
+            price = float(price_text.replace(",", "."))
+        except (KeyError, ValueError):
+            continue
+        if 50 <= price <= 1500:
+            rows.append({"date": day.isoformat(), "price_source": price, "currency": "EUR"})
+    unique = {row["date"]: row for row in rows}
+    return [unique[key] for key in sorted(unique)]
 
 
 def parse_nedostavka_monthly(text):
@@ -485,6 +516,29 @@ def collect_international_history(path, now=None):
                             new_points.append({
                                 "date": point["date"], "price_usd": round(point["price_source"] * rate, 4),
                                 "source_price": point["price_source"], "source_currency": "CHF",
+                                "data_status": "source_table",
+                            })
+                existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"
+            elif config["kind"] == "magicprices_weekly_eur":
+                monthly = parse_magicprices_monthly(text) if text else []
+                if monthly:
+                    rates = _fx_rates("EUR", min(p["date"] for p in monthly), max(p["date"] for p in monthly))
+                    for point in monthly:
+                        rate = rates.get(point["date"], {}).get("USD")
+                        if not rate:
+                            candidates = [
+                                (abs((date.fromisoformat(rate_day) - date.fromisoformat(point["date"])).days),
+                                 rate_day, values.get("USD"))
+                                for rate_day, values in rates.items()
+                                if values.get("USD") and date.fromisoformat(rate_day) <= date.fromisoformat(point["date"])
+                                and (date.fromisoformat(point["date"]) - date.fromisoformat(rate_day)).days <= 4
+                            ]
+                            if candidates:
+                                rate = min(candidates)[2]
+                        if rate:
+                            new_points.append({
+                                "date": point["date"], "price_usd": round(point["price_source"] * rate, 4),
+                                "source_price": point["price_source"], "source_currency": "EUR",
                                 "data_status": "source_table",
                             })
                 existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"

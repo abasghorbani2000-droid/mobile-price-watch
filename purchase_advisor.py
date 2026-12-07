@@ -344,14 +344,14 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         formatted_price = f"{price:,.0f}".replace(",", "٬")
         price_line = f"💰 قیمت فعلی بازار: {_fa_digits(formatted_price)} تومان"
         urls = [url for url in (live_source_urls or []) if isinstance(url, str) and url.startswith(("https://", "http://"))]
-        links = "  |  ".join(_telegram_link(url, "منبع قیمت") for url in urls)
+        links = "  |  ".join(_telegram_link(url, "لینک منبع قیمت") for url in urls)
         source_line = "🔗 " + (links if links else "لینک مستقیم در داده این نمونه موجود نیست")
     elif price_reference:
         formatted_price = f"{price_reference['price']:,.0f}".replace(",", "٬")
         price_line = f"💰 آخرین قیمت ثبت‌شده: {_fa_digits(formatted_price)} تومان"
         source_line = (
             f"📚 منبع: {escape(str(price_reference['source']))}  |  "
-            f"{_telegram_link(price_reference.get('url'), 'منبع قیمت')}  |  "
+            f"{_telegram_link(price_reference.get('url'), 'لینک منبع قیمت')}  |  "
             f"تاریخ ثبت: {_fa_digits(price_reference['date'])}؛ این قیمت تاریخی است، نه نرخ لحظه‌ای"
         )
     else:

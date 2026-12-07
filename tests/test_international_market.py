@@ -75,6 +75,20 @@ class InternationalMarketCorrelationTests(unittest.TestCase):
         self.assertEqual(result["paired_points"], 0)
         self.assertFalse(result["decision_eligible"])
 
+    def test_relative_price_level_marks_old_series_historical_only(self):
+        start = date(2026, 1, 1)
+        iran = []
+        global_prices = []
+        for index in range(5):
+            day = start + timedelta(days=index * 7)
+            iran.append({"date": day.isoformat(), "price_usd": 100 + index})
+            global_prices.append({"date": day.isoformat(), "price_usd": 200 + index})
+        result = compare_iran_global_price_levels(
+            iran, global_prices, as_of=date(2026, 3, 1)
+        )
+        self.assertEqual(result["status"], "stale_history")
+        self.assertFalse(result["decision_eligible"])
+
     def test_hoteudeals_requires_explicit_8_256_offer(self):
         text = """
         REDMI Note 15 Fialová 8 GB + 256 GB

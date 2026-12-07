@@ -20,6 +20,7 @@ class ForecastTests(unittest.TestCase):
                 "aed_toman": 80_000 + i * 80,
                 "gold_ounce_usd": 4_000 + i * 4,
                 "status": "ok",
+                "quality_audit": {"status": "passed"},
                 "unique_sellers": 4,
                 "listing_freshness": {"fresh": 4, "stale": 0, "unknown": 0},
             })

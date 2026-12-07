@@ -375,12 +375,18 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         offer_price = _fa_digits(f"{best_offer['price']:,.0f}".replace(",", "٬"))
         seller = escape(str(best_offer.get("seller") or "فروشنده"))
         age = best_offer.get("age_hours")
-        age_text = f"؛ به‌روزرسانی آگهی حدود {_fa_digits(f'{age:g}')} ساعت پیش" if isinstance(age, (int, float)) else ""
+        if best_offer.get("source") == "digikala":
+            age_text = "؛ قیمت مستقیماً در همین نوبت از دیجی‌کالا خوانده شد"
+        else:
+            age_text = f"؛ به‌روزرسانی آگهی حدود {_fa_digits(f'{age:g}')} ساعت پیش" if isinstance(age, (int, float)) else ""
         offer_url = best_offer.get("seller_url") or best_offer.get("source_url")
         source_label = {"torob": "ترب", "digikala": "دیجی‌کالا", "mobile.ir": "Mobile.ir"}.get(best_offer.get("source"), "بازار")
+        trust_text = "؛ فروشنده رسمی" if best_offer.get("official") else "؛ فروشنده مورداعتماد" if best_offer.get("trusted") else ""
+        if best_offer.get("shop_score"):
+            trust_text += f"؛ رتبه {escape(str(best_offer['shop_score']))}"
         offer_lines.append(
-            f"🏷️ <b>کمترین پیشنهاد تازه: {offer_price} تومان</b> — {seller} ({source_label}){age_text} "
-            f"| {_telegram_link(offer_url, 'مشاهده فروشنده')}"
+            f"🏷️ <b>کمترین پیشنهاد تازه: {offer_price} تومان</b> — {seller} ({source_label}){age_text}{trust_text} "
+            f"| {_telegram_link(offer_url, 'مشاهده پیشنهاد')}"
         )
         other_offers = best_offer.get("other_offers") or []
         if other_offers:

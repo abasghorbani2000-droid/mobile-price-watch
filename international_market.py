@@ -9,6 +9,7 @@ import json
 import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from statistics import median
 
 import requests
 from bs4 import BeautifulSoup
@@ -89,7 +90,7 @@ def build_iran_usd_series(records):
         if not isinstance(price, (int, float)) or price <= 0 or not isinstance(fx, (int, float)) or fx <= 0:
             continue
         daily.setdefault(day, []).append(float(price) / float(fx))
-    return [{"date": day.isoformat(), "price_usd": sum(values) / len(values)}
+    return [{"date": day.isoformat(), "price_usd": median(values)}
             for day, values in sorted(daily.items())]
 
 

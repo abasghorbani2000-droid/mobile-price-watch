@@ -743,8 +743,12 @@ def _format_alert(name, advice):
 
 def periodic_report_is_due(history, event_name, now):
     """Send one routine digest per hour, independent of GitHub queue delays."""
-    if event_name not in {"schedule", "push"}:
+    if event_name not in {"schedule", "push", "workflow_dispatch"}:
         return False
+    # A user-triggered manual run explicitly requests a fresh report, so bypass
+    # the routine hourly cooldown for that one run.
+    if event_name == "workflow_dispatch":
+        return True
     last_sent = next(
         (row.get("periodic_report_sent_at_iran") for row in reversed(history)
          if row.get("periodic_report_sent_at_iran")),

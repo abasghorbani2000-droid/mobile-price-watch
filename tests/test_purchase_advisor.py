@@ -24,6 +24,24 @@ class PurchaseAdvisorTests(unittest.TestCase):
             })
         return rows
 
+    def test_report_formats_lowest_fresh_seller_offer_separately_from_market_median(self):
+        from purchase_advisor import _format_model_block
+        lines = _format_model_block(
+            "Test phone", 90_000_000, None,
+            {"symbol": "🟢⬇️", "label": "احتمال کاهش", "confidence": "متوسط"},
+            {"decision": "wait"},
+            ["https://www.mobile.ir/product"],
+            {"seller": "Shop B", "price": 81_000_000, "age_hours": 3,
+             "seller_url": "https://www.mobile.ir/shops/shop-b",
+             "source_url": "https://www.mobile.ir/product"},
+        )
+        joined = "\n".join(lines)
+        self.assertIn("میانه فروشندگان", joined)
+        self.assertIn("کمترین پیشنهاد تازه", joined)
+        self.assertIn("81٬000٬000", joined)
+        self.assertIn("Shop B", joined)
+        self.assertIn("موجودی و نو بودن کالا", joined)
+
     def test_directional_outlook_uses_recent_historical_and_news_context(self):
         from datetime import datetime
         from zoneinfo import ZoneInfo

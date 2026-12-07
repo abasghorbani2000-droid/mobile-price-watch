@@ -151,7 +151,7 @@ def _model_title_matches(title, model_terms, excluded_model_terms=None):
     normalized = _digits(title).lower().replace("_", " ").replace("-", " ")
     for source, target in (
         ("شیائومی", "xiaomi"), ("ردمی", "redmi"), ("نوت", "note"),
-        ("آنر", "honor"), ("پوکو", "poco"), ("گلوبال", "global"),
+        ("آنر", "honor"), ("انر", "honor"), ("پوکو", "poco"), ("گلوبال", "global"),
     ):
         normalized = normalized.replace(source, f" {target} ")
     normalized = re.sub(r"\b(14|15|17)\s+(?:اس|s)\b", r"\1s", normalized)

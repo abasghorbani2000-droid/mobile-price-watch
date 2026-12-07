@@ -308,6 +308,15 @@ def summarize_provider_prices(listings, min_sellers=MIN_SELLERS_FOR_MARKET_PRICE
                 or not MIN_PRICE <= price <= MAX_PRICE):
             continue
         age = item.get("age_hours")
+        updated_at = item.get("updated_at_utc")
+        if updated_at:
+            try:
+                updated = datetime.fromisoformat(str(updated_at).replace("Z", "+00:00"))
+                if updated.tzinfo is None:
+                    updated = updated.replace(tzinfo=timezone.utc)
+                age = (datetime.now(timezone.utc) - updated.astimezone(timezone.utc)).total_seconds() / 3600
+            except (TypeError, ValueError):
+                continue
         if not isinstance(age, (int, float)) or not 0 <= age <= MAX_LISTING_AGE_HOURS:
             continue
         if item.get("availability") is False:
@@ -333,6 +342,7 @@ def compare_provider_market_summaries(summaries, tolerance_pct=8.0):
         if isinstance(summary, dict) and isinstance(summary.get("market_median"), (int, float))
         and not isinstance(summary.get("market_median"), bool)
         and MIN_PRICE <= summary["market_median"] <= MAX_PRICE
+        and isinstance(summary.get("unique_sellers"), int)
         and summary.get("unique_sellers", 0) >= MIN_SELLERS_FOR_MARKET_PRICE
     }
     values = list(eligible.values())

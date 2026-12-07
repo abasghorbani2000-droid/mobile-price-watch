@@ -30,6 +30,19 @@ def audit_record(record, previous_records=None):
         warnings.append("undated_emalls_listings_excluded")
     if any(x.get("freshness_status") == "stale" for x in elist):
         warnings.append("stale_emalls_listings_excluded")
+    torob = record.get("torob") or {}
+    tlist = torob.get("listings") or []
+    if any(x.get("capacity") != "8/256" for x in tlist):
+        errors.append("torob_capacity_not_verified")
+    if any(not isinstance(x.get("price"), (int, float)) or isinstance(x.get("price"), bool)
+           or not MIN_PRICE <= x.get("price") <= MAX_PRICE for x in tlist):
+        errors.append("torob_listing_price_out_of_bounds")
+    if any(not x.get("seller") for x in tlist):
+        errors.append("torob_listing_missing_seller")
+    if any(x.get("freshness_status") == "unknown" for x in tlist):
+        warnings.append("undated_torob_listings_excluded_from_fresh_minimum")
+    if any(x.get("freshness_status") == "stale" for x in tlist):
+        warnings.append("stale_torob_listings_excluded_from_fresh_minimum")
     comparison = (record.get("source_comparison") or {}).get("status")
     if comparison == "divergence":
         if record.get("consensus_median") is not None or record.get("forecast_price") is not None: errors.append("divergent_sources_used_as_consensus")

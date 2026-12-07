@@ -551,7 +551,13 @@ def evaluate_purchase(records):
 
 
 def evaluate_external_benchmark_purchase(name, current_price, external_data, now=None):
-    """Use a recent exact-capacity external series when internal daily history is immature."""
+    """Use a fresh exact-capacity external series as a separate historical benchmark.
+
+    Keep the latest ten observations (up to 90 days of source history) rather than
+    requiring five observations inside an arbitrary 35-day window. This allows
+    genuine, sparse historical archives to inform the decision without pretending
+    that missing dates are daily observations or training the live forecast.
+    """
     now = now or datetime.now(IRAN_TZ)
     if not isinstance(current_price, (int, float)) or current_price <= 0:
         return {"decision": "insufficient_data", "benchmark_status": "no_live_price"}
@@ -564,7 +570,7 @@ def evaluate_external_benchmark_purchase(name, current_price, external_data, now
         day = _chart_date(date_text)
         if day and isinstance(price, (int, float)) and price > 0:
             age = (now.date() - day).days
-            if 0 <= age <= 35:
+            if 0 <= age <= 90:
                 dated.append((day, float(price)))
     dated.sort()
     if (len(dated) < 5 or (dated[-1][0] - dated[0][0]).days < 14
@@ -572,30 +578,39 @@ def evaluate_external_benchmark_purchase(name, current_price, external_data, now
         return {"decision": "insufficient_data", "benchmark_status": "stale_or_sparse",
             "benchmark_observations": len(dated),
             "benchmark_latest_date": dated[-1][0].isoformat() if dated else None}
-    prices = sorted(price for _, price in dated)
+
+    # Use the most recent ten source observations, preserving the archive's actual
+    # sampling cadence. No interpolation or synthetic daily values are introduced.
+    window = dated[-10:]
+    prices = sorted(price for _, price in window)
     historical_median = median(prices)
     lower_quartile = prices[int((len(prices) - 1) * 0.25)]
     discount = (historical_median - current_price) / historical_median * 100
-    split = max(2, len(dated) // 2)
-    first_half = median(price for _, price in dated[:split])
-    second_half = median(price for _, price in dated[split:])
+    split = max(2, len(window) // 2)
+    first_half = median(price for _, price in window[:split])
+    second_half = median(price for _, price in window[split:])
     trend_pct = (second_half - first_half) / first_half * 100 if first_half else 0
+
     below_quartile = current_price <= lower_quartile * 0.99
+    stable_or_rising = trend_pct >= -1.5
     discounted_and_rising = discount >= 3.0 and trend_pct >= 2.0
-    decision = "buy_now" if below_quartile or discounted_and_rising else "wait"
-    if below_quartile:
-        reason = (f"قیمت زنده {discount:.1f}٪ پایین‌تر از میانه سابقه و حداقل ۱٪ "
-                  "پایین‌تر از چارک اول آرشیو است.")
+    decision = "buy_now" if ((below_quartile and stable_or_rising) or discounted_and_rising) else "wait"
+    if below_quartile and stable_or_rising:
+        reason = (f"قیمت زنده {discount:.1f}٪ پایین‌تر از میانه ۱۰ مشاهده اخیر و حداقل ۱٪ "
+                  "پایین‌تر از چارک اول آرشیو است؛ روند آرشیو نزولی معنادار نیست.")
     elif discounted_and_rising:
         reason = (f"قیمت زنده {discount:.1f}٪ پایین‌تر از میانه سابقه است و "
                   f"روند نیمه اخیر آرشیو {trend_pct:+.1f}٪ افزایشی است؛ تعویق خرید ریسک دارد.")
+    elif trend_pct < -1.5:
+        reason = (f"با وجود فاصله {discount:+.1f}٪ قیمت زنده از میانه آرشیو، "
+                  f"روند نیمه اخیر آرشیو {trend_pct:+.1f}٪ کاهشی است؛ احتمال ادامه افت مانع توصیه خرید فوری می‌شود.")
     else:
-        reason = (f"قیمت زنده {discount:+.1f}٪ نسبت به میانه سابقه تک‌فروشگاهی فاصله دارد؛ "
-                  f"روند آن آرشیو {trend_pct:+.1f}٪ است و تخفیف کافی برای خرید فوری دیده نمی‌شود.")
+        reason = (f"قیمت زنده {discount:+.1f}٪ نسبت به میانه ۱۰ مشاهده اخیر فاصله دارد؛ "
+                  f"روند آرشیو {trend_pct:+.1f}٪ است و شرط تخفیف/روند برای خرید فوری کامل نیست.")
     return {"decision": decision, "benchmark_status": "usable",
         "benchmark_source": product.get("marketplace") or product.get("source_id"),
-        "benchmark_observations": len(dated), "benchmark_from_date": dated[0][0].isoformat(),
-        "benchmark_to_date": dated[-1][0].isoformat(), "benchmark_median": round(historical_median),
+        "benchmark_observations": len(window), "benchmark_from_date": window[0][0].isoformat(),
+        "benchmark_to_date": window[-1][0].isoformat(), "benchmark_median": round(historical_median),
         "benchmark_lower_quartile": round(lower_quartile), "benchmark_discount_pct": round(discount, 2),
         "benchmark_trend_pct": round(trend_pct, 2), "benchmark_only": True,
         "forecast_training": False, "reason": reason}

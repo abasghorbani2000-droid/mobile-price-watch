@@ -361,6 +361,15 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         )
     else:
         raise RuntimeError(f"No verified live or historical price for {name}; report withheld.")
+    historical_line = None
+    if isinstance(price, (int, float)) and price > 0 and price_reference:
+        historical_price = _fa_digits(f"{price_reference['price']:,.0f}".replace(",", "٬"))
+        historical_source = escape(str(price_reference.get("source") or "منبع تاریخی"))
+        historical_line = (
+            f"📚 سابقه مستقل {historical_source}: {historical_price} تومان "
+            f"({escape(str(price_reference['date']))})؛ "
+            f"{_telegram_link(price_reference.get('url'), 'مشاهده سابقه منبع')}"
+        )
     offer_lines = []
     if isinstance(best_offer, dict) and isinstance(best_offer.get("price"), (int, float)):
         offer_price = _fa_digits(f"{best_offer['price']:,.0f}".replace(",", "٬"))
@@ -377,6 +386,7 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         f"📱 <b>{escape(str(name))}</b>  |  <b>نسخه 8/256</b>",
         f"<b>{price_line}</b>",
         *offer_lines,
+        *([historical_line] if historical_line else []),
         source_line,
         f"{outlook['symbol']} <b>جهت احتمالی: {escape(str(outlook['label']))}</b>  |  اطمینان: <b>{escape(str(outlook['confidence']))}</b>",
         f"<b>{buy_text}</b>",

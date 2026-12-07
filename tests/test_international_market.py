@@ -10,6 +10,7 @@ from international_market import (
     parse_rakhys_history,
     parse_hoteudeals_exact_offer,
     parse_nedostavka_monthly,
+    SOURCES,
 )
 
 
@@ -56,6 +57,13 @@ class InternationalMarketCorrelationTests(unittest.TestCase):
         """
         self.assertEqual(parse_hoteudeals_exact_offer(text), 233.58)
         self.assertIsNone(parse_hoteudeals_exact_offer("Redmi Note 15 6 GB + 128 GB In stock €179.00"))
+
+    def test_blocked_international_source_has_no_fabricated_bootstrap_history(self):
+        self.assertNotIn("bootstrap_series", SOURCES["Xiaomi Redmi Note 14S 8/256"])
+        self.assertEqual(
+            parse_nedostavka_monthly("Access denied 403"),
+            [],
+        )
 
     def test_nedostavka_monthly_rows_are_parsed(self):
         text = """Oct 2026

@@ -379,8 +379,6 @@ class ProviderMarketSummaryTests(unittest.TestCase):
         self.assertIsNone(result["consensus_median"])
 
     def test_provider_median_counts_each_fresh_shop_once(self):
-
-    def test_provider_median_counts_each_fresh_shop_once(self):
         from watcher import summarize_provider_prices
         rows = [
             {"seller": "Shop A", "price": 80_000_000, "capacity": "8/256", "freshness_status": "fresh", "age_hours": 0},

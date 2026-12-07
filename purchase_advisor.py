@@ -343,11 +343,11 @@ def _telegram_link(url, label="لینک خرید"):
     return f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
 
 
-def _format_model_block(name, price, price_reference, outlook, advice, live_source_urls=None):
+def _format_model_block(name, price, price_reference, outlook, advice, live_source_urls=None, best_offer=None):
     buy_text = "🛒 خرید مناسب" if advice.get("decision") == "buy_now" else "⏳ فعلاً صبر"
     if isinstance(price, (int, float)) and price > 0:
         formatted_price = f"{price:,.0f}".replace(",", "٬")
-        price_line = f"💰 قیمت فعلی بازار: {_fa_digits(formatted_price)} تومان"
+        price_line = f"💰 قیمت مرجع بازار (میانه فروشندگان): {_fa_digits(formatted_price)} تومان"
         urls = [url for url in (live_source_urls or []) if isinstance(url, str) and url.startswith(("https://", "http://"))]
         links = "  |  ".join(_telegram_link(url, "لینک منبع قیمت") for url in urls)
         source_line = "🔗 " + (links if links else "لینک مستقیم در داده این نمونه موجود نیست")
@@ -361,9 +361,22 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         )
     else:
         raise RuntimeError(f"No verified live or historical price for {name}; report withheld.")
+    offer_lines = []
+    if isinstance(best_offer, dict) and isinstance(best_offer.get("price"), (int, float)):
+        offer_price = _fa_digits(f"{best_offer['price']:,.0f}".replace(",", "٬"))
+        seller = escape(str(best_offer.get("seller") or "فروشنده"))
+        age = best_offer.get("age_hours")
+        age_text = f"؛ به‌روزرسانی آگهی حدود {_fa_digits(f'{age:g}')} ساعت پیش" if isinstance(age, (int, float)) else ""
+        offer_url = best_offer.get("seller_url") or best_offer.get("source_url")
+        offer_lines.append(
+            f"🏷️ <b>کمترین پیشنهاد تازه: {offer_price} تومان</b> — {seller}{age_text} "
+            f"| {_telegram_link(offer_url, 'مشاهده فروشنده')}"
+        )
+        offer_lines.append("⚠️ این قیمت، آگهی تازه فروشنده است؛ موجودی و نو بودن کالا هنگام خرید باید تأیید شود.")
     return [
         f"📱 <b>{escape(str(name))}</b>  |  <b>نسخه 8/256</b>",
         f"<b>{price_line}</b>",
+        *offer_lines,
         source_line,
         f"{outlook['symbol']} <b>جهت احتمالی: {escape(str(outlook['label']))}</b>  |  اطمینان: <b>{escape(str(outlook['confidence']))}</b>",
         f"<b>{buy_text}</b>",
@@ -969,6 +982,27 @@ def main():
             and timedelta(0) <= now - _record_time(row) <= timedelta(hours=2)
         ]
         latest_live = max(valid_live_rows, key=_record_time) if valid_live_rows else None
+        offer_rows = [
+            row for row in rows
+            if isinstance(row.get("best_fresh_offer"), dict)
+            and _record_time(row) is not None
+            and timedelta(0) <= now - _record_time(row) <= timedelta(hours=2)
+            and (row.get("quality_audit") or {}).get("status") in {"passed", "warning"}
+        ]
+        latest_offer_row = max(offer_rows, key=_record_time) if offer_rows else None
+        best_offer = latest_offer_row.get("best_fresh_offer") if latest_offer_row else None
+        if best_offer:
+            try:
+                offer_updated = datetime.fromisoformat(str(best_offer.get("updated_at_utc")).replace("Z", "+00:00"))
+                if offer_updated.tzinfo is None:
+                    offer_updated = offer_updated.replace(tzinfo=timezone.utc)
+                offer_age_now = (now.astimezone(timezone.utc) - offer_updated.astimezone(timezone.utc)).total_seconds() / 3600
+                if offer_age_now < -0.1 or offer_age_now > 48:
+                    best_offer = None
+                else:
+                    best_offer = {**best_offer, "age_hours": round(max(0, offer_age_now), 1)}
+            except (TypeError, ValueError):
+                best_offer = None
         advice = evaluate_purchase(eligible) if eligible else {"decision": "insufficient_data"}
         historical = historical_context_for_model(name, external_history)
         outlook = directional_outlook_for_model(rows, historical, news_signal, now, advice)
@@ -986,7 +1020,7 @@ def main():
             else:
                 live_source_urls = [latest_live.get("url")]
         model_sections.append((name, _format_model_block(
-            name, live_price, external_price, outlook, advice, live_source_urls
+            name, live_price, external_price, outlook, advice, live_source_urls, best_offer
         )))
 
     report_lines.extend([

@@ -427,9 +427,9 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         seller = escape(str(best_offer.get("seller") or "فروشنده"))
         age = best_offer.get("age_hours")
         if best_offer.get("source") == "digikala":
-            age_text = "؛ قیمت مستقیماً در همین نوبت از دیجی‌کالا خوانده شد"
+            age_text = "؛ آخرین مشاهده ثبت‌شده از دیجی‌کالا"
         elif best_offer.get("source") == "technolife":
-            age_text = "؛ قیمت مستقیماً در همین نوبت از تکنولایف خوانده شد"
+            age_text = "؛ آخرین مشاهده ثبت‌شده از تکنولایف"
         else:
             age_text = f"؛ به‌روزرسانی آگهی حدود {_fa_digits(f'{age:g}')} ساعت پیش" if isinstance(age, (int, float)) else ""
         offer_url = best_offer.get("seller_url") or best_offer.get("source_url")
@@ -976,7 +976,7 @@ def build_price_trend_chart(history, model_name, external_data=None):
         dates = sorted(daily_prices)
         prices_millions = [median(daily_prices[day]) / 1_000_000 for day in dates]
         all_prices.extend(prices_millions)
-        # Split the live line at gaps longer than two calendar days; never imply daily observations.
+        # Split the local line whenever a calendar day is missing; never imply daily observations.
         segments = []
         segment = []
         for day, price in zip(dates, prices_millions):

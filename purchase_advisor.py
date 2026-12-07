@@ -196,6 +196,31 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
     evidence = []
     forecast = ((advice or {}).get("forecasts") or {}).get("forecasts", {}).get("7", {})
     current = (advice or {}).get("current_price")
+    international = next(
+        (row.get("international_price_correlation") for row in reversed(rows)
+         if isinstance(row.get("international_price_correlation"), dict)),
+        {},
+    )
+    international_note = None
+    if (international.get("validated_for_decision")
+            and isinstance(international.get("international_trend_pct"), (int, float))
+            and isinstance(international.get("pass_through_beta"), (int, float))
+            and international.get("pass_through_beta") > 0):
+        global_change = international["international_trend_pct"]
+        if global_change >= 2:
+            score += 1
+            evidence.append("international")
+            international_note = (
+                f"روند قیمت جهانی {global_change:+.1f}٪ است؛ رابطه با بازار ایران "
+                f"با تأخیر {international.get('best_lag_days')} روز و آزمون خارج از نمونه تأیید شده."
+            )
+        elif global_change <= -2:
+            score -= 1
+            evidence.append("international")
+            international_note = (
+                f"روند قیمت جهانی {global_change:+.1f}٪ کاهشی است؛ رابطه با بازار ایران "
+                f"با تأخیر {international.get('best_lag_days')} روز و آزمون خارج از نمونه تأیید شده."
+            )
     if (forecast.get("status") == "ok" and forecast.get("confidence") in {"medium", "high"}
             and isinstance(current, (int, float)) and current > 0):
         predicted = forecast.get("predicted_price")
@@ -209,8 +234,10 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
                 evidence.append("forecast")
     if "forecast" in evidence:
         if score > 0:
-            return {"direction": "up", "label": "احتمال افزایش", "symbol": "🔴⬆️", "confidence": "متوسط"}
-        return {"direction": "down", "label": "احتمال کاهش", "symbol": "🟢⬇️", "confidence": "متوسط"}
+            return {"direction": "up", "label": "احتمال افزایش", "symbol": "🔴⬆️", "confidence": "متوسط",
+                    "international_note": international_note}
+        return {"direction": "down", "label": "احتمال کاهش", "symbol": "🟢⬇️", "confidence": "متوسط",
+                "international_note": international_note}
     live_points = {}
     for row in rows:
         stamp = _record_time(row)
@@ -262,17 +289,17 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
         return {
             "direction": "mixed", "label": "روند متناقض",
             "symbol": "🟡↔️", "confidence": "پایین",
+            "international_note": international_note,
         }
-    elif abs(score) >= 2 and ("historical" in evidence):
+    elif abs(score) >= 2 and ("historical" in evidence or "international" in evidence):
         pass
-    elif abs(score) == 1 and ("historical" in evidence):
-        pass
-    elif abs(score) == 1 and ("live" in evidence):
+    elif abs(score) == 1 and ("historical" in evidence or "live" in evidence or "international" in evidence):
         pass
     else:
         return {
             "direction": "unknown", "label": "جهت نامشخص",
             "symbol": "⚪", "confidence": "پایین",
+            "international_note": international_note,
         }
 
     if score >= 2:
@@ -287,7 +314,8 @@ def directional_outlook_for_model(rows, historical, news_signal, now=None, advic
         direction, label, symbol = "mixed", "روند متناقض", "🟡↔️"
 
     confidence = "متوسط" if "forecast" in evidence or ("live" in evidence and ("historical" in evidence or "news" in evidence)) else "پایین"
-    return {"direction": direction, "label": label, "symbol": symbol, "confidence": confidence}
+    return {"direction": direction, "label": label, "symbol": symbol, "confidence": confidence,
+            "international_note": international_note}
 
 
 def _fa_digits(value):
@@ -418,6 +446,7 @@ def _format_model_block(name, price, price_reference, outlook, advice, live_sour
         source_line,
         f"{outlook['symbol']} <b>جهت احتمالی: {escape(str(outlook['label']))}</b>  |  اطمینان: <b>{escape(str(outlook['confidence']))}</b>",
         f"<b>{buy_text}</b>",
+        *([f"🌐 {escape(str(outlook['international_note']))}"] if outlook.get("international_note") else []),
         *([f"🧾 {escape(str(advice['reason']))}"] if advice.get("benchmark_only") and advice.get("reason") else []),
     ]
 

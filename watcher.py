@@ -14,6 +14,7 @@ from forecast import forecast_horizons, fx_return_correlation, market_factor_cor
 from market_sources import fetch_emalls_listings, fetch_torob_listings, fetch_digikala_listings, fetch_technolife_listings, fetch_usd_toman, fetch_nerkhara_market, fetch_gdelt_news, fetch_bonbast_market
 from quality import audit_record
 from public_telegram_sources import fetch_public_telegram_quotes, recent_public_telegram_context
+from international_market import build_iran_usd_series, collect_international_history, correlate_international_prices
 
 ROOT = Path(__file__).parent
 WATCHLIST = json.loads((ROOT / "watchlist.json").read_text(encoding="utf-8"))
@@ -523,6 +524,7 @@ def get_recent_news_context(history, now_utc, max_age_minutes=15):
 
 def main():
     history = load_history()
+    international_history = collect_international_history(ROOT / "data" / "international_history.json")
     now_utc = datetime.now(timezone.utc)
     now_iran = now_utc.astimezone(IRAN_TZ)
     observed_at_utc = now_utc.isoformat()
@@ -935,6 +937,32 @@ def main():
         record["fx_correlation"] = fx_corr
         factor_corr = market_factor_correlations(model_history)
         record["market_factor_correlations"] = factor_corr
+        international_product = next(
+            (item for item in international_history.get("products", [])
+             if item.get("watchlist_name") == phone["name"] and item.get("capacity") == "8/256"),
+            None,
+        )
+        international_series = international_product.get("series", []) if international_product else []
+        iran_usd_series = build_iran_usd_series(model_history + [record])
+        international_corr = correlate_international_prices(
+            iran_usd_series, international_series, max_lag_days=14, min_samples=6,
+            as_of=now_utc.date(),
+        )
+        international_corr["source_id"] = international_product.get("source_id") if international_product else None
+        international_corr["source_url"] = international_product.get("source_url") if international_product else None
+        record["international_price_correlation"] = international_corr
+        if international_corr.get("status") == "ok":
+            report.append(
+                f"رابطه قیمت جهانی و ایران: همبستگی {international_corr['correlation']}، "
+                f"تأخیر محتمل {international_corr['best_lag_days']} روز، "
+                f"آزمون خارج از نمونه {international_corr.get('holdout_correlation')}؛ "
+                f"وضعیت اثرگذاری بر تصمیم: {'تأییدشده' if international_corr.get('validated_for_decision') else 'هنوز تأییدنشده'}."
+            )
+        else:
+            report.append(
+                f"رابطه قیمت جهانی و ایران هنوز قابل محاسبه نیست؛ "
+                f"تعداد نقاط خارجی {len(international_series)} و نقاط روزانه ایران {len(iran_usd_series)}."
+            )
         if fx_corr["status"] == "ok":
             report.append(
                 f"همبستگی تغییر روزانه قیمت گوشی با دلار: {fx_corr['correlation']} "

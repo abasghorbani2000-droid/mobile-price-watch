@@ -1,0 +1,364 @@
+"""International phone-price collection and FX-adjusted lead/lag analysis.
+
+Only exact 8/256 listings are collected. Global prices are normalized to USD.
+Exploratory correlations are kept out of purchase decisions unless a chronological
+holdout confirms the relationship.
+"""
+import calendar
+import json
+import re
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+from bs4 import BeautifulSoup
+
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MobilePriceWatch/1.0)", "Accept-Language": "en-US,en;q=0.9"}
+FRANKFURTER = "https://api.frankfurter.dev/v1"
+SOURCES = {
+    "Xiaomi Redmi Note 14S 8/256": {
+        "source_id": "nedostavka_monthly",
+        "url": "https://prices.nedostavka.net/en/product/6932554429034",
+        "kind": "monthly_chf",
+        "currency": "CHF",
+    },
+    "Xiaomi Redmi Note 15 4G 8/256": {
+        "source_id": "hoteudeals_eu",
+        "url": "https://www.hoteudeals.com/m/xiaomi-redmi-note-15-4g-150",
+        "kind": "hoteudeals_8_256",
+        "currency": "EUR",
+    },
+    "Xiaomi Redmi Note 17 4G Global 8/256": {
+        "source_id": "hoteudeals_eu",
+        "url": "https://www.hoteudeals.com/m/xiaomi-redmi-note-17-4g-155",
+        "kind": "hoteudeals_8_256",
+        "currency": "EUR",
+    },
+    "Honor X7d 4G 8/256": {
+        "source_id": "brandat_amazon_ae",
+        "url": "https://www.brandatoutlet.com/product/B0FQJ5ZXYN",
+        "kind": "brandat_aed",
+        "currency": "AED",
+    },
+}
+MONTHS = {name.lower(): number for number, name in enumerate(calendar.month_abbr) if name}
+
+
+def _parse_day(value):
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def _pearson(pairs):
+    if len(pairs) < 2:
+        return None
+    xs, ys = [item[0] for item in pairs], [item[1] for item in pairs]
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    vx, vy = sum((x - mx) ** 2 for x in xs), sum((y - my) ** 2 for y in ys)
+    if not vx or not vy:
+        return None
+    return sum((x - mx) * (y - my) for x, y in pairs) / (vx * vy) ** 0.5
+
+
+def _nearest(values, target, tolerance_days=1):
+    candidates = [
+        (abs((day - target).days), day, value)
+        for day, value in values.items()
+        if abs((day - target).days) <= tolerance_days
+    ]
+    if not candidates:
+        return None
+    return min(candidates, key=lambda item: (item[0], item[1]))[2]
+
+
+def build_iran_usd_series(records):
+    """Build one daily Iranian market-median observation in USD per model."""
+    daily = {}
+    for row in records or []:
+        stamp = row.get("observed_at_iran") or row.get("observed_at_utc") or row.get("observed_at")
+        try:
+            parsed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            day = parsed.date()
+        except (TypeError, ValueError):
+            continue
+        price, fx = row.get("market_median"), row.get("usd_toman")
+        if not isinstance(price, (int, float)) or price <= 0 or not isinstance(fx, (int, float)) or fx <= 0:
+            continue
+        daily.setdefault(day, []).append(float(price) / float(fx))
+    return [{"date": day.isoformat(), "price_usd": sum(values) / len(values)}
+            for day, values in sorted(daily.items())]
+
+
+def correlate_international_prices(iran_series, international_series, max_lag_days=14, min_samples=8, as_of=None):
+    """Choose a lag on the first 70% of returns and validate it on the final 30%.
+
+    For monthly external data, use 15-day endpoint tolerance and 30-day lag steps.
+    For daily data, use one-day tolerance and test each lag day. Missing values are
+    never interpolated or forward-filled.
+    """
+    iran = {}
+    for item in iran_series or []:
+        day = _parse_day(item.get("date"))
+        price = item.get("price_usd")
+        if day and isinstance(price, (int, float)) and price > 0:
+            iran[day] = float(price)
+    global_points = []
+    for item in international_series or []:
+        day = _parse_day(item.get("date"))
+        price = item.get("price_usd")
+        if day and isinstance(price, (int, float)) and price > 0:
+            global_points.append((day, float(price)))
+    global_points.sort()
+    if as_of is not None and iran and global_points:
+        reference_day = as_of if isinstance(as_of, date) else _parse_day(as_of)
+        if reference_day:
+            intervals_for_freshness = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
+            monthly_for_freshness = bool(
+                intervals_for_freshness
+                and sorted(intervals_for_freshness)[len(intervals_for_freshness) // 2] >= 20
+            )
+            global_max_age = 60 if monthly_for_freshness else 10
+            if (reference_day - global_points[-1][0]).days > global_max_age:
+                return {"status": "stale_international_history", "samples": 0,
+                        "best_lag_days": None, "correlation": None, "validated_for_decision": False}
+            if (reference_day - max(iran)).days > 3:
+                return {"status": "stale_iran_history", "samples": 0,
+                        "best_lag_days": None, "correlation": None, "validated_for_decision": False}
+    if len(iran) < 2 or len(global_points) < min_samples + 1:
+        return {"status": "insufficient_history", "samples": 0, "best_lag_days": None,
+                "correlation": None, "validated_for_decision": False}
+    intervals = [(b[0] - a[0]).days for a, b in zip(global_points, global_points[1:])]
+    monthly = bool(intervals and sorted(intervals)[len(intervals) // 2] >= 20)
+    tolerance = 15 if monthly else 1
+    lag_values = [0, 30, 60] if monthly else list(range(max_lag_days + 1))
+    candidates = []
+    for lag in lag_values:
+        pairs = []
+        for (old_day, old_global), (new_day, new_global) in zip(global_points, global_points[1:]):
+            if new_day <= old_day or old_global <= 0:
+                continue
+            old_local = _nearest(iran, old_day + timedelta(days=lag), tolerance)
+            new_local = _nearest(iran, new_day + timedelta(days=lag), tolerance)
+            if old_local is None or new_local is None or old_local <= 0:
+                continue
+            pairs.append((new_day, new_global / old_global - 1, new_local / old_local - 1))
+        train_count = int(len(pairs) * 0.7)
+        train, test = pairs[:train_count], pairs[train_count:]
+        if len(train) < max(6, min_samples) or len(test) < 4:
+            continue
+        train_corr = _pearson([(x, y) for _, x, y in train])
+        test_corr = _pearson([(x, y) for _, x, y in test])
+        if train_corr is None:
+            continue
+        denominator = sum(x * x for _, x, _ in train)
+        beta = sum(x * y for _, x, y in train) / denominator if denominator else None
+        candidates.append({
+            "lag_days": lag, "samples": len(pairs), "train_samples": len(train),
+            "holdout_samples": len(test), "correlation": round(train_corr, 3),
+            "holdout_correlation": round(test_corr, 3) if test_corr is not None else None,
+            "pass_through_beta": round(beta, 3) if beta is not None else None,
+        })
+    if not candidates:
+        return {"status": "insufficient_history", "samples": 0, "best_lag_days": None,
+                "correlation": None, "validated_for_decision": False,
+                "note": "Not enough paired observations for chronological holdout validation."}
+    best = max(candidates, key=lambda item: (item["correlation"], item["samples"], -item["lag_days"]))
+    holdout = best["holdout_correlation"]
+    validated = bool(
+        best["correlation"] >= 0.5 and holdout is not None and holdout >= 0.4
+        and best["pass_through_beta"] is not None and best["pass_through_beta"] > 0
+    )
+    recent = global_points[-2:] if monthly else global_points[-min(7, len(global_points)):]
+    trend = ((recent[-1][1] / recent[0][1] - 1) * 100) if len(recent) >= 2 else None
+    return {
+        "status": "ok", "best_lag_days": best["lag_days"],
+        "samples": best["samples"], "correlation": best["correlation"],
+        "holdout_correlation": holdout, "holdout_samples": best["holdout_samples"],
+        "pass_through_beta": best["pass_through_beta"],
+        "validated_for_decision": validated, "international_trend_pct": round(trend, 2) if trend is not None else None,
+        "relationship": "validated_positive" if validated else "not_validated",
+        "lags_tested": candidates, "monthly_source": monthly,
+        "note": "Correlation is not causation. Decision use requires positive chronological holdout validation.",
+    }
+
+
+def parse_nedostavka_monthly(text):
+    """Parse exact Redmi Note 14S 8/256 monthly median prices in CHF."""
+    rows = []
+    lines = [line.strip() for line in str(text).splitlines() if line.strip()]
+    index = 0
+    while index < len(lines):
+        match = re.fullmatch(r"([A-Z][a-z]{2})\s+(20\d{2})", lines[index])
+        if match:
+            month, year = match.groups()
+            month_number = MONTHS.get(month.lower())
+            values = []
+            for candidate in lines[index + 1:index + 4]:
+                number = re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", candidate.replace(",", ""))
+                if number:
+                    values.append(float(candidate.replace(",", "")))
+            if month_number and values:
+                day = calendar.monthrange(int(year), month_number)[1]
+                rows.append({"date": date(int(year), month_number, day).isoformat(),
+                             "price_source": values[0], "currency": "CHF"})
+        else:
+            pipe_match = re.search(r"\b([A-Z][a-z]{2})\s+(20\d{2})\s*\|\s*([\d.]+)\s*\|", lines[index])
+            if pipe_match:
+                month, year, median_chf = pipe_match.groups()
+                month_number = MONTHS.get(month.lower())
+                if month_number:
+                    day = calendar.monthrange(int(year), month_number)[1]
+                    rows.append({"date": date(int(year), month_number, day).isoformat(),
+                                 "price_source": float(median_chf), "currency": "CHF"})
+        index += 1
+    unique = {item["date"]: item for item in rows}
+    return sorted(unique.values(), key=lambda item: item["date"])
+
+
+def parse_hoteudeals_exact_offer(text):
+    """Extract only a price adjacent to an explicitly named 8GB/256GB offer."""
+    lines = [re.sub(r"\s+", " ", line).strip() for line in str(text).splitlines()]
+    prices = []
+    exact = re.compile(r"(?:8\s*GB\s*\+\s*256\s*GB|8\s*GB\s*/\s*256\s*GB|8GB\s*/\s*256GB|8\s*/\s*256)", re.I)
+    for index, line in enumerate(lines):
+        if not exact.search(line):
+            continue
+        context = " ".join(lines[index:index + 7])
+        if not re.search(r"\bIn stock\b|\bLowest price in Europe\b", context, re.I):
+            continue
+        match = re.search(r"€\s*([\d.,]+)", context)
+        if match:
+            raw = match.group(1).replace(".", "").replace(",", ".") if "," in match.group(1) else match.group(1)
+            try:
+                price = float(raw)
+            except ValueError:
+                continue
+            if 50 <= price <= 1500:
+                prices.append(price)
+    return min(prices) if prices else None
+
+
+def parse_brandat_exact_offer(text):
+    """Read current AED quote only from the exact 4G 8GB/256GB product page."""
+    value = str(text)
+    if not re.search(r"HONOR X7d 4G Smartphone, 8GB RAM 256GB ROM", value, re.I):
+        return None
+    match = re.search(r"Amazon Price\s*AED\s*([\d,.]+)", value, re.I)
+    if not match:
+        match = re.search(r"Amazon Price.{0,80}?AED\s*([\d,.]+)", value, re.I | re.S)
+    if not match:
+        return None
+    try:
+        price = float(match.group(1).replace(",", ""))
+    except ValueError:
+        return None
+    date_match = re.search(r"Price last updated:\s*(\d{1,2})\s+([A-Z][a-z]{2})\s+(20\d{2})", value)
+    observed = None
+    if date_match:
+        day, month, year = date_match.groups()
+        month_number = MONTHS.get(month.lower())
+        if month_number:
+            observed = date(int(year), month_number, int(day)).isoformat()
+    return {"price_source": price, "currency": "AED", "date": observed}
+
+
+def _get_text(url):
+    response = requests.get(url, headers=HEADERS, timeout=20)
+    response.raise_for_status()
+    return BeautifulSoup(response.text, "html.parser").get_text("\n", strip=True)
+
+
+def _fx_rates(base, start, end):
+    url = f"{FRANKFURTER}/{start}..{end}"
+    response = requests.get(url, params={"base": base, "symbols": "USD"}, headers=HEADERS, timeout=20)
+    response.raise_for_status()
+    return response.json().get("rates", {})
+
+
+def collect_international_history(path, now=None):
+    """Refresh public external sources; keep source/capacity provenance and never guess prices."""
+    now = now or datetime.now(timezone.utc)
+    path = Path(path)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        payload = {"schema_version": 1, "products": []}
+    by_name = {item.get("watchlist_name"): item for item in payload.get("products", [])}
+    today = now.date()
+    for name, config in SOURCES.items():
+        existing = by_name.get(name, {
+            "watchlist_name": name, "capacity": "8/256", "source_id": config["source_id"],
+            "source_url": config["url"], "currency": config["currency"], "series": [],
+        })
+        series = existing.setdefault("series", [])
+        last_date = max((_parse_day(point.get("date")) for point in series if _parse_day(point.get("date"))), default=None)
+        last_fetch = existing.get("last_fetch_at_utc")
+        try:
+            last_fetch_dt = datetime.fromisoformat(str(last_fetch).replace("Z", "+00:00")) if last_fetch else None
+            if last_fetch_dt and last_fetch_dt.tzinfo is None:
+                last_fetch_dt = last_fetch_dt.replace(tzinfo=timezone.utc)
+            fetch_age_hours = (now - last_fetch_dt.astimezone(timezone.utc)).total_seconds() / 3600 if last_fetch_dt else None
+        except (TypeError, ValueError):
+            fetch_age_hours = None
+        retry_hours = 0.5 if existing.get("last_fetch_status") == "source_unavailable" else 20
+        if fetch_age_hours is not None and fetch_age_hours < retry_hours:
+            by_name[name] = existing
+            continue
+        if last_date and (today - last_date).days < (30 if config["kind"] == "monthly_chf" else 1):
+            by_name[name] = existing
+            continue
+        try:
+            text = _get_text(config["url"])
+            new_points = []
+            if config["kind"] == "monthly_chf":
+                monthly = parse_nedostavka_monthly(text)
+                if monthly:
+                    rates = _fx_rates("CHF", min(p["date"] for p in monthly), max(p["date"] for p in monthly))
+                    for point in monthly:
+                        rate = rates.get(point["date"], {}).get("USD")
+                        if not rate:
+                            candidates = [(abs((date.fromisoformat(rate_day) - date.fromisoformat(point["date"])).days),
+                                           rate_day, values.get("USD"))
+                                          for rate_day, values in rates.items()
+                                          if values.get("USD") and date.fromisoformat(rate_day) <= date.fromisoformat(point["date"])
+                                          and (date.fromisoformat(point["date"]) - date.fromisoformat(rate_day)).days <= 4]
+                            if candidates:
+                                rate = min(candidates)[2]
+                        if rate:
+                            new_points.append({"date": point["date"], "price_usd": round(point["price_source"] * rate, 4),
+                                "source_price": point["price_source"], "source_currency": "CHF"})
+            elif config["kind"] == "hoteudeals_8_256":
+                price = parse_hoteudeals_exact_offer(text)
+                if price:
+                    rate = requests.get(f"{FRANKFURTER}/latest", params={"base": "EUR", "symbols": "USD"},
+                        headers=HEADERS, timeout=15).json().get("rates", {}).get("USD")
+                    if rate:
+                        new_points.append({"date": today.isoformat(), "price_usd": round(price * rate, 4),
+                            "source_price": price, "source_currency": "EUR"})
+            elif config["kind"] == "brandat_aed":
+                point = parse_brandat_exact_offer(text)
+                if point and point.get("date") and 0 <= (today - date.fromisoformat(point["date"])).days <= 7:
+                    new_points.append({"date": point["date"], "price_usd": round(point["price_source"] / 3.6725, 4),
+                        "source_price": point["price_source"], "source_currency": "AED"})
+            known = {item.get("date") for item in series}
+            for point in new_points:
+                if point["date"] not in known:
+                    series.append({**point, "source_id": config["source_id"], "source_url": config["url"]})
+            series.sort(key=lambda item: item.get("date", ""))
+            existing["last_fetch_status"] = "ok" if new_points else "no_new_verified_observation"
+            existing["last_fetch_at_utc"] = now.isoformat()
+        except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+            existing["last_fetch_status"] = "source_unavailable"
+            existing["last_fetch_error"] = str(exc)[:240]
+            existing["last_fetch_at_utc"] = now.isoformat()
+        by_name[name] = existing
+    payload["schema_version"] = 1
+    payload["updated_at_utc"] = now.isoformat()
+    payload["products"] = sorted(by_name.values(), key=lambda item: item.get("watchlist_name", ""))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return payload

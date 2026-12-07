@@ -1,0 +1,105 @@
+import unittest
+from datetime import date, timedelta
+
+from international_market import (
+    build_iran_usd_series,
+    correlate_international_prices,
+    parse_brandat_exact_offer,
+    parse_hoteudeals_exact_offer,
+    parse_nedostavka_monthly,
+)
+
+
+class InternationalMarketCorrelationTests(unittest.TestCase):
+    def test_detects_three_day_lead_after_fx_normalization(self):
+        start = date(2026, 1, 1)
+        global_prices = []
+        iran_prices = []
+        for index in range(24):
+            day = start + timedelta(days=index)
+            global_price = 200 + index * 2 + (index % 4) * 0.5
+            global_prices.append({"date": day.isoformat(), "price_usd": global_price})
+            source_index = max(0, index - 3)
+            local_usd = 100 + source_index * 1.0 + (source_index % 4) * 0.25
+            iran_prices.append({
+                "date": day.isoformat(),
+                "price_usd": local_usd,
+            })
+        result = correlate_international_prices(
+            iran_prices, global_prices, max_lag_days=5, min_samples=8
+        )
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["best_lag_days"], 3)
+        self.assertGreater(result["correlation"], 0.8)
+
+    def test_insufficient_data_does_not_claim_relationship(self):
+        result = correlate_international_prices(
+            [{"date": "2026-01-01", "price_usd": 100}],
+            [{"date": "2026-01-01", "price_usd": 200}],
+        )
+        self.assertEqual(result["status"], "insufficient_history")
+        self.assertIsNone(result["correlation"])
+        self.assertFalse(result["validated_for_decision"])
+
+    def test_hoteudeals_requires_explicit_8_256_offer(self):
+        text = """
+        REDMI Note 15 Fialová 8 GB + 256 GB
+        In stock · shop data: 9 hours ago
+        Lowest price in Europe
+        ≈ €233.58
+        Redmi Note 15 6 GB + 128 GB
+        In stock
+        €179.00
+        """
+        self.assertEqual(parse_hoteudeals_exact_offer(text), 233.58)
+        self.assertIsNone(parse_hoteudeals_exact_offer("Redmi Note 15 6 GB + 128 GB In stock €179.00"))
+
+    def test_nedostavka_monthly_rows_are_parsed(self):
+        text = """Oct 2026
+248.19
+241.25
+248.19
+Sep 2026
+248.19
+248.19
+248.19"""
+        rows = parse_nedostavka_monthly(text)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["date"], "2026-09-30")
+        self.assertEqual(rows[1]["price_source"], 248.19)
+
+    def test_brandat_requires_exact_4g_8_256_and_updated_date(self):
+        text = ("HONOR X7d 4G Smartphone, 8GB RAM 256GB ROM, Dual SIM\n"
+                "Amazon Price AED 829\nPrice last updated: 4 Dec 2026")
+        result = parse_brandat_exact_offer(text)
+        self.assertEqual(result["price_source"], 829)
+        self.assertEqual(result["date"], "2026-12-04")
+        self.assertIsNone(parse_brandat_exact_offer(
+            "HONOR X7d 5G Smartphone, 8GB RAM 256GB ROM Amazon Price AED 999"
+        ))
+
+    def test_iran_series_uses_daily_market_median_in_usd(self):
+        rows = [
+            {"observed_at_iran": "2026-12-01T10:00:00+03:30", "market_median": 90_000_000, "usd_toman": 900_000},
+            {"observed_at_iran": "2026-12-01T12:00:00+03:30", "market_median": 92_000_000, "usd_toman": 920_000},
+        ]
+        series = build_iran_usd_series(rows)
+        self.assertEqual(len(series), 1)
+        self.assertEqual(series[0]["price_usd"], 100)
+
+
+    def test_stale_international_history_cannot_influence_decision(self):
+        iran = [{"date": "2026-12-07", "price_usd": 100}]
+        international = [
+            {"date": "2026-11-01", "price_usd": 200},
+            {"date": "2026-11-02", "price_usd": 201},
+        ]
+        result = correlate_international_prices(
+            iran, international, as_of=date(2026, 12, 7)
+        )
+        self.assertEqual(result["status"], "stale_international_history")
+        self.assertFalse(result["validated_for_decision"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,6 +1,7 @@
 """Conservative purchase-timing advisor and actionable Telegram alerts."""
 import json
 import os
+from html import escape
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
@@ -330,32 +331,38 @@ def _external_price_reference(name, data):
     return max(candidates, key=date_key) if candidates else None
 
 
+def _telegram_link(url, label="لینک خرید"):
+    """Render a compact clickable Telegram HTML link."""
+    if not isinstance(url, str) or not url.startswith(("https://", "http://")):
+        return "لینک مستقیم موجود نیست"
+    return f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
+
+
 def _format_model_block(name, price, price_reference, outlook, advice, live_source_urls=None):
     buy_text = "🛒 خرید مناسب" if advice.get("decision") == "buy_now" else "⏳ فعلاً صبر"
     if isinstance(price, (int, float)) and price > 0:
         formatted_price = f"{price:,.0f}".replace(",", "٬")
         price_line = f"💰 قیمت فعلی بازار: {_fa_digits(formatted_price)} تومان"
         urls = [url for url in (live_source_urls or []) if isinstance(url, str) and url.startswith(("https://", "http://"))]
-        source_line = "🔗 لینک منبع قیمت: " + (" | ".join(urls) if urls else "لینک مستقیم در داده این نمونه موجود نیست")
+        links = "  |  ".join(_telegram_link(url, "منبع قیمت") for url in urls)
+        source_line = "🔗 " + (links if links else "لینک مستقیم در داده این نمونه موجود نیست")
     elif price_reference:
         formatted_price = f"{price_reference['price']:,.0f}".replace(",", "٬")
         price_line = f"💰 آخرین قیمت ثبت‌شده: {_fa_digits(formatted_price)} تومان"
-        source_url = price_reference.get("url")
-        source_link = source_url if isinstance(source_url, str) and source_url.startswith(("https://", "http://")) else "لینک مستقیم در آرشیو موجود نیست"
         source_line = (
-            f"📚 منبع: {price_reference['source']} | 🔗 لینک: {source_link} | تاریخ ثبت: {_fa_digits(price_reference['date'])} "
-            "؛ این قیمت تاریخی است، نه نرخ لحظه‌ای"
+            f"📚 منبع: {escape(str(price_reference['source']))}  |  "
+            f"{_telegram_link(price_reference.get('url'), 'منبع قیمت')}  |  "
+            f"تاریخ ثبت: {_fa_digits(price_reference['date'])}؛ این قیمت تاریخی است، نه نرخ لحظه‌ای"
         )
     else:
         raise RuntimeError(f"No verified live or historical price for {name}; report withheld.")
     return [
-        name,
+        escape(str(name)),
         price_line,
         source_line,
-        f"{outlook['symbol']} جهت احتمالی: {outlook['label']} | اطمینان: {outlook['confidence']}",
+        f"{outlook['symbol']} جهت احتمالی: {escape(str(outlook['label']))}  |  اطمینان: {escape(str(outlook['confidence']))}",
         f"{buy_text}",
     ]
-
 
 def _news_pressure_text(signal):
     labels = {
@@ -577,8 +584,9 @@ def _format_deal_candidates(candidates):
         price_text = _fa_digits(f"{item['price']:,}".replace(",", "٬"))
         discount_text = _fa_digits(f"{item['discount_pct']:.1f}")
         lines.append(
-            f"⚡ {item['name']} | {price_text} تومان | "
-            f"{discount_text}٪ ارزان‌تر | {item['seller']} | {item['source_url']}"
+            f"⚡ {escape(str(item['name']))}  |  {price_text} تومان  |  "
+            f"{discount_text}٪ ارزان‌تر  |  {escape(str(item['seller']))}  |  "
+            f"{_telegram_link(item['source_url'])}"
         )
     lines.append("⚠️ پیش از خرید، موجودی و شرایط کالا را با فروشنده تأیید کن.")
     return lines
@@ -802,7 +810,7 @@ def main():
         report_lines.extend(_format_model_block(
             name, live_price, external_price, outlook, advice, live_source_urls
         ))
-        report_lines.append("")
+        report_lines.extend(["", ""])
 
     report_lines.extend([
         "",
@@ -832,7 +840,7 @@ def main():
         message = "\n".join(report_lines) if periodic_report_due else "\n".join(urgent_lines)
         response = requests.post(
             f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat_id, "text": message},
+            json={"chat_id": chat_id, "text": message, "parse_mode": "HTML", "disable_web_page_preview": True},
             timeout=20,
         )
         response.raise_for_status()

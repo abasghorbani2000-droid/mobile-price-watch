@@ -19,6 +19,7 @@ MIN_PRICE = 10_000_000
 MAX_PRICE = 300_000_000
 DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 DIGIKALA_API = "https://api.digikala.com"
+DIGIKALA_MOBILE_CATEGORY_ID = None
 
 
 def _digits(value):
@@ -141,7 +142,7 @@ def _model_title_matches(title, model_terms, excluded_model_terms=None):
     normalized = _digits(title).lower().replace("_", " ").replace("-", " ")
     for source, target in (
         ("شیائومی", "xiaomi"), ("ردمی", "redmi"), ("نوت", "note"),
-        ("آنر", "honor"), ("پوکو", "poco"),
+        ("آنر", "honor"), ("پوکو", "poco"), ("گلوبال", "global"),
     ):
         normalized = normalized.replace(source, f" {target} ")
     normalized = re.sub(r"\b(14|15|17)\s+(?:اس|s)\b", r"\1s", normalized)
@@ -313,6 +314,22 @@ def _torob_age_hours(value):
     return amount
 
 
+
+def _torob_search_queries(query, model_terms):
+    terms = {str(term).lower() for term in model_terms}
+    if "honor" in terms:
+        model = next((term.upper() for term in ("x7d",) if term in terms), "X7d")
+        localized = f"گوشی موبایل آنر {model} ظرفیت 256 رم 8"
+    elif "xiaomi" in terms:
+        number = next((term.upper() for term in ("14s", "15", "17") if term in terms), "")
+        network = " 4G" if "4g" in terms else ""
+        region = " گلوبال" if "global" in terms else ""
+        localized = f"گوشی موبایل شیائومی ردمی نوت {number}{network}{region} ظرفیت 256 رم 8"
+    else:
+        localized = query
+    return list(dict.fromkeys([str(query), localized]))
+
+
 def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_hours=48):
     """Search Torob independently, verify the exact 8/256 variant, then fetch all shop offers."""
     from datetime import datetime, timedelta, timezone
@@ -338,43 +355,40 @@ def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_
                 raise ValueError("Torob returned an unexpected response shape")
             return payload
 
-        candidate_rows = []
-        search_titles = []
-        seen_titles = set()
-        for query_key in ("q", "query"):
-            search = get_json("/v4/base-product/search/", {
-                "sort": "price", "page": 0, "size": 24, query_key: query,
-            })
-            rows = search.get("results") or []
-            for row in rows[:24]:
-                if not isinstance(row, dict):
-                    continue
-                title_text = _text(row.get("name1") or row.get("name2") or row.get("name") or "")
-                if title_text and title_text not in seen_titles:
-                    search_titles.append(title_text)
-                    seen_titles.add(title_text)
-                if _model_title_matches(title_text, model_terms, excluded_model_terms):
-                    candidate_rows.append(row)
-            # Collect both API parameter variants; one may return generic defaults
-            # or omit the exact capacity variant.
+        search_titles, seen_titles, seen_prks = [], set(), set()
         selected = None
-        for row in candidate_rows[:12]:
-            if not isinstance(row, dict):
-                continue
-            title = row.get("name1") or row.get("name2") or row.get("name") or ""
-            if not _model_title_matches(title, model_terms, excluded_model_terms):
-                continue
-            prk = row.get("random_key") or row.get("prk")
-            if not prk:
-                continue
-            candidate_details = get_json("/v4/base-product/details/", {"prk": prk})
-            detail_title = candidate_details.get("name1") or candidate_details.get("name2") or title
-            if not _model_title_matches(detail_title, model_terms, excluded_model_terms):
-                continue
-            if not _torob_capacity_is_exact(candidate_details):
-                continue
-            selected = (prk, detail_title)
-            break
+        for search_query in _torob_search_queries(query, model_terms):
+            candidate_rows = []
+            for query_key in ("q", "query"):
+                search = get_json("/v4/base-product/search/", {
+                    "sort": "price", "page": 0, "size": 24, query_key: search_query,
+                })
+                rows = search.get("results") or []
+                for row in rows[:24]:
+                    if not isinstance(row, dict):
+                        continue
+                    title_text = _text(row.get("name1") or row.get("name2") or row.get("name") or "")
+                    if title_text and title_text not in seen_titles:
+                        search_titles.append(title_text)
+                        seen_titles.add(title_text)
+                    prk = row.get("random_key") or row.get("prk")
+                    if (prk and prk not in seen_prks
+                            and _model_title_matches(title_text, model_terms, excluded_model_terms)):
+                        candidate_rows.append(row)
+                        seen_prks.add(prk)
+            for row in candidate_rows[:8]:
+                title = row.get("name1") or row.get("name2") or row.get("name") or ""
+                prk = row.get("random_key") or row.get("prk")
+                candidate_details = get_json("/v4/base-product/details/", {"prk": prk})
+                detail_title = candidate_details.get("name1") or candidate_details.get("name2") or title
+                if not _model_title_matches(detail_title, model_terms, excluded_model_terms):
+                    continue
+                if not _torob_capacity_is_exact(candidate_details):
+                    continue
+                selected = (prk, detail_title)
+                break
+            if selected:
+                break
 
         if not selected:
             return {**empty, "status": "no_exact_8_256_product", "search_titles": search_titles}
@@ -435,6 +449,22 @@ def fetch_torob_listings(query, model_terms, excluded_model_terms=None, max_age_
         return {**empty, "error": str(exc)[:250]}
 
 
+
+
+def _digikala_mobile_category_id(payload):
+    """Resolve the current Digikala mobile-phone category from its autocomplete metadata."""
+    data = payload.get("data") if isinstance(payload, dict) else {}
+    categories = data.get("categories") if isinstance(data, dict) else []
+    ranked = []
+    for item in categories or []:
+        category = item.get("category") if isinstance(item, dict) else {}
+        if not isinstance(category, dict) or not category.get("id"):
+            continue
+        title = " ".join(str(category.get(key) or "") for key in ("title_fa", "title_en", "code")).lower()
+        score = 2 if category.get("code") == "mobile-phone" else 1 if ("گوشی" in title or "mobile phone" in title) else 0
+        if score:
+            ranked.append((score, category.get("id")))
+    return max(ranked, default=(0, None))[1]
 
 
 def _digikala_product_offers(product, now_utc=None):
@@ -511,6 +541,21 @@ def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
             "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
             "Referer": "https://www.digikala.com/",
         })
+        global DIGIKALA_MOBILE_CATEGORY_ID
+        if DIGIKALA_MOBILE_CATEGORY_ID is None:
+            for category_query in ("گوشی موبایل", "گوشی"):
+                category_response = session.get(
+                    f"{DIGIKALA_API}/v1/autocomplete/",
+                    params={"q": category_query},
+                    timeout=12,
+                )
+                category_response.raise_for_status()
+                DIGIKALA_MOBILE_CATEGORY_ID = _digikala_mobile_category_id(category_response.json())
+                if DIGIKALA_MOBILE_CATEGORY_ID:
+                    break
+            if DIGIKALA_MOBILE_CATEGORY_ID is None:
+                return {**empty, "status": "category_unavailable",
+                        "error": "Digikala autocomplete did not return a mobile-phone category"}
         variants = [query]
         terms = {str(x).lower() for x in model_terms}
         if "honor" in terms:
@@ -523,7 +568,7 @@ def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
         search_titles, seen_titles, candidates = [], set(), []
         for search_query in variants:
             response = session.get(
-                f"{DIGIKALA_API}/v2/category/11/",
+                f"{DIGIKALA_API}/v2/category/{DIGIKALA_MOBILE_CATEGORY_ID}/",
                 params={"q": search_query, "page": 1, "sort": 2},
                 timeout=12,
             )

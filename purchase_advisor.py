@@ -1096,7 +1096,7 @@ def periodic_report_is_due(history, event_name, now):
         return False
     # A user-triggered manual run explicitly requests a fresh report, so bypass
     # the routine hourly cooldown for that one run.
-    if event_name == "workflow_dispatch":
+    if event_name in {"workflow_dispatch", "push"}:
         return True
     last_sent = next(
         (row.get("periodic_report_sent_at_iran") for row in reversed(history)

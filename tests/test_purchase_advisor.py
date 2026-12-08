@@ -577,5 +577,33 @@ class PurchaseAdvisorTests(unittest.TestCase):
         self.assertEqual(result["benchmark_status"], "stale_or_sparse")
 
 
+    def test_single_fresh_offer_is_labeled_as_offer_not_market_median(self):
+        from purchase_advisor import _format_model_block
+        lines = _format_model_block(
+            "Test phone 8/256", 85_000_000, None,
+            {"symbol": "⚪", "label": "نامشخص", "confidence": "پایین"},
+            {"decision": "insufficient_data"},
+            ["https://example.com/offer"],
+            {"seller": "Shop A", "price": 85_000_000, "age_hours": 0,
+             "source": "technolife", "seller_url": "https://example.com/offer"},
+            price_basis="single_offer",
+        )
+        joined = "\n".join(lines)
+        self.assertIn("قیمت زنده یک پیشنهاد تازه", joined)
+        self.assertNotIn("میانه فروشندگان", joined)
+        self.assertIn("داده کافی نیست؛ تصمیم خرید صادر نشد", joined)
+
+    def test_insufficient_data_is_not_mislabeled_as_wait(self):
+        from purchase_advisor import _format_model_block
+        lines = _format_model_block(
+            "Test phone", None, {"price": 80_000_000, "source": "Archive",
+             "date": "2026-12-01", "url": "https://example.com/archive"},
+            {"symbol": "⚪", "label": "نامشخص", "confidence": "پایین"},
+            {"decision": "insufficient_data"},
+        )
+        joined = "\n".join(lines)
+        self.assertIn("داده کافی نیست؛ تصمیم خرید صادر نشد", joined)
+        self.assertNotIn("فعلاً صبر", joined)
+
 if __name__ == "__main__":
     unittest.main()

@@ -372,11 +372,19 @@ def _telegram_link(url, label="لینک خرید"):
     return f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
 
 
-def _format_model_block(name, price, price_reference, outlook, advice, live_source_urls=None, best_offer=None):
-    buy_text = "🛒 خرید مناسب" if advice.get("decision") == "buy_now" else "⏳ فعلاً صبر"
+def _format_model_block(name, price, price_reference, outlook, advice, live_source_urls=None, best_offer=None, price_basis="market_median"):
+    decision = advice.get("decision")
+    buy_text = (
+        "🛒 خرید مناسب" if decision == "buy_now"
+        else "⏳ فعلاً صبر" if decision == "wait"
+        else "⚪ داده کافی نیست؛ تصمیم خرید صادر نشد"
+    )
     if isinstance(price, (int, float)) and price > 0:
         formatted_price = f"{price:,.0f}".replace(",", "٬")
-        price_line = f"💰 قیمت مرجع بازار (میانه فروشندگان): {_fa_digits(formatted_price)} تومان"
+        if price_basis == "single_offer":
+            price_line = f"💰 قیمت زنده یک پیشنهاد تازه (نه میانه بازار): {_fa_digits(formatted_price)} تومان"
+        else:
+            price_line = f"💰 قیمت مرجع بازار (میانه فروشندگان): {_fa_digits(formatted_price)} تومان"
         urls = [url for url in (live_source_urls or []) if isinstance(url, str) and url.startswith(("https://", "http://"))]
         links = "  |  ".join(_telegram_link(url, "لینک منبع قیمت") for url in urls)
         source_line = "🔗 " + (links if links else "لینک مستقیم در داده این نمونه موجود نیست")
@@ -1172,6 +1180,15 @@ def main():
                 best_offer = None
         advice = evaluate_purchase(eligible) if eligible else {"decision": "insufficient_data"}
         live_price = _comparison_price(latest_live) if latest_live else None
+        live_price_basis = "market_median" if live_price is not None else None
+        # A fresh exact-variant seller offer is a live asking price, not a market median.
+        # Keep it separate from the multi-seller forecast series and use it only against
+        # a separately validated historical benchmark when the market median is unavailable.
+        if live_price is None and isinstance(best_offer, dict):
+            offer_price = best_offer.get("price")
+            if isinstance(offer_price, (int, float)) and not isinstance(offer_price, bool) and offer_price > 0:
+                live_price = float(offer_price)
+                live_price_basis = "single_offer"
         if advice.get("decision") == "insufficient_data" and live_price is not None:
             benchmark_advice = evaluate_external_benchmark_purchase(name, live_price, external_history, now)
             if benchmark_advice.get("benchmark_status") == "usable":
@@ -1193,8 +1210,11 @@ def main():
                 live_source_urls = [(latest_live.get("emalls") or {}).get("url"), torob_product_url, digikala_product_url, technolife_product_url]
             else:
                 live_source_urls = [latest_live.get("url"), torob_product_url, digikala_product_url, technolife_product_url]
+        if not latest_live and best_offer:
+            live_source_urls = [best_offer.get("seller_url") or best_offer.get("source_url")]
         model_sections.append((name, _format_model_block(
-            name, live_price, external_price, outlook, advice, live_source_urls, best_offer
+            name, live_price, external_price, outlook, advice, live_source_urls, best_offer,
+            price_basis=live_price_basis or "market_median"
         )))
 
     report_lines.extend([

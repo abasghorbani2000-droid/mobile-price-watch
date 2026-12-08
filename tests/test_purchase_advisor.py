@@ -488,6 +488,7 @@ class PurchaseAdvisorTests(unittest.TestCase):
         history = [{"periodic_report_sent_at_iran": "2026-12-06T21:40:00+03:30"}]
         self.assertFalse(periodic_report_is_due(history, "schedule", now))
         self.assertTrue(periodic_report_is_due(history, "workflow_dispatch", now))
+        self.assertTrue(periodic_report_is_due(history, "push", now))
         history[0]["periodic_report_sent_at_iran"] = "2026-12-06T21:30:00+03:30"
         self.assertTrue(periodic_report_is_due(history, "schedule", now))
 

@@ -61,11 +61,20 @@
           "metric": "latest_listed_low",
           "source_id": "rakhys_sa",
           "source_url": "https://rakhys.com/en/products/honor-x7d-4g-256gb-8gb-ram-meteor-silver-01KF9KMZBQXBMD43SPTMM8DAGW"
+        },
+        {
+          "date": "2026-12-12",
+          "price_usd": 159.7333,
+          "source_price": 599.0,
+          "source_currency": "SAR",
+          "metric": "latest_listed_low",
+          "source_id": "rakhys_sa",
+          "source_url": "https://rakhys.com/en/products/honor-x7d-4g-256gb-8gb-ram-meteor-silver-01KF9KMZBQXBMD43SPTMM8DAGW"
         }
       ],
       "last_fetch_status": "ok",
       "last_fetch_error": "429 Client Error: Too Many Requests for url: https://www.brandatoutlet.com/product/B0FQJ5ZXYN",
-      "last_fetch_at_utc": "2026-12-11T04:12:53.717375+00:00"
+      "last_fetch_at_utc": "2026-12-12T01:31:24.274577+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 14S 8/256",
@@ -419,7 +428,7 @@
       ],
       "last_fetch_status": "ok",
       "last_fetch_error": "403 Client Error: Forbidden for url: https://prices.nedostavka.net/en/product/6932554429034",
-      "last_fetch_at_utc": "2026-12-11T04:12:53.717375+00:00"
+      "last_fetch_at_utc": "2026-12-12T01:31:24.274577+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 15 4G 8/256",
@@ -446,7 +455,7 @@
         }
       ],
       "last_fetch_status": "no_new_verified_observation",
-      "last_fetch_at_utc": "2026-12-11T04:12:53.717375+00:00"
+      "last_fetch_at_utc": "2026-12-12T01:31:24.274577+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 17 4G Global 8/256",
@@ -494,13 +503,21 @@
           "source_currency": "EUR",
           "source_id": "hoteudeals_eu",
           "source_url": "https://www.hoteudeals.com/m/xiaomi-redmi-note-17-4g-155"
+        },
+        {
+          "date": "2026-12-12",
+          "price_usd": 311.1724,
+          "source_price": 287.59,
+          "source_currency": "EUR",
+          "source_id": "hoteudeals_eu",
+          "source_url": "https://www.hoteudeals.com/m/xiaomi-redmi-note-17-4g-155"
         }
       ],
       "last_fetch_status": "ok",
-      "last_fetch_at_utc": "2026-12-11T04:12:53.717375+00:00"
+      "last_fetch_at_utc": "2026-12-12T01:31:24.274577+00:00"
     }
   ],
-  "updated_at_utc": "2026-12-11T23:57:00.665666+00:00",
+  "updated_at_utc": "2026-12-12T01:31:24.274577+00:00",
   "iran_usd_toman_series": [
     {
       "date": "2026-02-17",
@@ -1719,5 +1736,5 @@
     }
   ],
   "iran_fx_last_fetch_status": "ok",
-  "iran_fx_last_fetch_at_utc": "2026-12-11T04:12:53.717375+00:00"
+  "iran_fx_last_fetch_at_utc": "2026-12-12T01:31:24.274577+00:00"
 }

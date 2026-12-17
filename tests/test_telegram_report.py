@@ -151,11 +151,6 @@ class TelegramReportTests(unittest.TestCase):
         self.assertNotIn("Alternative B", message)
         self.assertIn("حداقل 8 و حافظه حداقل 256", message)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_price_above_watchlist_budget_is_not_recommended(self):
         row = {
             "name": "Honor X7d 4G 8/256",
@@ -169,3 +164,8 @@ if __name__ == "__main__":
         message = build_message([row])
         self.assertIn("بالاتر از سقف خرید", message)
         self.assertIn("خارج از محدوده خرید", message)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

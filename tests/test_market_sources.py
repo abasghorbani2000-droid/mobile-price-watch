@@ -2,7 +2,7 @@ import unittest
 
 from datetime import datetime, timezone
 
-from market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches, _tgju_value, _parse_nerkhara_quote, _classify_news_risk, _is_iran_relevant_headline
+from market_sources import _capacity_is_exact, _parse_emalls_offers, _model_title_matches, _tgju_value, _parse_nerkhara_quote, _classify_news_risk, _is_iran_relevant_headline, _torob_search_queries, _digikala_query_variants, _technolife_query_variants
 
 
 class EmallsParsingTests(unittest.TestCase):
@@ -255,3 +255,23 @@ class DigikalaPersianBrandAliasTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HonorSearchQueryTests(unittest.TestCase):
+    def test_x7d_queries_keep_model_identity(self):
+        for builder in (_torob_search_queries, _digikala_query_variants, _technolife_query_variants):
+            queries = builder("Honor X7d 4G 8 256", ["honor", "x7d", "4g"])
+            self.assertTrue(any("X7D" in query for query in queries))
+            self.assertFalse(any("X8D" in query for query in queries))
+
+    def test_x8d_queries_do_not_fall_back_to_x7d(self):
+        for builder in (_torob_search_queries, _digikala_query_variants, _technolife_query_variants):
+            queries = builder("Honor X8d 8 256", ["honor", "x8d"])
+            self.assertTrue(any("X8D" in query for query in queries))
+            self.assertFalse(any("X7D" in query for query in queries))
+
+    def test_honor_200_lite_queries_keep_full_model_name(self):
+        for builder in (_torob_search_queries, _digikala_query_variants, _technolife_query_variants):
+            queries = builder("Honor 200 Lite 8 256", ["honor", "200", "lite"])
+            self.assertTrue(any("200 Lite" in query for query in queries))
+            self.assertFalse(any("X7D" in query for query in queries))

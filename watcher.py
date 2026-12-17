@@ -726,6 +726,7 @@ def main():
             "source_fetch": source_fetch,
             "iran_time_period": time_period(now_iran.hour),
             "target_capacity": "8/256",
+            "max_price_toman": phone.get("max_price_toman", 90_000_000),
             "alternative_candidate": bool(phone.get("alternative_candidate")),
             "alternative_group": phone.get("alternative_group"),
             "alternative_min_ram_gb": phone.get("min_ram_gb", 8),

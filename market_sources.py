@@ -327,9 +327,16 @@ def _torob_age_hours(value):
 def _torob_search_queries(query, model_terms):
     terms = {str(term).lower() for term in model_terms}
     if "honor" in terms:
-        model = next((term.upper() for term in ("x7d",) if term in terms), "X7d")
-        localized = f"آنر {model}"
-        english = f"Honor {model}"
+        # Keep each configured HONOR model distinct (X7d, X8d, 200 Lite, ...).
+        model_terms = [term for term in model_terms
+                       if str(term).lower() not in {"honor", "4g", "5g", "global", "china", "pro"}]
+        model = " ".join(
+            str(term).upper() if str(term).lower().startswith("x") else str(term)
+            for term in model_terms
+        ).strip() or str(query)
+        network = " 4G" if "4g" in terms else " 5G" if "5g" in terms else ""
+        localized = f"آنر {model}{network}"
+        english = f"Honor {model}{network}"
     elif "xiaomi" in terms:
         number = next((term.upper() for term in ("14s", "15", "17") if term in terms), "")
         network = " 4G" if "4g" in terms else ""
@@ -558,9 +565,16 @@ def _digikala_mcp_tool(name, arguments):
 def _digikala_query_variants(query, model_terms):
     terms = {str(term).lower() for term in model_terms}
     if "honor" in terms:
-        model = next((term.upper() for term in ("x7d",) if term in terms), "X7d")
-        localized = f"آنر {model}"
-        english = f"Honor {model}"
+        # Keep each configured HONOR model distinct (X7d, X8d, 200 Lite, ...).
+        model_terms = [term for term in model_terms
+                       if str(term).lower() not in {"honor", "4g", "5g", "global", "china", "pro"}]
+        model = " ".join(
+            str(term).upper() if str(term).lower().startswith("x") else str(term)
+            for term in model_terms
+        ).strip() or str(query)
+        network = " 4G" if "4g" in terms else " 5G" if "5g" in terms else ""
+        localized = f"آنر {model}{network}"
+        english = f"Honor {model}{network}"
     elif "xiaomi" in terms:
         number = next((term.upper() for term in ("14s", "15", "17") if term in terms), "")
         network = " 4G" if "4g" in terms else ""
@@ -763,9 +777,16 @@ def fetch_digikala_listings(query, model_terms, excluded_model_terms=None):
 def _technolife_query_variants(query, model_terms):
     terms = {str(term).lower() for term in model_terms}
     if "honor" in terms:
-        model = next((term.upper() for term in ("x7d",) if term in terms), "X7d")
-        localized = f"گوشی آنر {model}"
-        english = f"Honor {model}"
+        # Keep each configured HONOR model distinct (X7d, X8d, 200 Lite, ...).
+        model_terms = [term for term in model_terms
+                       if str(term).lower() not in {"honor", "4g", "5g", "global", "china", "pro"}]
+        model = " ".join(
+            str(term).upper() if str(term).lower().startswith("x") else str(term)
+            for term in model_terms
+        ).strip() or str(query)
+        network = " 4G" if "4g" in terms else " 5G" if "5g" in terms else ""
+        localized = f"گوشی آنر {model}{network}"
+        english = f"Honor {model}{network}"
     elif "xiaomi" in terms:
         number = next((term.upper() for term in ("14s", "15", "17") if term in terms), "")
         network = " 4G" if "4g" in terms else ""

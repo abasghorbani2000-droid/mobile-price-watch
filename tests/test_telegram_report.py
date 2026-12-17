@@ -151,6 +151,21 @@ class TelegramReportTests(unittest.TestCase):
         self.assertNotIn("Alternative B", message)
         self.assertIn("حداقل 8 و حافظه حداقل 256", message)
 
+    def test_price_above_watchlist_budget_is_not_recommended(self):
+        row = {
+            "name": "Honor X7d 4G 8/256",
+            "observed_at_utc": "2026-12-01T10:00:00+00:00",
+            "market_median": 95_000_000,
+            "source_comparison": {"status": "mobile_ir_only"},
+            "status": "ok",
+            "listing_freshness": {"fresh": 3},
+            "max_price_toman": 90_000_000,
+        }
+        message = build_message([row])
+        self.assertIn("بالاتر از سقف خرید", message)
+        self.assertIn("خارج از محدوده خرید", message)
+
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -1,144 +1,41 @@
 [
   {
-    "name": "Xiaomi Redmi Note 14S 8/256",
-    "url": "https://www.mobile.ir/phones/shops-40727-xiaomi-redmi-note-14s.aspx",
-    "emalls_query": "Xiaomi Redmi Note 14S 8 256",
-    "emalls_model_terms": [
-      "xiaomi",
-      "redmi",
-      "note",
-      "14s"
-    ],
-    "emalls_exclude_terms": [
-      "pro",
-      "5g"
-    ]
-  },
-  {
-    "name": "Xiaomi Redmi Note 15 4G 8/256",
-    "url": "https://www.mobile.ir/phones/shops-41049-xiaomi-redmi-note-15-4g.aspx",
-    "emalls_query": "Xiaomi Redmi Note 15 4G 8 256",
-    "emalls_model_terms": [
-      "xiaomi",
-      "redmi",
-      "note",
-      "15",
-      "4g"
-    ],
-    "emalls_exclude_terms": [
-      "pro",
-      "5g"
-    ]
-  },
-  {
     "name": "Honor X7d 4G 8/256",
     "url": "https://www.mobile.ir/phones/shops-40919-honor-x7d-4g.aspx",
     "emalls_query": "Honor X7d 4G 8 256",
-    "emalls_model_terms": [
-      "honor",
-      "x7d"
-    ],
-    "emalls_exclude_terms": [
-      "pro"
-    ]
-  },
-  {
-    "name": "Xiaomi Redmi Note 17 4G Global 8/256",
-    "url": "https://www.mobile.ir/phones/shops-41320-xiaomi-redmi-note-17-4g-global.aspx",
-    "emalls_query": "Xiaomi Redmi Note 17 4G Global 8 256",
-    "emalls_model_terms": [
-      "xiaomi",
-      "redmi",
-      "note",
-      "17",
-      "4g",
-      "global"
-    ],
-    "emalls_exclude_terms": [
-      "pro",
-      "5g",
-      "china"
-    ]
-  },
-  {
-    "name": "Xiaomi Redmi Note 14 4G Global 8/256",
-    "url": "https://www.mobile.ir/phones/shops-40678-xiaomi-redmi-note-14-4g-global.aspx",
-    "emalls_query": "Xiaomi Redmi Note 14 4G Global 8 256",
-    "emalls_model_terms": [
-      "xiaomi",
-      "redmi",
-      "note",
-      "14",
-      "4g",
-      "global"
-    ],
-    "emalls_exclude_terms": [
-      "pro",
-      "5g",
-      "china"
-    ],
-    "alternative_candidate": true,
-    "alternative_group": "near_price_to_existing_watchlist",
+    "emalls_model_terms": ["honor", "x7d"],
+    "emalls_exclude_terms": ["pro"],
     "min_ram_gb": 8,
     "min_storage_gb": 256,
-    "price_match_tolerance_pct": 25
-  },
-  {
-    "name": "Samsung Galaxy A26 8/256",
-    "url": "https://www.mobile.ir/phones/shops-40709-samsung-galaxy-a26.aspx",
-    "emalls_query": "Samsung Galaxy A26 8 256",
-    "emalls_model_terms": [
-      "samsung",
-      "galaxy",
-      "a26"
-    ],
-    "emalls_exclude_terms": [
-      "5g"
-    ],
-    "alternative_candidate": true,
-    "alternative_group": "near_price_to_existing_watchlist",
-    "min_ram_gb": 8,
-    "min_storage_gb": 256,
-    "price_match_tolerance_pct": 25
-  },
-  {
-    "name": "Xiaomi Redmi Note 14 Pro 4G Global 8/256",
-    "url": "https://www.mobile.ir/phones/shops-40676-xiaomi-redmi-note-14-pro-4g-global.aspx",
-    "emalls_query": "Xiaomi Redmi Note 14 Pro 4G Global 8 256",
-    "emalls_model_terms": [
-      "xiaomi",
-      "redmi",
-      "note",
-      "14",
-      "pro",
-      "4g",
-      "global"
-    ],
-    "emalls_exclude_terms": [
-      "5g",
-      "china"
-    ],
-    "alternative_candidate": true,
-    "alternative_group": "near_price_to_existing_watchlist",
-    "min_ram_gb": 8,
-    "min_storage_gb": 256,
-    "price_match_tolerance_pct": 25
+    "max_price_toman": 90000000,
+    "candidate_role": "primary"
   },
   {
     "name": "Honor X8d 8/256",
     "url": "https://www.mobile.ir/phones/shops-41038-honor-x8d.aspx",
     "emalls_query": "Honor X8d 8 256",
-    "emalls_model_terms": [
-      "honor",
-      "x8d"
-    ],
-    "emalls_exclude_terms": [
-      "pro"
-    ],
+    "emalls_model_terms": ["honor", "x8d"],
+    "emalls_exclude_terms": ["pro"],
     "alternative_candidate": true,
-    "alternative_group": "near_price_to_existing_watchlist",
+    "alternative_group": "honor_near_budget",
     "min_ram_gb": 8,
     "min_storage_gb": 256,
-    "price_match_tolerance_pct": 25
+    "price_match_tolerance_pct": 25,
+    "max_price_toman": 90000000,
+    "candidate_role": "watch_for_price_drop"
+  },
+  {
+    "name": "Honor 200 Lite 8/256",
+    "url": "https://www.mobile.ir/phones/shops-40414-honor-200-lite.aspx",
+    "emalls_query": "Honor 200 Lite 8 256",
+    "emalls_model_terms": ["honor", "200", "lite"],
+    "emalls_exclude_terms": ["pro"],
+    "alternative_candidate": true,
+    "alternative_group": "honor_near_budget",
+    "min_ram_gb": 8,
+    "min_storage_gb": 256,
+    "price_match_tolerance_pct": 25,
+    "max_price_toman": 90000000,
+    "candidate_role": "availability_discovery"
   }
 ]

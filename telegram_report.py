@@ -148,6 +148,7 @@ def build_message(history):
         name: valid_price(row) for name, row in target_rows.items()
         if valid_price(row) is not None
         and (row.get("listing_freshness") or {}).get("fresh", 0) >= 3
+        and (row.get("max_price_toman") is None or valid_price(row) <= row.get("max_price_toman"))
     }
 
     for name, row in target_rows.items():
@@ -162,12 +163,18 @@ def build_message(history):
         else:
             lines.append(f"💰 قیمت فعلی: {fa_number(f'{price:,.0f}').replace(',', '٬')} تومان")
             lines.append(price_source_note(row))
+            budget = row.get("max_price_toman")
+            over_budget = isinstance(budget, (int, float)) and price > budget
+            if over_budget:
+                lines.append(f"⚠️ بالاتر از سقف خرید: {fa_number(f'{budget:,.0f}').replace(',', '٬')} تومان")
             previous = [item for item in history if item.get("name") == name]
             baseline, days = daily_baseline(previous, record_time(row))
             label, detail = direction(price, baseline)
             lines.append(f"📊 وضعیت قیمت: {label}")
             lines.append(f"📉 مقایسه با سابقه: {detail}")
-            if baseline is None:
+            if over_budget:
+                lines.append("🛒 تصمیم: فعلاً خارج از محدوده خرید؛ فقط افت قیمت را پایش می‌کنیم")
+            elif baseline is None:
                 lines.append(f"🛒 تصمیم: هنوز داده کافی برای پیشنهاد خرید نداریم ({fa_number(days)} روز معتبر)")
             elif price <= baseline * 0.98:
                 lines.append("🛒 تصمیم: فرصت بررسی خرید")
@@ -184,6 +191,9 @@ def build_message(history):
         price = valid_price(row)
         freshness = row.get("listing_freshness") or {}
         if price is None or freshness.get("fresh", 0) < 3:
+            continue
+        budget = row.get("max_price_toman")
+        if isinstance(budget, (int, float)) and price > budget:
             continue
         tolerance = row.get("alternative_price_tolerance_pct", 25)
         nearest = min(

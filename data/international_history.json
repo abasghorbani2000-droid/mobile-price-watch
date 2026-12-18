@@ -698,7 +698,7 @@
       ],
       "last_fetch_status": "ok",
       "last_fetch_error": "403 Client Error: Forbidden for url: https://prices.nedostavka.net/en/product/6932554429034",
-      "last_fetch_at_utc": "2026-12-18T01:38:15.484730+00:00"
+      "last_fetch_at_utc": "2026-12-18T21:54:33.679804+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 15 4G 8/256",
@@ -725,7 +725,7 @@
         }
       ],
       "last_fetch_status": "no_new_verified_observation",
-      "last_fetch_at_utc": "2026-12-18T01:38:15.484730+00:00"
+      "last_fetch_at_utc": "2026-12-18T21:54:33.679804+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 17 4G Global 8/256",
@@ -819,7 +819,7 @@
       "last_fetch_at_utc": "2026-12-18T17:05:04.144994+00:00"
     }
   ],
-  "updated_at_utc": "2026-12-18T21:15:29.494637+00:00",
+  "updated_at_utc": "2026-12-18T21:54:33.679804+00:00",
   "iran_usd_toman_series": [
     {
       "date": "2026-02-17",
@@ -2063,10 +2063,10 @@
     },
     {
       "date": "2026-12-17",
-      "price_toman": 286780.0,
+      "price_toman": 286500.0,
       "source_id": "iran_market_tgju_daily"
     }
   ],
   "iran_fx_last_fetch_status": "ok",
-  "iran_fx_last_fetch_at_utc": "2026-12-18T01:38:15.484730+00:00"
+  "iran_fx_last_fetch_at_utc": "2026-12-18T21:54:33.679804+00:00"
 }

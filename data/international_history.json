@@ -703,11 +703,20 @@
           "data_status": "source_table",
           "source_id": "magicprices_fr_exact_8_256",
           "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-12-17",
+          "price_usd": 287.0548,
+          "source_price": 268.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
         }
       ],
-      "last_fetch_status": "source_unavailable",
+      "last_fetch_status": "ok",
       "last_fetch_error": "403 Client Error: Forbidden for url: https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu",
-      "last_fetch_at_utc": "2026-12-19T18:15:16.056512+00:00"
+      "last_fetch_at_utc": "2026-12-19T18:59:49.873972+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 15 4G 8/256",
@@ -828,7 +837,7 @@
       "last_fetch_at_utc": "2026-12-19T13:09:48.208085+00:00"
     }
   ],
-  "updated_at_utc": "2026-12-19T18:15:16.056512+00:00",
+  "updated_at_utc": "2026-12-19T18:59:49.873972+00:00",
   "iran_usd_toman_series": [
     {
       "date": "2026-02-17",

@@ -124,11 +124,20 @@
           "metric": "latest_listed_low",
           "source_id": "rakhys_sa",
           "source_url": "https://rakhys.com/en/products/honor-x7d-4g-256gb-8gb-ram-meteor-silver-01KF9KMZBQXBMD43SPTMM8DAGW"
+        },
+        {
+          "date": "2026-12-19",
+          "price_usd": 159.7333,
+          "source_price": 599.0,
+          "source_currency": "SAR",
+          "metric": "latest_listed_low",
+          "source_id": "rakhys_sa",
+          "source_url": "https://rakhys.com/en/products/honor-x7d-4g-256gb-8gb-ram-meteor-silver-01KF9KMZBQXBMD43SPTMM8DAGW"
         }
       ],
       "last_fetch_status": "ok",
       "last_fetch_error": "429 Client Error: Too Many Requests for url: https://www.brandatoutlet.com/product/B0FQJ5ZXYN",
-      "last_fetch_at_utc": "2026-12-18T00:33:41.141879+00:00"
+      "last_fetch_at_utc": "2026-12-19T00:11:58.343490+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 14S 8/256",
@@ -819,7 +828,7 @@
       "last_fetch_at_utc": "2026-12-18T17:05:04.144994+00:00"
     }
   ],
-  "updated_at_utc": "2026-12-18T23:37:51.674981+00:00",
+  "updated_at_utc": "2026-12-19T00:11:58.343490+00:00",
   "iran_usd_toman_series": [
     {
       "date": "2026-02-17",

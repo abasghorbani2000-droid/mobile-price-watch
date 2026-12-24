@@ -784,11 +784,29 @@
           "data_status": "source_table",
           "source_id": "magicprices_fr_exact_8_256",
           "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-12-22",
+          "price_usd": 297.182,
+          "source_price": 278.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
+        },
+        {
+          "date": "2026-12-23",
+          "price_usd": 296.8484,
+          "source_price": 278.0,
+          "source_currency": "EUR",
+          "data_status": "source_table",
+          "source_id": "magicprices_fr_exact_8_256",
+          "source_url": "https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu"
         }
       ],
       "last_fetch_status": "ok",
       "last_fetch_error": "403 Client Error: Forbidden for url: https://magicprices.fr/prix/3974213/xiaomi-redmi-note-14s-4g-8-go-256-go-bleu",
-      "last_fetch_at_utc": "2026-12-24T00:58:38.028326+00:00"
+      "last_fetch_at_utc": "2026-12-24T21:13:19.716632+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 15 4G 8/256",
@@ -815,7 +833,7 @@
         }
       ],
       "last_fetch_status": "no_new_verified_observation",
-      "last_fetch_at_utc": "2026-12-24T00:58:38.028326+00:00"
+      "last_fetch_at_utc": "2026-12-24T21:13:19.716632+00:00"
     },
     {
       "watchlist_name": "Xiaomi Redmi Note 17 4G Global 8/256",
@@ -909,7 +927,7 @@
       "last_fetch_at_utc": "2026-12-24T15:10:50.597784+00:00"
     }
   ],
-  "updated_at_utc": "2026-12-24T20:28:11.684770+00:00",
+  "updated_at_utc": "2026-12-24T21:13:19.716632+00:00",
   "iran_usd_toman_series": [
     {
       "date": "2026-02-17",
@@ -2175,8 +2193,13 @@
       "date": "2026-12-22",
       "price_toman": 289500.0,
       "source_id": "iran_market_tgju_daily"
+    },
+    {
+      "date": "2026-12-24",
+      "price_toman": 289710.0,
+      "source_id": "iran_market_tgju_daily"
     }
   ],
   "iran_fx_last_fetch_status": "ok",
-  "iran_fx_last_fetch_at_utc": "2026-12-24T00:58:38.028326+00:00"
+  "iran_fx_last_fetch_at_utc": "2026-12-24T21:13:19.716632+00:00"
 }
